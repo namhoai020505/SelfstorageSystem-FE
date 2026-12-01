@@ -79,7 +79,7 @@ export default function AuthScene() {
   useEffect(() => {
     const clientId =
       import.meta.env.VITE_GOOGLE_CLIENT_ID ||
-      "241747258288-vld6ic9r803bgen03lf5d78h45e7lp2i.apps.googleusercontent.com";
+      "128500365753-o0ab9gi875j9n4iiabpe8187hhop51gl.apps.googleusercontent.com";
 
     const initGsi = () => {
       if (window.google?.accounts?.id) {
@@ -154,8 +154,8 @@ export default function AuthScene() {
       const currentOrigin = window.location.origin;
       const altOrigin =
         window.location.hostname === "localhost"
-          ? `http://127.0.0.1:${window.location.port || 5173}`
-          : `http://localhost:${window.location.port || 5173}`;
+          ? `http://127.0.0.1:${window.location.port || 5174}`
+          : `http://localhost:${window.location.port || 5174}`;
 
       window.google.accounts.id.prompt((notification) => {
         if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
@@ -229,7 +229,7 @@ export default function AuthScene() {
   return (
     <GridGradientBackground className="flex min-h-screen flex-col overflow-x-hidden overflow-y-auto">
       {/* Hidden real GSI container for triggering standard popup */}
-      <div ref={googleHiddenBtnRef} className="hidden pointer-events-none opacity-0 fixed -top-[1000px]" aria-hidden="true" />
+      <div ref={googleHiddenBtnRef} className="pointer-events-none opacity-0 fixed -top-[1000px] left-0" aria-hidden="true" />
 
       {/* Header */}
       <header className="relative z-10 flex-shrink-0 h-[64px] sm:h-[68px] border-b border-zinc-200/80 dark:border-zinc-800 bg-white/85 dark:bg-zinc-900/85 backdrop-blur-md select-none">
