@@ -1,19 +1,25 @@
 import { useEffect, useState, useRef, useMemo } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import paymentApi from "../services/api/paymentApi";
 import paymentService from "../api/customerPaymentService";
 import reservationApi from "../services/api/reservationApi";
 import rentalService from "../api/customerRentalService";
 import { useSignalR } from "../context/SignalRContext";
 import { useAuth } from "./useAuth";
-import { CHECKOUT_STATUS, PAYMENT_STATUS } from "../constants/paymentConstants";
+import { CHECKOUT_STATUS, PAYMENT_METHOD, PAYMENT_STATUS } from "../constants/paymentConstants";
 import { RESERVATION_STATUS } from "../constants/rentalConstants";
+
+const hasCheckoutPayload = (c) => Boolean(c?.qrCode || c?.checkoutUrl || c?.vietQr?.qrImageUrl);
 
 export function usePaymentCheckout() {
   const location = useLocation();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { subscribe } = useSignalR();
   const { refreshUser } = useAuth();
+
+  const queryPaymentId = Number(searchParams.get("paymentId")) || null;
+  const queryCancelled = searchParams.get("cancel") === "true";
 
   const stateCheckout = location.state?.checkout || null;
   const stateReservation = location.state?.reservation || null;
@@ -22,9 +28,9 @@ export function usePaymentCheckout() {
   const stateRenewalId = location.state?.renewalId || null;
   const stateTransferRequestId = location.state?.transferRequestId || null;
 
-  const [checkout, setCheckout] = useState(stateCheckout?.vietQr?.qrImageUrl ? stateCheckout : null);
+  const [checkout, setCheckout] = useState(hasCheckoutPayload(stateCheckout) ? stateCheckout : null);
   const [reservation, setReservation] = useState(stateReservation);
-  const [loading, setLoading] = useState(!stateCheckout?.vietQr?.qrImageUrl);
+  const [loading, setLoading] = useState(!hasCheckoutPayload(stateCheckout));
   const [error, setError] = useState("");
   const [status, setStatus] = useState(CHECKOUT_STATUS.PENDING);
   const [partialInfo, setPartialInfo] = useState(null);
@@ -52,7 +58,7 @@ export function usePaymentCheckout() {
   const totalSecondsRef = useRef(initialSeconds > 0 ? initialSeconds : 900);
 
   useEffect(() => {
-    if (checkout?.vietQr?.qrImageUrl) {
+    if (hasCheckoutPayload(checkout)) {
       setLoading(false);
       return;
     }
@@ -63,10 +69,52 @@ export function usePaymentCheckout() {
 
     const resolveCheckout = async () => {
       try {
+        if (queryPaymentId && !stateInvoiceId && !stateReservationId && !stateRenewalId) {
+          const st = await paymentApi.getPaymentStatus(queryPaymentId);
+          if (!active) return;
+          const pStatus = String(st?.paymentStatus || "").toLowerCase();
+          const rStatus = String(st?.reservationStatus || "").toLowerCase();
+          if (pStatus === PAYMENT_STATUS.SUCCEEDED || rStatus === RESERVATION_STATUS.CONFIRMED) {
+            setCheckout({
+              paymentId: st.paymentId,
+              invoiceId: st.invoiceId,
+              reservationId: st.reservationId || 0,
+              amount: st.totalAmount,
+              provider: "PayOS",
+              paymentMethod: PAYMENT_METHOD.PAYOS,
+            });
+            if (st.checkInQrToken) setCheckInQrToken(st.checkInQrToken);
+            setStatus(CHECKOUT_STATUS.SUCCESS);
+            return;
+          }
+          if (queryCancelled || pStatus === PAYMENT_STATUS.CANCELLED || pStatus === PAYMENT_STATUS.FAILED) {
+            setCheckout({
+              paymentId: st.paymentId,
+              invoiceId: st.invoiceId,
+              reservationId: st.reservationId || 0,
+              amount: st.totalAmount,
+            });
+            setStatus(CHECKOUT_STATUS.FAILED);
+            return;
+          }
+          if (st?.invoiceId) {
+            const resumed = await paymentApi.createCheckout({
+              invoiceId: Number(st.invoiceId),
+              paymentMethod: PAYMENT_METHOD.PAYOS,
+            });
+            if (active) {
+              setCheckout(resumed);
+              setTimeLeft(resumed?.expiresInSeconds || 900);
+              totalSecondsRef.current = resumed?.expiresInSeconds || 900;
+            }
+            return;
+          }
+        }
+
         if (stateInvoiceId) {
           const invoiceCheckout = await paymentApi.createCheckout({
             invoiceId: Number(stateInvoiceId),
-            paymentMethod: "bank_transfer",
+            paymentMethod: PAYMENT_METHOD.PAYOS,
           });
           if (active) {
             setCheckout(invoiceCheckout);
@@ -80,7 +128,7 @@ export function usePaymentCheckout() {
         if (stateRenewalId) {
           const renewalCheckout = await paymentApi.createCheckout({
             renewalId: Number(stateRenewalId),
-            paymentMethod: "bank_transfer",
+            paymentMethod: PAYMENT_METHOD.PAYOS,
           });
           if (active) {
             setCheckout(renewalCheckout);
@@ -117,7 +165,7 @@ export function usePaymentCheckout() {
         if (resId) {
           const newCheckout = await paymentApi.createCheckout({
             reservationId: Number(resId),
-            paymentMethod: "bank_transfer",
+            paymentMethod: PAYMENT_METHOD.PAYOS,
           });
           if (active && newCheckout) {
             setCheckout(newCheckout);
@@ -135,7 +183,7 @@ export function usePaymentCheckout() {
         if (firstUnpaid?.invoiceId) {
           const fallbackCheckout = await paymentApi.createCheckout({
             invoiceId: Number(firstUnpaid.invoiceId),
-            paymentMethod: "bank_transfer",
+            paymentMethod: PAYMENT_METHOD.PAYOS,
           });
           if (active && fallbackCheckout) {
             setCheckout(fallbackCheckout);
@@ -158,7 +206,7 @@ export function usePaymentCheckout() {
     return () => {
       active = false;
     };
-  }, [stateReservationId, stateInvoiceId, stateRenewalId, checkout?.vietQr?.qrImageUrl]);
+  }, [queryPaymentId, queryCancelled, stateReservationId, stateInvoiceId, stateRenewalId, checkout?.qrCode, checkout?.checkoutUrl, checkout?.vietQr?.qrImageUrl]);
 
   // Real-time SignalR listeners for instant SePay confirmation or partial transfer notice
   useEffect(() => {

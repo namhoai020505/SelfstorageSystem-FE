@@ -37,11 +37,12 @@ function statusLabel(status) {
 function formatMethod(method, provider) {
   const m = (method || "").toLowerCase();
   const p = (provider || "").toLowerCase();
+  if (p === "payos" || m === "payos") return "VietQR (PayOS)";
   if (p === "sepay" || m.includes("vietqr") || m.includes("sepay")) return "VietQR (SePay)";
   if (m === "bank_transfer") return "Bank Transfer";
   if (m === "cash") return "Cash";
   if (m === "card") return "Card";
-  return method || "VietQR (SePay)";
+  return method || "VietQR (PayOS)";
 }
 
 // Application layer: encapsulates Billing page state, filtering and data wiring.

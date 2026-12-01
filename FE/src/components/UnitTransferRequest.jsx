@@ -1,6 +1,7 @@
 import DatePicker from "@/components/ui/date-picker";
 import { createPortal } from "react-dom";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import rentalService from "../api/customerRentalService";
 import facilityService from "../api/facilityService";
 import SupportDropdown from "./SupportDropdown";
@@ -32,6 +33,7 @@ function formatUnitDimension(len, wid, area) {
 }
 
 export default function UnitTransferRequest({ agreementId, unitId, facilityId, currentFacilityName = "" }) {
+  const navigate = useNavigate();
   const resolvedAgreementId = agreementId || unitId;
   const { t, translateStatus, lang } = useLanguage();
   const isVi = lang === "vi";
@@ -596,12 +598,28 @@ export default function UnitTransferRequest({ agreementId, unitId, facilityId, c
                   <p><span className="text-slate-500">{t("common.account_number", "Số tài khoản")}: </span><strong className="break-all font-mono">{result.paymentAccountNo || (qrUrl ? new URL(qrUrl).searchParams.get("acc") : "—")}</strong></p>
                   <p><span className="text-slate-500">{t("common.account_holder", "Chủ tài khoản")}: </span><strong>{result.paymentAccountName || (qrUrl ? new URL(qrUrl).searchParams.get("holder") : "—")}</strong></p>
                 </div>
-                <div className="flex items-center justify-between border-b border-slate-100 dark:border-zinc-800 pb-1.5">
+                  <div className="flex items-center justify-between border-b border-slate-100 dark:border-zinc-800 pb-1.5">
                   <span className="text-slate-500">{t("billing.amount", "Số tiền")}:</span>
                   <span className="font-extrabold text-base text-amber-600 dark:text-amber-400">
                     {Number(result.amountDue ?? result.totalPaidAmount).toLocaleString("vi-VN")} VND
                   </span>
                 </div>
+
+                {result.invoiceId && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOpen(false);
+                      navigate("/checkout", {
+                        state: { invoiceId: result.invoiceId, transferRequestId: result.id },
+                      });
+                    }}
+                    className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-zinc-900 px-3 py-2 text-xs font-bold text-white hover:bg-[#154ec1] transition cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-[16px]">qr_code_2</span>
+                    {t("transfer.pay_via_payos", "Thanh toán qua PayOS")}
+                  </button>
+                )}
 
                 {result.paymentContent && (
                   <div className="flex items-center justify-between border-b border-slate-100 dark:border-zinc-800 pb-1.5">

@@ -20,6 +20,7 @@ export const CHECKOUT_STATUS = {
 
 export const PAYMENT_METHOD = {
   BANK_TRANSFER: "bank_transfer",
+  PAYOS: "payos",
   CREDIT_CARD: "credit_card",
   CASH: "cash",
 };

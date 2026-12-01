@@ -41,9 +41,23 @@ function CustomerPaymentCheckout() {
   const accountNo = checkout?.vietQr?.accountNo || "";
   const accountName = checkout?.vietQr?.accountName || "";
   const memo = checkout?.vietQr?.transferContent || checkout?.invoiceNo || "";
-  const currentQrSrc = checkout?.vietQr?.qrImageUrl || "";
+  const isPayOs = checkout?.provider === "PayOS" || checkout?.paymentMethod === "payos";
+  const [payOsQrImageUrl, setPayOsQrImageUrl] = useState("");
+  const currentQrSrc = payOsQrImageUrl || checkout?.vietQr?.qrImageUrl || "";
   const [copiedField, setCopiedField] = useState(null);
   const [checkInQrImageUrl, setCheckInQrImageUrl] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    if (!checkout?.qrCode) {
+      setPayOsQrImageUrl("");
+      return undefined;
+    }
+    QRCode.toDataURL(checkout.qrCode, { width: 280, margin: 2, errorCorrectionLevel: "M" })
+      .then((url) => { if (active) setPayOsQrImageUrl(url); })
+      .catch(() => { if (active) setPayOsQrImageUrl(""); });
+    return () => { active = false; };
+  }, [checkout?.qrCode]);
 
   useEffect(() => {
     let active = true;
@@ -175,7 +189,9 @@ function CustomerPaymentCheckout() {
                   </div>
                   <div className="flex justify-between py-1.5">
                     <span className="text-[#667085]">{t("billing.payment_method", "Method")}:</span>
-                    <span className="font-medium text-[#0b1c30]">{t("billing.bank_transfer", "Bank Transfer")}</span>
+                    <span className="font-medium text-[#0b1c30]">
+                      {isPayOs ? "PayOS (VietQR)" : t("billing.bank_transfer", "Bank Transfer")}
+                    </span>
                   </div>
                 </div>
 
@@ -302,8 +318,13 @@ function CustomerPaymentCheckout() {
             </div>
 
             <div className="mt-5 rounded-[24px] border border-[#dfe7f5] bg-white p-6 text-center shadow-[0_12px_32px_rgba(15,23,42,0.06)]">
-              <div className="text-[19px] font-black text-[#0b1c30]">
-                {t("billing.vnpay_qr", "VietQR Payment")}
+              <div className="flex items-center justify-center gap-2 text-[19px] font-black text-[#0b1c30]">
+                <span>{t("billing.vnpay_qr", "VietQR Payment")}</span>
+                {isPayOs && (
+                  <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700">
+                    PayOS
+                  </span>
+                )}
               </div>
               {reservation?.reservationCode && (
                 <div className="mt-1 text-[13px] text-[#58657a]">
@@ -396,6 +417,18 @@ function CustomerPaymentCheckout() {
                   </span>
                   {t("common.loading", "Listening for payment...")}
                 </div>
+
+                {checkout?.checkoutUrl && (
+                  <a
+                    href={checkout.checkoutUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-[12px] bg-zinc-900 px-5 py-2.5 text-[13px] font-bold text-white shadow-sm transition hover:bg-[#154ec1]"
+                  >
+                    <span className="material-symbols-outlined text-[18px]">open_in_new</span>
+                    {t("billing.open_payos_checkout", "Mở trang thanh toán PayOS")}
+                  </a>
+                )}
               </div>
 
               <div className="mt-6 border-t border-[#f2f4fa] pt-4">

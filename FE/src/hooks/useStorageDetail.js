@@ -247,7 +247,7 @@ export function useStorageDetail() {
       });
       const checkout = await paymentApi.createCheckout({
         reservationId: reservation.reservationId,
-        paymentMethod: "bank_transfer",
+        paymentMethod: "payos",
       });
       setBooking({ reservation, checkout });
       navigate("/checkout", { state: { checkout, reservation } });
