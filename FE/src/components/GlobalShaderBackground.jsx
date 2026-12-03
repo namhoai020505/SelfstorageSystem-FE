@@ -1,28 +1,33 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import ShaderMetal from "./ui/shader-metal";
 
 export default function GlobalShaderBackground() {
   const { pathname } = useLocation();
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  });
 
-  // Background shader ONLY renders on customer pages and auth (login / register)
-  // Dashboard background in Staff, Manager, Admin is pure solid white (pure dark in dark mode)
-  const isDashboardRoute =
-    pathname.startsWith("/staff") ||
-    pathname.startsWith("/manager") ||
-    pathname.startsWith("/admin");
-
-  // Keep body background transparent for customer/login pages so shader shines through crisply
   useEffect(() => {
-    const isDark = document.documentElement.classList.contains("dark");
-    document.body.style.backgroundColor = isDark ? "#09090b" : "#F2F3F5";
-  }, [isDashboardRoute, pathname]);
+    if (typeof window === "undefined") return undefined;
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const onChange = (e) => setPrefersReducedMotion(e.matches);
+    mq.addEventListener?.("change", onChange);
+    return () => mq.removeEventListener?.("change", onChange);
+  }, []);
 
-  if (isDashboardRoute || pathname === "/access-control" || pathname === "/billing") {
+  // Crisp solid canvas on CustomerHome (/home), operational portals, billing, and access control
+  // so typography, unit cards, and interactive controls remain razor-sharp with zero GPU noise.
+  // Subtle chrome metal shader stays reserved strictly for Auth (/login, /register) when motion is allowed.
+  const showAuthShader =
+    !prefersReducedMotion && (pathname === "/login" || pathname === "/register");
+
+  if (!showAuthShader) {
     return (
       <div
         aria-hidden="true"
-        className="fixed inset-0 -z-10 pointer-events-none bg-[#F2F3F5] dark:bg-[#09090b]"
+        className="fixed inset-0 -z-10 pointer-events-none bg-[#F2F3F5] dark:bg-[#09090B] transition-colors duration-200"
       />
     );
   }
@@ -30,17 +35,17 @@ export default function GlobalShaderBackground() {
   return (
     <div
       aria-hidden="true"
-      className="fixed inset-0 -z-10 pointer-events-none overflow-hidden bg-[#F2F3F5] dark:bg-[#09090b] transition-colors duration-300"
+      className="fixed inset-0 -z-10 pointer-events-none overflow-hidden bg-[#F2F3F5] dark:bg-[#09090B] transition-colors duration-300"
     >
       <ShaderMetal
-        className="w-full h-full opacity-90 dark:opacity-25 transition-opacity duration-300"
+        className="w-full h-full opacity-55 dark:opacity-20 transition-opacity duration-300"
         settings={{
           metal: "chrome",
           color: "#E4E4E7",
           ribbons: 3,
-          speed: 0.35,
-          iridescence: 0.3,
-          interactive: true,
+          speed: 0.25,
+          iridescence: 0.2,
+          interactive: false,
         }}
       />
     </div>

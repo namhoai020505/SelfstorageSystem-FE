@@ -1,5 +1,5 @@
-import { useState, useMemo, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState, useMemo, useEffect, useCallback } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   getRentalTerms,
   getSizeGuideTabs,
@@ -9,10 +9,11 @@ import {
 } from "../data/homeRepository";
 import facilityService from "../api/facilityService";
 import storageUnitService from "../api/customerStorageUnitService";
-import { DEFAULT_STORAGE_UNIT_IMAGE as STANDARD_IMAGE, STORAGE_TYPE_PLACEHOLDERS as UNIT_TYPE_IMAGES } from "../constants/assets";
+import {
+  DEFAULT_STORAGE_UNIT_IMAGE as STANDARD_IMAGE,
+  STORAGE_TYPE_PLACEHOLDERS as UNIT_TYPE_IMAGES,
+} from "../constants/assets";
 import BUSINESS_CONFIG from "../config/businessConfig";
-
-
 
 function getUnitTypeImage(unitType) {
   if (!unitType) return STANDARD_IMAGE;
@@ -28,7 +29,8 @@ function getUnitTypeImage(unitType) {
 
 function sizeCategoryOf(areaM2) {
   if (areaM2 == null) return "all";
-  const { MINI_MAX_AREA_M2, SMALL_MAX_AREA_M2, MEDIUM_MAX_AREA_M2, LARGE_MAX_AREA_M2 } = BUSINESS_CONFIG.UNIT_SIZING;
+  const { MINI_MAX_AREA_M2, SMALL_MAX_AREA_M2, MEDIUM_MAX_AREA_M2, LARGE_MAX_AREA_M2 } =
+    BUSINESS_CONFIG.UNIT_SIZING;
   if (areaM2 <= MINI_MAX_AREA_M2) return "mini";
   if (areaM2 <= SMALL_MAX_AREA_M2) return "small";
   if (areaM2 <= MEDIUM_MAX_AREA_M2) return "medium";
@@ -36,78 +38,171 @@ function sizeCategoryOf(areaM2) {
   return "xlarge";
 }
 
-function shortSizeName(areaM2) {
-  switch (sizeCategoryOf(areaM2)) {
-    case "mini":
-      return "Mini";
-    case "small":
-      return "Small";
-    case "medium":
-      return "Medium";
-    case "large":
-      return "Large";
-    case "xlarge":
-      return "XL";
-    default:
-      return "Storage";
-  }
+function stripAreaSuffix(rawName) {
+  if (!rawName) return "";
+  return String(rawName)
+    .replace(/\s*\([^)]*m[2²][^)]*\)/gi, "")
+    .replace(/\s*[-–·]?\s*\d+(\.\d+)?\s*(m2|m²)\b/gi, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
 }
 
-function getUnitStorageType(unitType) {
+function getUnitStorageType(unitType, categoryName = "") {
   const code = String(unitType?.code || "").toUpperCase();
-  const name = String(unitType?.name || "").toLowerCase();
+  const name = `${unitType?.name || ""} ${categoryName || ""}`.toLowerCase();
 
-  if (code.includes("MINI") || code.includes("LOCKER") || name.includes("locker")) {
+  if (code.includes("MINI") || code.includes("LOCKER") || name.includes("locker") || name.includes("tủ khóa")) {
     return "locker";
   }
-  if (code.includes("SEAFOOD") || name.includes("freeze") || name.includes("cold") || name.includes("seafood")) {
+  if (
+    code.includes("SEAFOOD") ||
+    name.includes("freeze") ||
+    name.includes("cold") ||
+    name.includes("seafood") ||
+    name.includes("lạnh") ||
+    name.includes("đông")
+  ) {
     return "cold";
   }
-  if (code.includes("WARM") || name.includes("warm") || name.includes("heat")) {
+  if (code.includes("WARM") || name.includes("warm") || name.includes("heat") || name.includes("sưởi")) {
     return "warm";
   }
-  if (code.includes("CLIMATE") || name.includes("climate")) {
+  if (
+    code.includes("CLIMATE") ||
+    name.includes("climate") ||
+    name.includes("kiểm soát nhiệt") ||
+    Boolean(unitType?.climateControlled)
+  ) {
     return "climate";
   }
   return "dry";
 }
-function shortUnitTypeLabel(unitType) {
-  const code = String(unitType?.code || "").toUpperCase();
-  const name = String(unitType?.name || "").toLowerCase();
-  const area = Number(unitType?.areaM2);
-  let condition = "Storage";
 
-  if (code.includes("SEAFOOD") || name.includes("seafood") || name.includes("freeze")) {
-    condition = "Cold";
-  } else if (code.includes("WARM") || name.includes("warm") || name.includes("heat")) {
-    condition = "Warm";
-  } else if (code.includes("CLIMATE") || name.includes("climate")) {
-    condition = "Climate";
-  } else if (code.includes("DRY") || name.includes("dry")) {
-    condition = "Dry";
-  } else if (code.includes("MINI") || name.includes("locker")) {
-    condition = "Locker";
+function getClimateSpec(unitType, storageType) {
+  const typeCode = String(unitType?.code || "").toUpperCase();
+  const typeNameLower = String(unitType?.name || "").toLowerCase();
+
+  if (typeCode === "XL-CLIMATE" || typeNameLower.includes("dual") || storageType === "climate") {
+    return {
+      en: "Climate-Controlled",
+      vi: "Kiểm soát nhiệt độ & độ ẩm",
+    };
   }
-
-  const size = shortSizeName(area);
-  return Number.isFinite(area) ? `${size}-${condition}-${area}m²` : `${size}-${condition}`;
+  if (typeCode === "M-SEAFOOD" || typeNameLower.includes("freeze")) {
+    return {
+      en: "Sub-Zero Deep Freeze",
+      vi: "Kho đông sâu bảo quản",
+    };
+  }
+  if (typeCode === "S-SEAFOOD" || typeNameLower.includes("chilled") || storageType === "cold") {
+    return {
+      en: "Chilled Cold Storage",
+      vi: "Kho lạnh bảo quản",
+    };
+  }
+  if (typeCode.includes("WARM") || typeNameLower.includes("warm") || storageType === "warm") {
+    return {
+      en: "Heated (22°C–26°C)",
+      vi: "Kho sưởi ấm (22°C–26°C)",
+    };
+  }
+  if (typeCode === "MINI-DRY" || storageType === "locker") {
+    return {
+      en: "Smart Dry Locker",
+      vi: "Tủ khóa khô thông minh",
+    };
+  }
+  return {
+    en: "Ambient Dry Storage",
+    vi: "Kho hàng khô tiêu chuẩn",
+  };
 }
 
 // Application layer: encapsulates Home (storage search & reservation) page state and data wiring.
 export function useHome() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
 
-  // Search Criteria (Step i)
-  const [selectedLocation, setSelectedLocation] = useState("all");
-  const [selectedType, setSelectedType] = useState("all");
-  const [selectedSize, setSelectedSize] = useState("all");
+  // Search Criteria synced with URL query params for Back/refresh persistence
+  const [selectedLocation, setSelectedLocationState] = useState(
+    () => searchParams.get("location") || "all"
+  );
+  const [selectedType, setSelectedTypeState] = useState(
+    () => searchParams.get("category") || "all"
+  );
+  const [selectedSize, setSelectedSizeState] = useState(
+    () => searchParams.get("size") || "all"
+  );
   const [selectedTerm, setSelectedTerm] = useState("month");
-  const [searchKeyword, setSearchKeyword] = useState("");
+  const [searchKeyword, setSearchKeywordState] = useState(
+    () => searchParams.get("q") || ""
+  );
 
-  // UI state (Step ii)
-  const [activeTab, setActiveTab] = useState("units"); // 'units' (ô kho trống) or 'facilities' (điểm kho)
-  const [sortBy, setSortBy] = useState("recommended");
+  // UI state
+  const [activeTab, setActiveTab] = useState("units");
+  const [sortBy, setSortByState] = useState(
+    () => searchParams.get("sort") || "recommended"
+  );
   const [activeSizeTab, setActiveSizeTab] = useState("small");
+
+  // Keep URL query params cleanly synchronized when filters change
+  const updateUrlParam = useCallback(
+    (key, value, defaultVal) => {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          if (!value || value === defaultVal) {
+            next.delete(key);
+          } else {
+            next.set(key, String(value));
+          }
+          return next;
+        },
+        { replace: true }
+      );
+    },
+    [setSearchParams]
+  );
+
+  const setSelectedLocation = useCallback(
+    (val) => {
+      setSelectedLocationState(val);
+      updateUrlParam("location", val, "all");
+    },
+    [updateUrlParam]
+  );
+
+  const setSelectedType = useCallback(
+    (val) => {
+      setSelectedTypeState(val);
+      updateUrlParam("category", val, "all");
+    },
+    [updateUrlParam]
+  );
+
+  const setSelectedSize = useCallback(
+    (val) => {
+      setSelectedSizeState(val);
+      updateUrlParam("size", val, "all");
+    },
+    [updateUrlParam]
+  );
+
+  const setSearchKeyword = useCallback(
+    (val) => {
+      setSearchKeywordState(val);
+      updateUrlParam("q", val.trim(), "");
+    },
+    [updateUrlParam]
+  );
+
+  const setSortBy = useCallback(
+    (val) => {
+      setSortByState(val);
+      updateUrlParam("sort", val, "recommended");
+    },
+    [updateUrlParam]
+  );
 
   // Backend-sourced data
   const [facilities, setFacilities] = useState([]);
@@ -115,11 +210,16 @@ export function useHome() {
   const [rawUnits, setRawUnits] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [fetchNonce, setFetchNonce] = useState(0);
+
+  const refetch = useCallback(() => {
+    setLoading(true);
+    setError("");
+    setFetchNonce((n) => n + 1);
+  }, []);
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
-    setError("");
     Promise.all([
       facilityService.getFacilities(),
       facilityService.getUnitTypes(),
@@ -127,13 +227,13 @@ export function useHome() {
     ])
       .then(([facilitiesRes, unitTypesRes, unitsRes]) => {
         if (!active) return;
-        setFacilities(facilitiesRes);
-        setUnitTypes(unitTypesRes);
-        setRawUnits(unitsRes);
+        setFacilities(Array.isArray(facilitiesRes) ? facilitiesRes : []);
+        setUnitTypes(Array.isArray(unitTypesRes) ? unitTypesRes : []);
+        setRawUnits(Array.isArray(unitsRes) ? unitsRes : []);
       })
       .catch((err) => {
         if (!active) return;
-        setError(err?.message || "Không thể tải dữ liệu điểm kho. Vui lòng thử lại.");
+        setError(err?.message || "LOAD_ERROR");
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -141,12 +241,13 @@ export function useHome() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [fetchNonce]);
 
-  // Static UI reference data (not backend-driven)
+  // Static UI reference data
   const rentalTerms = useMemo(() => getRentalTerms(), []);
   const sizeGuideTabs = useMemo(() => getSizeGuideTabs(), []);
   const highlights = useMemo(() => getHomeHighlights(), []);
+  const canonicalTypeDefs = useMemo(() => getStorageTypeFilters(), []);
 
   const facilityById = useMemo(() => new Map(facilities.map((f) => [f.id, f])), [facilities]);
   const unitTypeById = useMemo(() => new Map(unitTypes.map((t) => [t.id, t])), [unitTypes]);
@@ -156,19 +257,16 @@ export function useHome() {
     [rawUnits]
   );
 
-  const availableUnitTypeIds = useMemo(
-    () => new Set(rawUnits.map((unit) => String(unit.unitTypeId))),
-    [rawUnits]
-  );
-
   const locations = useMemo(
     () => [
-      { id: "all", label: "All Locations" },
+      { id: "all", label: "All Locations", labelVi: "Tất cả cơ sở kho" },
       ...facilities
         .filter((facility) => availableFacilityIds.has(String(facility.id)))
         .map((facility) => ({
           id: String(facility.id),
+          name: facility.name,
           label: facility.city ? `${facility.name} · ${facility.city}` : facility.name,
+          labelVi: facility.city ? `${facility.name} · ${facility.city}` : facility.name,
         })),
     ],
     [facilities, availableFacilityIds]
@@ -180,27 +278,31 @@ export function useHome() {
       const facility = facilityById.get(u.facilityId);
       const unitType = unitTypeById.get(u.unitTypeId);
 
-      let climateNote = "Ambient Dry Storage";
-      const typeCode = String(unitType?.code || "").toUpperCase();
-      const typeNameLower = String(unitType?.name || "").toLowerCase();
-      if (typeCode === "XL-CLIMATE" || typeNameLower.includes("dual")) {
-        climateNote = "Dual Climate Controlled";
-      } else if (typeCode === "M-SEAFOOD" || typeNameLower.includes("freeze")) {
-        climateNote = "Sub-Zero Deep Freeze";
-      } else if (typeCode === "S-SEAFOOD" || typeNameLower.includes("chilled")) {
-        climateNote = "Chilled Cold Storage";
-      } else if (typeCode.includes("WARM") || typeNameLower.includes("warm")) {
-        climateNote = "Heated (22°C–26°C)";
-      } else if (typeCode === "MINI-DRY") {
-        climateNote = "Smart Dry Locker";
-      }
+      const rawCategoryName =
+        u.storageCategory || u.categoryName || unitType?.categoryName || unitType?.name || "";
+      const storageType = getUnitStorageType(unitType, rawCategoryName);
+      const climateSpec = getClimateSpec(unitType, storageType);
+      const cleanCategoryName = stripAreaSuffix(rawCategoryName) || climateSpec.vi;
 
-      const categoryName = u.storageCategory || u.categoryName || unitType?.categoryName || unitType?.name || "Kho hàng khô";
-      const length = u.customLengthM ?? u.length ?? unitType?.lengthM ?? 2;
-      const width = u.customWidthM ?? u.width ?? unitType?.widthM ?? 1.5;
-      const height = u.customHeightM ?? u.height ?? unitType?.heightM ?? 2.5;
-      const area = u.customAreaM2 ?? u.area ?? u.areaM2 ?? unitType?.areaM2 ?? Number((length * width).toFixed(1));
+      const length = Number(u.customLengthM ?? u.length ?? unitType?.lengthM ?? 2);
+      const width = Number(u.customWidthM ?? u.width ?? unitType?.widthM ?? 1.5);
+      const height = Number(u.customHeightM ?? u.height ?? unitType?.heightM ?? 2.5);
+      const area = Number(
+        u.customAreaM2 ?? u.area ?? u.areaM2 ?? unitType?.areaM2 ?? (length * width).toFixed(1)
+      );
       const dimension = `${length}m × ${width}m`;
+      const dimensionFull = `${length}m × ${width}m × ${height}m`;
+      const computedVolume = Number((area * height).toFixed(1));
+      const volume = u.volume ?? `${computedVolume} m³`;
+
+      const floorNum = u.floorLabel || "1";
+      const zoneStr = u.zoneLabel || "A";
+      const floorVi = [u.floorLabel && `Tầng ${u.floorLabel}`, u.zoneLabel && `Khu ${u.zoneLabel}`]
+        .filter(Boolean)
+        .join(" · ") || `Tầng ${floorNum} · Khu ${zoneStr}`;
+      const floorEn = [u.floorLabel && `Floor ${u.floorLabel}`, u.zoneLabel && `Zone ${u.zoneLabel}`]
+        .filter(Boolean)
+        .join(" · ") || `Floor ${floorNum} · Zone ${zoneStr}`;
 
       return {
         id: u.id,
@@ -208,30 +310,36 @@ export function useHome() {
         facilityId: u.facilityId,
         facilityName: facility?.name || "",
         address: facility?.address || "",
-        floorLabel: u.floorLabel || "1",
-        zoneLabel: u.zoneLabel || "A",
-        floor: [u.floorLabel && `Tầng ${u.floorLabel}`, u.zoneLabel && `Khu ${u.zoneLabel}`]
-          .filter(Boolean)
-          .join(" • "),
+        floorLabel: floorNum,
+        zoneLabel: zoneStr,
+        floor: floorVi,
+        floorVi,
+        floorEn,
         unitTypeId: u.unitTypeId,
         typeCode: u.typeCode || unitType?.code || "",
-        categoryName,
-        typeName: categoryName,
+        categoryName: cleanCategoryName,
+        cleanCategoryName,
+        rawCategoryName,
+        typeName: cleanCategoryName,
         climateControlled: Boolean(unitType?.climateControlled),
-        storageType: getUnitStorageType(unitType),
-        climateNote,
+        storageType,
+        climateNote: climateSpec.en,
+        climateNoteVi: climateSpec.vi,
         type: unitType?.climateControlled ? "climate" : "standard",
         sizeCategory: sizeCategoryOf(area),
         dimension,
+        dimensionFull,
         sizeLabel: dimension,
         length,
         width,
+        heightNum: height,
         height: `${height}m`,
         area,
         areaM2: area,
-        volume: u.volume ?? `${(area * height).toFixed(1)} m³`,
+        volumeM3: computedVolume,
+        volume,
         fitNote: unitType?.description || "",
-        rentPrice: u.customMonthlyRate ?? u.monthlyRate ?? u.monthlyPrice ?? 0,
+        rentPrice: Number(u.customMonthlyRate ?? u.monthlyRate ?? u.monthlyPrice ?? 0),
         depositPrice: null,
         image: u.imageUrl || getUnitTypeImage(unitType),
       };
@@ -240,28 +348,16 @@ export function useHome() {
 
   const sizeFilters = useMemo(() => getSizeFilters(), []);
 
-  // Dynamic storage categories derived from actual units in the system
+  // Deduplicated canonical preservation categories present in available units (zero 3m² / 6m² duplicates)
   const storageTypes = useMemo(() => {
-    const seen = new Set();
-    const types = [
-      { id: "all", label: "All Categories", desc: "Tất cả loại kho", icon: "warehouse" },
-    ];
+    const presentCanonical = new Set(allUnits.map((u) => u.storageType));
+    const baseAll = canonicalTypeDefs[0];
+    const activeDefs = canonicalTypeDefs
+      .slice(1)
+      .filter((def) => presentCanonical.has(def.id));
 
-    allUnits.forEach((u) => {
-      const cat = (u.categoryName || "").trim();
-      if (cat && !seen.has(cat)) {
-        seen.add(cat);
-        types.push({
-          id: cat,
-          label: cat,
-          desc: cat,
-          icon: "inventory_2",
-        });
-      }
-    });
-
-    return types;
-  }, [allUnits]);
+    return [baseAll, ...(activeDefs.length > 0 ? activeDefs : canonicalTypeDefs.slice(1))];
+  }, [allUnits, canonicalTypeDefs]);
 
   const facilitiesWithFromPrice = useMemo(() => {
     return facilities.map((f) => {
@@ -276,44 +372,48 @@ export function useHome() {
         name: f.name,
         address: f.address,
         badge: f.code,
-        note: f.availableUnitCount > 0 ? `Còn ${f.availableUnitCount} ô kho trống` : "Hiện đã hết chỗ",
-        noteTone: f.availableUnitCount > 0 ? "text-[#0e7b4c]" : "text-[#b45309]",
         availableCount: f.availableUnitCount,
         fromValue: minPrice,
-        perks: [`Giờ mở cửa ${(f.openingTime || "").slice(0, 5)} - ${(f.closingTime || "").slice(0, 5)}`],
+        openingHours:
+          f.openingTime && f.closingTime
+            ? `${String(f.openingTime).slice(0, 5)} – ${String(f.closingTime).slice(0, 5)}`
+            : "06:00 – 22:00",
         image: STANDARD_IMAGE,
       };
     });
   }, [facilities, allUnits]);
 
-  // Filter and sort available units
+  // Filter and sort ALL available units (no artificial 36-unit cap)
   const filteredUnits = useMemo(() => {
     return allUnits
       .filter((unit) => {
-        // Location filter
         if (selectedLocation !== "all" && String(unit.facilityId) !== selectedLocation) {
           return false;
         }
 
-        // Storage Type (Preservation Condition / Category) filter
-        if (selectedType !== "all" && unit.categoryName !== selectedType && unit.storageType !== selectedType) {
+        if (
+          selectedType !== "all" &&
+          unit.storageType !== selectedType &&
+          unit.cleanCategoryName !== selectedType &&
+          unit.rawCategoryName !== selectedType
+        ) {
           return false;
         }
 
-        // Size filter
         if (selectedSize !== "all" && unit.sizeCategory !== selectedSize) {
           return false;
         }
 
-        // Keyword filter
         if (searchKeyword.trim()) {
-          const query = searchKeyword.toLowerCase();
-          const matchCode = unit.unitCode.toLowerCase().includes(query);
-          const matchFac = unit.facilityName.toLowerCase().includes(query);
-          const matchAddr = unit.address.toLowerCase().includes(query);
-          const matchType = unit.typeName.toLowerCase().includes(query);
+          const query = searchKeyword.trim().toLowerCase();
+          const matchCode = (unit.unitCode || "").toLowerCase().includes(query);
+          const matchFac = (unit.facilityName || "").toLowerCase().includes(query);
+          const matchAddr = (unit.address || "").toLowerCase().includes(query);
+          const matchType = (unit.cleanCategoryName || "").toLowerCase().includes(query);
           const matchTypeCode = (unit.typeCode || "").toLowerCase().includes(query);
-          const matchClimate = (unit.climateNote || "").toLowerCase().includes(query);
+          const matchClimate =
+            (unit.climateNote || "").toLowerCase().includes(query) ||
+            (unit.climateNoteVi || "").toLowerCase().includes(query);
           if (!matchCode && !matchFac && !matchAddr && !matchType && !matchTypeCode && !matchClimate) {
             return false;
           }
@@ -325,8 +425,14 @@ export function useHome() {
         if (sortBy === "price-asc") return a.rentPrice - b.rentPrice;
         if (sortBy === "price-desc") return b.rentPrice - a.rentPrice;
         if (sortBy === "size") return (b.areaM2 ?? 0) - (a.areaM2 ?? 0);
-        // Default: recommended (medium sizes / top discount first)
-        return a.rentPrice - b.rentPrice;
+        // Recommended: prioritize popular everyday sizes (3–6 m²) and best VND/m² value
+        const popularRank = (u) =>
+          u.sizeCategory === "small" || u.sizeCategory === "medium" ? 0 : 1;
+        const rankDiff = popularRank(a) - popularRank(b);
+        if (rankDiff !== 0) return rankDiff;
+        const ratePerM2A = a.areaM2 > 0 ? a.rentPrice / a.areaM2 : a.rentPrice;
+        const ratePerM2B = b.areaM2 > 0 ? b.rentPrice / b.areaM2 : b.rentPrice;
+        return ratePerM2A - ratePerM2B;
       });
   }, [allUnits, selectedLocation, selectedType, selectedSize, searchKeyword, sortBy]);
 
@@ -338,31 +444,44 @@ export function useHome() {
       }
       if (searchKeyword.trim()) {
         const query = searchKeyword.toLowerCase();
-        return f.name.toLowerCase().includes(query) || f.address.toLowerCase().includes(query);
+        return (
+          (f.name || "").toLowerCase().includes(query) ||
+          (f.address || "").toLowerCase().includes(query)
+        );
       }
       return true;
     });
   }, [facilitiesWithFromPrice, selectedLocation, searchKeyword]);
 
-  // Navigate to storage reservation detail with chosen unit
-  const handleSelectUnit = (unit) => {
-    navigate("/storage-detail", { state: { unit } });
-  };
+  // Navigate to storage reservation detail with shareable query params + pre-hydrated state
+  const handleSelectUnit = useCallback(
+    (unit) => {
+      if (!unit) return;
+      navigate(`/storage-detail?facilityId=${unit.facilityId}&unitId=${unit.id}`, {
+        state: { unit },
+      });
+    },
+    [navigate]
+  );
 
-  const goToStorageDetail = () => {
-    // If user clicked general reserve, pick the first available unit or default
+  const goToStorageDetail = useCallback(() => {
     const fallbackUnit = filteredUnits[0] || allUnits[0];
-    navigate("/storage-detail", { state: { unit: fallbackUnit } });
-  };
+    if (fallbackUnit) {
+      handleSelectUnit(fallbackUnit);
+    } else {
+      navigate("/storage-detail");
+    }
+  }, [filteredUnits, allUnits, handleSelectUnit, navigate]);
 
-  const resetFilters = () => {
-    setSelectedLocation("all");
-    setSelectedType("all");
-    setSelectedSize("all");
+  const resetFilters = useCallback(() => {
+    setSelectedLocationState("all");
+    setSelectedTypeState("all");
+    setSelectedSizeState("all");
     setSelectedTerm("month");
-    setSearchKeyword("");
-    setSortBy("recommended");
-  };
+    setSearchKeywordState("");
+    setSortByState("recommended");
+    setSearchParams({}, { replace: true });
+  }, [setSearchParams]);
 
   return {
     // Filter controls
@@ -391,6 +510,7 @@ export function useHome() {
     storageTypes,
     sizeFilters,
     rentalTerms,
+    allUnits,
     filteredUnits,
     filteredFacilities,
     sizeGuideTabs,
@@ -399,6 +519,7 @@ export function useHome() {
     // Data loading state
     loading,
     error,
+    refetch,
 
     // Navigation
     handleSelectUnit,

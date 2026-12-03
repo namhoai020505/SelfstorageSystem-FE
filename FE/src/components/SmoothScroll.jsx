@@ -5,12 +5,19 @@ import Lenis from "lenis";
 export default function SmoothScroll({ children }) {
   const location = useLocation();
   const lenisRef = useRef(null);
-  const nativeScroll = ["/access-control", "/billing"].includes(location.pathname);
+  const nativeScroll = ["/home", "/access-control", "/billing"].includes(location.pathname);
 
   useEffect(() => {
-    if (nativeScroll) return;
+    if (nativeScroll) return undefined;
+    if (
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return undefined;
+    }
+
     const lenis = new Lenis({
-      duration: 1.15,
+      duration: 1.0,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       orientation: "vertical",
       gestureOrientation: "vertical",
@@ -36,7 +43,7 @@ export default function SmoothScroll({ children }) {
     };
   }, [nativeScroll]);
 
-  // Smooth reset to top on route navigation
+  // Reset scroll to top on route navigation
   useEffect(() => {
     if (lenisRef.current) {
       lenisRef.current.scrollTo(0, { immediate: true });

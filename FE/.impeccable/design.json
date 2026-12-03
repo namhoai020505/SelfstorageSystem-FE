@@ -1,0 +1,387 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-03T08:47:00+07:00",
+  "title": "Design System: G1 SelfStorage",
+  "extensions": {
+    "colorMeta": {
+      "vault-obsidian": {
+        "role": "primary",
+        "displayName": "Vault Obsidian",
+        "canonical": "#18181B",
+        "tonalRamp": ["#09090B", "#18181B", "#27272A", "#3F3F46", "#52525B", "#71717A", "#A1A1AA", "#F4F4F5"]
+      },
+      "vault-obsidian-hover": {
+        "role": "primary",
+        "displayName": "Vault Obsidian Hover",
+        "canonical": "#27272A",
+        "tonalRamp": ["#09090B", "#18181B", "#27272A", "#3F3F46", "#52525B", "#71717A", "#D4D4D8", "#FAFAFA"]
+      },
+      "command-cobalt": {
+        "role": "secondary",
+        "displayName": "Command Cobalt",
+        "canonical": "#2563EB",
+        "tonalRamp": ["#172554", "#1E3A8A", "#1D4ED8", "#2563EB", "#3B82F6", "#60A5FA", "#BFDBFE", "#EFF6FF"]
+      },
+      "command-cobalt-deep": {
+        "role": "secondary",
+        "displayName": "Command Cobalt Deep",
+        "canonical": "#1D4ED8",
+        "tonalRamp": ["#172554", "#1E3A8A", "#1D4ED8", "#2563EB", "#3B82F6", "#93C5FD", "#DBEAFE", "#EFF6FF"]
+      },
+      "command-cobalt-ops": {
+        "role": "secondary",
+        "displayName": "Command Cobalt Ops",
+        "canonical": "#3659DF",
+        "tonalRamp": ["#131B2E", "#1E327A", "#294BC6", "#3659DF", "#5974E8", "#819BFF", "#DCE5FB", "#F0F4FF"]
+      },
+      "brushed-silver": {
+        "role": "neutral",
+        "displayName": "Brushed Silver",
+        "canonical": "#F2F3F5",
+        "tonalRamp": ["#18181B", "#3F3F46", "#71717A", "#A1A1AA", "#D4D4D8", "#E4E4E7", "#F2F3F5", "#FFFFFF"]
+      },
+      "pure-surface": {
+        "role": "neutral",
+        "displayName": "Pure Surface",
+        "canonical": "#FFFFFF",
+        "tonalRamp": ["#09090B", "#27272A", "#52525B", "#71717A", "#A1A1AA", "#E4E4E7", "#F4F4F5", "#FFFFFF"]
+      },
+      "slate-hairline": {
+        "role": "neutral",
+        "displayName": "Slate Hairline",
+        "canonical": "#E4E4E7",
+        "tonalRamp": ["#18181B", "#27272A", "#52525B", "#71717A", "#A1A1AA", "#D4D4D8", "#E4E4E7", "#FAFAFA"]
+      },
+      "slate-border": {
+        "role": "neutral",
+        "displayName": "Slate Border",
+        "canonical": "#E2E8F0",
+        "tonalRamp": ["#0F172A", "#334155", "#475569", "#64748B", "#94A3B8", "#CBD5E1", "#E2E8F0", "#F8FAFC"]
+      },
+      "deep-ink": {
+        "role": "neutral",
+        "displayName": "Deep Ink",
+        "canonical": "#0B1C30",
+        "tonalRamp": ["#06101C", "#0B1C30", "#17243C", "#293951", "#3A475A", "#58657A", "#8996A9", "#E6EBF5"]
+      },
+      "body-slate": {
+        "role": "neutral",
+        "displayName": "Body Slate",
+        "canonical": "#3A475A",
+        "tonalRamp": ["#0B1C30", "#1E293B", "#3A475A", "#58657A", "#718299", "#94A3B8", "#CBD5E1", "#F1F5F9"]
+      },
+      "steel-muted": {
+        "role": "neutral",
+        "displayName": "Steel Muted",
+        "canonical": "#71717A",
+        "tonalRamp": ["#18181B", "#27272A", "#3F3F46", "#52525B", "#71717A", "#A1A1AA", "#D4D4D8", "#F4F4F5"]
+      },
+      "night-shift-pitch": {
+        "role": "neutral",
+        "displayName": "Night Shift Pitch",
+        "canonical": "#09090B",
+        "tonalRamp": ["#09090B", "#121215", "#18181B", "#27272A", "#3F3F46", "#71717A", "#A1A1AA", "#F4F4F5"]
+      },
+      "night-surface": {
+        "role": "neutral",
+        "displayName": "Night Surface",
+        "canonical": "#18181B",
+        "tonalRamp": ["#09090B", "#18181B", "#27272A", "#3F3F46", "#52525B", "#71717A", "#A1A1AA", "#F4F4F5"]
+      },
+      "night-elevated": {
+        "role": "neutral",
+        "displayName": "Night Elevated",
+        "canonical": "#27272A",
+        "tonalRamp": ["#09090B", "#18181B", "#27272A", "#3F3F46", "#52525B", "#71717A", "#D4D4D8", "#F4F4F5"]
+      },
+      "night-ink": {
+        "role": "neutral",
+        "displayName": "Night Ink",
+        "canonical": "#F4F4F5",
+        "tonalRamp": ["#18181B", "#3F3F46", "#71717A", "#A1A1AA", "#D4D4D8", "#E4E4E7", "#F4F4F5", "#FFFFFF"]
+      },
+      "night-muted": {
+        "role": "neutral",
+        "displayName": "Night Muted",
+        "canonical": "#A1A1AA",
+        "tonalRamp": ["#18181B", "#27272A", "#52525B", "#71717A", "#A1A1AA", "#D4D4D8", "#E4E4E7", "#FAFAFA"]
+      },
+      "status-available-text": {
+        "role": "tertiary",
+        "displayName": "Available Emerald",
+        "canonical": "#059669",
+        "tonalRamp": ["#064E3B", "#065F46", "#047857", "#059669", "#10B981", "#34D399", "#A7F3D0", "#ECFDF5"]
+      },
+      "status-available-bg": {
+        "role": "tertiary",
+        "displayName": "Available Surface",
+        "canonical": "#ECFDF5",
+        "tonalRamp": ["#064E3B", "#065F46", "#059669", "#10B981", "#6EE7B7", "#A7F3D0", "#D1FAE5", "#ECFDF5"]
+      },
+      "status-available-border": {
+        "role": "tertiary",
+        "displayName": "Available Border",
+        "canonical": "#A7F3D0",
+        "tonalRamp": ["#064E3B", "#047857", "#059669", "#10B981", "#34D399", "#6EE7B7", "#A7F3D0", "#ECFDF5"]
+      },
+      "status-occupied-text": {
+        "role": "tertiary",
+        "displayName": "Occupied Indigo",
+        "canonical": "#4F46E5",
+        "tonalRamp": ["#1E1B4B", "#312E81", "#3730A3", "#4F46E5", "#6366F1", "#818CF8", "#C7D2FE", "#EEF2FF"]
+      },
+      "status-occupied-bg": {
+        "role": "tertiary",
+        "displayName": "Occupied Surface",
+        "canonical": "#EEF2FF",
+        "tonalRamp": ["#1E1B4B", "#312E81", "#4F46E5", "#6366F1", "#A5B4FC", "#C7D2FE", "#E0E7FF", "#EEF2FF"]
+      },
+      "status-occupied-border": {
+        "role": "tertiary",
+        "displayName": "Occupied Border",
+        "canonical": "#C7D2FE",
+        "tonalRamp": ["#1E1B4B", "#3730A3", "#4F46E5", "#6366F1", "#818CF8", "#A5B4FC", "#C7D2FE", "#EEF2FF"]
+      },
+      "status-reserved-text": {
+        "role": "tertiary",
+        "displayName": "Reserved Amber",
+        "canonical": "#D97706",
+        "tonalRamp": ["#451A03", "#78350F", "#92400E", "#D97706", "#F59E0B", "#FBBF24", "#FDE68A", "#FFFBEB"]
+      },
+      "status-reserved-bg": {
+        "role": "tertiary",
+        "displayName": "Reserved Surface",
+        "canonical": "#FFFBEB",
+        "tonalRamp": ["#451A03", "#78350F", "#B45309", "#D97706", "#FCD34D", "#FDE68A", "#FEF3C7", "#FFFBEB"]
+      },
+      "status-reserved-border": {
+        "role": "tertiary",
+        "displayName": "Reserved Border",
+        "canonical": "#FDE68A",
+        "tonalRamp": ["#451A03", "#92400E", "#D97706", "#F59E0B", "#FBBF24", "#FCD34D", "#FDE68A", "#FFFBEB"]
+      },
+      "status-overdue-text": {
+        "role": "tertiary",
+        "displayName": "Overdue Crimson",
+        "canonical": "#DC2626",
+        "tonalRamp": ["#450A0A", "#7F1D1D", "#991B1B", "#DC2626", "#EF4444", "#F87171", "#FECACA", "#FEF2F2"]
+      },
+      "status-overdue-bg": {
+        "role": "tertiary",
+        "displayName": "Overdue Surface",
+        "canonical": "#FEF2F2",
+        "tonalRamp": ["#450A0A", "#7F1D1D", "#B91C1C", "#DC2626", "#FCA5A5", "#FECACA", "#FEE2E2", "#FEF2F2"]
+      },
+      "status-overdue-border": {
+        "role": "tertiary",
+        "displayName": "Overdue Border",
+        "canonical": "#FECACA",
+        "tonalRamp": ["#450A0A", "#991B1B", "#DC2626", "#EF4444", "#F87171", "#FCA5A5", "#FECACA", "#FEF2F2"]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Customer discovery titles and top-level portal headings."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Admin and Manager console page headers and KPI metric readouts."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Card headings, dialog headers, and unit labels."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Standard interface copy, table cells, form controls, and operational alerts."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Uppercase eyebrows, sidebar section headers, column headers, and status pills."
+      },
+      "mono": {
+        "displayName": "Mono / Tabular",
+        "purpose": "Unit codes, 6-digit PINs, QR identifiers, and aligned VND currency columns."
+      }
+    },
+    "shadows": [
+      {
+        "name": "resting-hairline-lift",
+        "value": "0 1px 2px rgba(0, 0, 0, 0.03)",
+        "purpose": "Subtle grounding on sticky topbars, interactive buttons, and pill switchers."
+      },
+      {
+        "name": "operational-action",
+        "value": "0 3px 7px rgba(54, 89, 223, 0.09)",
+        "purpose": "Minimal lift beneath Command Cobalt primary buttons in admin and manager consoles."
+      },
+      {
+        "name": "floating-popover",
+        "value": "0 12px 28px rgba(15, 23, 42, 0.10)",
+        "purpose": "Profile dropdowns and light-mode context menus."
+      },
+      {
+        "name": "elevated-dropdown",
+        "value": "0 20px 25px -5px rgba(0, 0, 0, 0.10), 0 8px 10px -6px rgba(0, 0, 0, 0.10)",
+        "purpose": "Open SelectDropdown listboxes and floating modals."
+      },
+      {
+        "name": "dark-popover",
+        "value": "0 10px 25px -5px rgba(0, 0, 0, 0.60)",
+        "purpose": "Floating menus and dialogs in Night Shift dark mode."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-snappy",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Crisp interactive control and carousel settle transitions."
+      },
+      {
+        "name": "ease-standard",
+        "value": "ease",
+        "purpose": "Default hover and color transitions on navigation links and buttons (150ms–200ms)."
+      },
+      {
+        "name": "duration-fast",
+        "value": "150ms",
+        "purpose": "Buttons, nav states, and border focus transitions."
+      },
+      {
+        "name": "duration-base",
+        "value": "250ms",
+        "purpose": "Dropdown openings, theme toggles, and smooth drawer transitions."
+      }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" },
+      { "name": "xl", "value": "1280px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Monochrome Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Primary customer and staff action trigger in Vault Obsidian.",
+      "html": "<button type=\"button\" class=\"ds-btn-primary\">Book Storage Unit</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: var(--color-brand-primary, #18181B); color: #FFFFFF; font-family: Inter, sans-serif; font-size: 12px; font-weight: 700; line-height: 1.2; padding: 10px 16px; border: 1px solid #18181B; border-radius: 8px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03); cursor: pointer; transition: background 150ms ease, border-color 150ms ease; } .ds-btn-primary:hover { background: var(--color-brand-primary-hover, #27272A); border-color: #27272A; } .ds-btn-primary:focus-visible { outline: 3px solid #819BFF; outline-offset: 2px; }"
+    },
+    {
+      "name": "Operational Blue Button",
+      "kind": "button",
+      "refersTo": "button-operational",
+      "description": "Primary management and admin console action button in Command Cobalt Ops.",
+      "html": "<button type=\"button\" class=\"ds-btn-ops\"><svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 5v14M5 12h14\"/></svg><span>Approve Refund</span></button>",
+      "css": ".ds-btn-ops { display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: #3659DF; color: #FFFFFF; font-family: Inter, sans-serif; font-size: 12px; font-weight: 600; line-height: 1.2; padding: 12px 16px; border: 1px solid #3659DF; border-radius: 8px; box-shadow: 0 3px 7px rgba(54, 89, 223, 0.09); cursor: pointer; transition: background 150ms ease; } .ds-btn-ops:hover { background: #1D4ED8; border-color: #1D4ED8; } .ds-btn-ops:focus-visible { outline: 3px solid #819BFF; outline-offset: 2px; }"
+    },
+    {
+      "name": "Secondary Outline Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Low-emphasis outline trigger framed with a crisp 1px border.",
+      "html": "<button type=\"button\" class=\"ds-btn-secondary\">View Handover Report</button>",
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 6px; background: #FFFFFF; color: #0B1C30; font-family: Inter, sans-serif; font-size: 12px; font-weight: 600; line-height: 1.2; padding: 9px 14px; border: 1px solid #E2E8F0; border-radius: 8px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03); cursor: pointer; transition: background 150ms ease, border-color 150ms ease; } .ds-btn-secondary:hover { background: #F5F7FD; border-color: #CBD5E1; } .ds-btn-secondary:focus-visible { outline: 3px solid #819BFF; outline-offset: 2px; }"
+    },
+    {
+      "name": "Search Input & Custom Select",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "40px machined search box and custom select trigger used in unit discovery filters.",
+      "html": "<div class=\"ds-filter-row\"><div class=\"ds-input-wrap\"><svg class=\"ds-input-icon\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.3-4.3\"/></svg><input class=\"ds-input\" type=\"search\" placeholder=\"Search units (A-101), facility...\" /></div><button type=\"button\" class=\"ds-select-trigger\"><span>All Facilities</span><svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m6 9 6 6 6-6\"/></svg></button></div>",
+      "css": ".ds-filter-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; } .ds-input-wrap { position: relative; flex: 1; min-width: 200px; } .ds-input-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #94A3B8; pointer-events: none; } .ds-input { width: 100%; height: 40px; padding: 0 12px 0 36px; border: 1px solid #E2E8F0; border-radius: 12px; background: #F8FAFC; color: #0B1C30; font-family: Inter, sans-serif; font-size: 12px; font-weight: 500; transition: border-color 150ms ease, background 150ms ease; } .ds-input:focus { outline: none; border-color: #18181B; background: #FFFFFF; } .ds-select-trigger { display: inline-flex; align-items: center; justify-content: space-between; gap: 12px; height: 40px; min-width: 168px; padding: 0 14px; border: 1px solid #E2E8F0; border-radius: 12px; background: #FFFFFF; color: #0B1C30; font-family: Inter, sans-serif; font-size: 12px; font-weight: 500; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03); cursor: pointer; transition: border-color 150ms ease, box-shadow 150ms ease; } .ds-select-trigger:hover { background: #FAFAFA; } .ds-select-trigger:focus-visible { outline: none; border-color: #2563EB; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18); }"
+    },
+    {
+      "name": "Semantic Status Badges",
+      "kind": "chip",
+      "refersTo": "badge-available",
+      "description": "Four locked status pills for Available, Occupied, Reserved, and Overdue states.",
+      "html": "<div class=\"ds-badge-row\"><span class=\"ds-badge ds-badge-available\">Available</span><span class=\"ds-badge ds-badge-occupied\">Occupied</span><span class=\"ds-badge ds-badge-reserved\">Reserved</span><span class=\"ds-badge ds-badge-overdue\">Overdue</span></div>",
+      "css": ".ds-badge-row { display: flex; flex-wrap: wrap; gap: 8px; } .ds-badge { display: inline-flex; align-items: center; padding: 4px 8px; border-radius: 6px; font-family: Inter, sans-serif; font-size: 11px; font-weight: 700; line-height: 1.2; border: 1px solid transparent; } .ds-badge-available { background: var(--color-status-available-bg, #ECFDF5); color: var(--color-status-available-text, #059669); border-color: var(--color-status-available-border, #A7F3D0); } .ds-badge-occupied { background: var(--color-status-occupied-bg, #EEF2FF); color: var(--color-status-occupied-text, #4F46E5); border-color: var(--color-status-occupied-border, #C7D2FE); } .ds-badge-reserved { background: var(--color-status-reserved-bg, #FFFBEB); color: var(--color-status-reserved-text, #D97706); border-color: var(--color-status-reserved-border, #FDE68A); } .ds-badge-overdue { background: var(--color-status-overdue-bg, #FEF2F2); color: var(--color-status-overdue-text, #DC2626); border-color: var(--color-status-overdue-border, #FECACA); }"
+    },
+    {
+      "name": "Metric & Unit Panel Card",
+      "kind": "card",
+      "refersTo": "card-panel",
+      "description": "Flat 1px-bordered white panel with tabular figures and unit metadata.",
+      "html": "<article class=\"ds-card\"><div class=\"ds-card-head\"><div><span class=\"ds-card-eyebrow\">DISTRICT 7 • FLOOR 1</span><h3 class=\"ds-card-title\">Unit A-104</h3></div><span class=\"ds-area-chip\">3.0 m²</span></div><div class=\"ds-card-metric\">1,850,000 ₫<span>/mo</span></div><p class=\"ds-card-meta\">Dry Climate Unit • 24/7 6-Digit PIN &amp; QR Gate Pass</p></article>",
+      "css": ".ds-card { background: #FFFFFF; border: 1px solid #E4E4E7; border-radius: 16px; padding: 20px; max-width: 320px; font-family: Inter, sans-serif; color: #0B1C30; } .ds-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; } .ds-card-eyebrow { display: block; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; color: #71717A; margin-bottom: 4px; } .ds-card-title { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -0.015em; color: #0B1C30; } .ds-area-chip { background: #2563EB; color: #FFFFFF; font-size: 10px; font-weight: 800; padding: 4px 8px; border-radius: 8px; font-variant-numeric: tabular-nums; } .ds-card-metric { margin: 14px 0 6px; font-size: 22px; font-weight: 800; letter-spacing: -0.025em; font-variant-numeric: tabular-nums; color: #18181B; } .ds-card-metric span { font-size: 12px; font-weight: 500; color: #71717A; margin-left: 2px; } .ds-card-meta { margin: 0; font-size: 12px; color: #58657A; line-height: 1.45; }"
+    },
+    {
+      "name": "Customer Topbar & Language Pill",
+      "kind": "nav",
+      "refersTo": "nav-item-active",
+      "description": "Frosted sticky navigation header with brand tile, active monochrome tab, and VIE/ENG switcher.",
+      "html": "<header class=\"ds-topbar\"><div class=\"ds-brand\"><span class=\"ds-brand-tile\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M3 21V9l9-6 9 6v12\"/><path d=\"M9 21v-6h6v6\"/></svg></span><span class=\"ds-brand-word\"><strong>G1</strong>SelfStorage</span></div><nav class=\"ds-nav\"><a href=\"#\" class=\"ds-nav-link\">Rent a Unit</a><a href=\"#\" class=\"ds-nav-link\">My Units</a><a href=\"#\" class=\"ds-nav-link ds-nav-active\">PIN Code</a></nav><div class=\"ds-lang-pill\"><span class=\"ds-lang-btn ds-lang-active\">VIE</span><span class=\"ds-lang-btn\">ENG</span></div></header>",
+      "css": ".ds-topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 64px; padding: 0 20px; background: rgba(255, 255, 255, 0.88); backdrop-filter: blur(12px); border: 1px solid #E4E4E7; border-radius: 12px; font-family: Inter, sans-serif; } .ds-brand { display: flex; align-items: center; gap: 10px; } .ds-brand-tile { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 10px; background: #18181B; color: #FFFFFF; } .ds-brand-word { font-size: 16px; font-weight: 700; color: #52525B; letter-spacing: -0.02em; } .ds-brand-word strong { font-weight: 900; color: #18181B; } .ds-nav { display: flex; align-items: center; gap: 4px; } .ds-nav-link { padding: 7px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; color: #58657A; text-decoration: none; transition: color 150ms ease, background 150ms ease; } .ds-nav-link:hover { color: #0B1C30; background: #F4F4F5; } .ds-nav-active { background: #18181B; color: #FFFFFF; } .ds-nav-active:hover { background: #27272A; color: #FFFFFF; } .ds-lang-pill { display: inline-flex; align-items: center; gap: 2px; padding: 3px; border-radius: 9999px; border: 1px solid #E2E8F0; background: #F8FAFC; } .ds-lang-btn { padding: 3px 8px; border-radius: 9999px; font-size: 10px; font-weight: 700; color: #475569; } .ds-lang-active { background: #18181B; color: #FFFFFF; }"
+    },
+    {
+      "name": "Debt-Lock Operational Alert Banner",
+      "kind": "custom",
+      "refersTo": "badge-overdue",
+      "description": "High-contrast header banner notifying customers when overdue balance suspends PIN access.",
+      "html": "<div role=\"alert\" class=\"ds-alert-lock\"><div class=\"ds-alert-copy\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\"/><path d=\"M7 11V7a5 5 0 0 1 10 0v4\"/></svg><span><strong>OVERDUE ALERT:</strong> 1 agreement overdue (<strong>1,850,000 ₫</strong>). Unit PIN access is temporarily locked.</span></div><button type=\"button\" class=\"ds-alert-cta\">Pay / Renew Now</button></div>",
+      "css": ".ds-alert-lock { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; background: #E11D48; border-top: 1px solid #BE123C; border-radius: 8px; color: #FFFFFF; font-family: Inter, sans-serif; font-size: 12px; font-weight: 500; } .ds-alert-copy { display: flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; } .ds-alert-cta { background: #FFFFFF; color: #BE123C; border: none; border-radius: 6px; padding: 6px 12px; font-size: 11px; font-weight: 700; cursor: pointer; transition: background 150ms ease; } .ds-alert-cta:hover { background: #FFF1F2; } .ds-alert-cta:focus-visible { outline: 3px solid #FFFFFF; outline-offset: 2px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Architectural Vault",
+    "overview": "G1 SelfStorage looks and behaves like a modern, climate-controlled storage facility translated into software: engineered monochrome planes, crisp hairline tolerances, and unmistakable operational signals. Across both customer self-service and multi-facility staff, manager, and administrator consoles, the interface stays clinical, calm, and high-contrast so physical-world tasks—verifying a QR Gate Pass, reading a 6-digit PIN, reconciling a security deposit, or auditing an inspection—never compete with visual noise.\n\nCustomer discovery and authentication routes introduce a quiet brushed-metal WebGL atmosphere behind frosted translucent surfaces, grounding the brand in physical steel and security without sacrificing legibility. Operational routes (Staff, Manager, Admin, Billing, and Access Control) strip that atmosphere away completely into solid neutral canvases and a high-contrast Night Shift dark mode (#09090B / #18181B) built for on-site lighting and long shifts. Loud promotional banners, neon gradients, and playful cartoon illustrations are explicitly rejected across the entire product.",
+    "keyCharacteristics": [
+      "Machined monochrome foundation (#18181B ink on #FFFFFF cards over a #F2F3F5 Brushed Silver canvas) with full high-contrast Night Shift dark mode inversion.",
+      "Command Cobalt (#2563EB / #3659DF) reserved strictly for operational states, focus rings, active navigation indicators, and high-trust administrative controls.",
+      "Border-first flat surfaces at rest (1px structural hairlines), keeping diffused elevation exclusively for floating overlays and dropdowns.",
+      "Bilingual Vietnamese and English (vi / en) typographic discipline with tabular-nums alignment for unit codes, PINs, and VND currency figures."
+    ],
+    "rules": [
+      {
+        "name": "The Status-Only Chroma Rule",
+        "body": "Beyond Vault Obsidian and Command Cobalt, chromatic color exists solely to communicate operational state (Available, Occupied, Reserved, Overdue). Never use emerald, amber, indigo, or crimson purely for marketing decoration.",
+        "section": "colors"
+      },
+      {
+        "name": "The Night Shift Inversion Rule",
+        "body": "Every light surface, border, ink, and status pill must carry an explicit Night Shift counterpart (#09090B canvas, #18181B card, #27272A hairline, #F4F4F5 primary ink) that preserves WCAG 2.1 AA contrast without muddy gray washes.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Figures Rule",
+        "body": "All unit codes, PIN codes, currency totals (VND), occupancy percentages, and table counts must use font-variant-numeric: tabular-nums so numbers never jitter during live SignalR updates or table scans.",
+        "section": "typography"
+      },
+      {
+        "name": "The Bilingual Tolerance Rule",
+        "body": "Layouts and buttons must never clip or wrap awkwardly when switching between English (ENG) and longer Vietnamese (VIE) strings with stacked diacritics; reserve at least 15–20% horizontal breathing room on pills, tabs, and table headers.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat-By-Default Rule",
+        "body": "Cards, tables, and filter panels sit flat at rest with a 1px border. Do not add resting shadows stronger than shadow-xs (0 1px 2px rgba(0,0,0,0.03)) to static page containers.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Atmosphere Boundary Rule",
+        "body": "The brushed-chrome ShaderMetal backdrop renders exclusively on customer discovery and authentication routes. Operational portals (Staff, Manager, Admin), Access Control, and Billing always render on a solid neutral canvas (#F2F3F5 / #09090B) for maximum scan speed and contrast.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do keep cards, filter bars, and data tables flat at rest with 1px borders (#E4E4E7 / #E2E8F0 light, #27272A dark) and reserve diffused shadows strictly for floating dropdowns, popovers, and dialogs.",
+      "Do use font-variant-numeric: tabular-nums on every unit code, 6-digit PIN, VND currency value, invoice count, and occupancy percentage.",
+      "Do pair every new light-mode surface, text token, and status badge with an explicit Night Shift (.dark) counterpart meeting WCAG 2.1 AA contrast.",
+      "Do keep the ShaderMetal chrome backdrop restricted to customer browsing and authentication routes, leaving Staff, Manager, Admin, Billing, and Access Control on solid neutral backgrounds.",
+      "Do verify every interactive control, navigation tab, and alert banner in both Vietnamese (VIE) and English (ENG) before shipping.",
+      "Do maintain at least 40px interactive heights and thumb-friendly spacing on mobile for on-site QR Gate Pass, PIN management, and staff inspection views."
+    ],
+    "donts": [
+      "Don't introduce loud promotional banners, neon or multi-stop decorative gradients, or playful cartoon illustrations—they break The Architectural Vault identity.",
+      "Don't use emerald, amber, indigo, or crimson outside their locked operational status meanings (Available, Reserved/Pending, Occupied, Overdue/Danger).",
+      "Don't mix raw unstyled native <select> elements where SelectDropdown is expected, or omit keyboard focus rings on custom triggers.",
+      "Don't stack heavy drop shadows on resting dashboard cards or nest translucent glassmorphism inside operational data tables.",
+      "Don't rely on color alone to signal overdue PIN locks or status changes—always pair status hues with explicit icon and bilingual text labels."
+    ]
+  }
+}
