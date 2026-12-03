@@ -14,22 +14,38 @@
   --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  /* Architectural Vault Palette (DESIGN.md normative tokens) */
+  /* Architectural Vault Palette — Colorized Roles (DESIGN.md normative tokens) */
   --color-brand-primary: #18181b;
   --color-brand-primary-hover: #27272a;
   --color-accent-cobalt: #2563eb;
   --color-accent-cobalt-deep: #1d4ed8;
+  --color-accent-cobalt-soft: #eff6ff;
+  --color-accent-cobalt-border: #bfdbfe;
+
   --color-dark-sidebar: #09090b;
   --color-dark-border: #27272a;
   --color-dark-text-muted: #a1a1aa;
 
-  --color-neutral-bg: #f2f3f5;
+  /* Light Mode Canvas & Surfaces */
+  --color-neutral-bg: #fafafa;
+  --color-neutral-subtle: #f4f4f5;
   --color-neutral-card: #ffffff;
   --color-neutral-title: #18181b;
+  --color-neutral-body: #3f3f46;
   --color-neutral-muted: #52525b;
   --color-neutral-border: #e4e4e7;
 
-  /* Semantic Status Colors */
+  /* Architectural Grid & Hero Atmosphere */
+  --vault-grid-line: rgba(24, 24, 27, 0.055);
+  --vault-grid-dot: rgba(24, 24, 27, 0.14);
+  --vault-hero-wash: radial-gradient(
+    ellipse 72% 55% at 50% -10%,
+    rgba(37, 99, 235, 0.11) 0%,
+    rgba(37, 99, 235, 0.03) 45%,
+    transparent 75%
+  );
+
+  /* Semantic Status Colors (Status-Only Chroma Rule) */
   --color-status-available-bg: #ecfdf5;
   --color-status-available-text: #047857;
   --color-status-available-border: #a7f3d0;
@@ -50,10 +66,24 @@
 .dark {
   color-scheme: dark;
   --color-neutral-bg: #09090b;
+  --color-neutral-subtle: #111114;
   --color-neutral-card: #18181b;
   --color-neutral-title: #f4f4f5;
+  --color-neutral-body: #d4d4d8;
   --color-neutral-muted: #a1a1aa;
   --color-neutral-border: #27272a;
+  --color-accent-cobalt: #3b82f6;
+  --color-accent-cobalt-soft: rgba(37, 99, 235, 0.16);
+  --color-accent-cobalt-border: rgba(59, 130, 246, 0.35);
+
+  --vault-grid-line: rgba(255, 255, 255, 0.045);
+  --vault-grid-dot: rgba(255, 255, 255, 0.14);
+  --vault-hero-wash: radial-gradient(
+    ellipse 72% 55% at 50% -10%,
+    rgba(37, 99, 235, 0.22) 0%,
+    rgba(37, 99, 235, 0.06) 45%,
+    transparent 75%
+  );
 }
 
 * {
@@ -77,6 +107,7 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+/* Browser Surface Craft: Selection, Scrollbar & Focus */
 ::selection {
   background-color: rgba(37, 99, 235, 0.18);
   color: #0b1c30;
@@ -85,6 +116,44 @@ body {
 .dark ::selection {
   background-color: rgba(96, 165, 250, 0.32);
   color: #ffffff;
+}
+
+::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: rgba(113, 113, 122, 0.32);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(113, 113, 122, 0.55);
+}
+
+/* Subtle Architectural Vault Grid Surface (Light #FAFAFA / Dark #09090B) */
+.vault-architectural-grid {
+  background-color: var(--color-neutral-bg);
+  background-image:
+    linear-gradient(to right, var(--vault-grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--vault-grid-line) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+.vault-architectural-dots {
+  background-image: radial-gradient(var(--vault-grid-dot) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.vault-hero-spotlight {
+  background-image: var(--vault-hero-wash);
 }
 
 .material-symbols-outlined {
@@ -127,7 +196,6 @@ html.lenis body {
   transition-behavior: allow-discrete;
 }
 
-/* Shimmer animation for skeleton loaders */
 @keyframes shimmer {
   100% {
     transform: translateX(100%);
@@ -136,8 +204,7 @@ html.lenis body {
 
 /* =========================================================================
    LEGACY NIGHT SHIFT FALLBACKS
-   Applies only to unmigrated elements that do NOT declare explicit dark:* classes
-   so native Tailwind v4 dark:* utilities always take clean precedence.
+   Applies only to unmigrated pages without explicit dark:* utilities.
    ========================================================================= */
 .dark body {
   background-color: #09090b;
