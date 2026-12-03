@@ -17,7 +17,9 @@ function ManagementShell() {
 
   const { pathname } = useLocation();
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const closeMobileSidebar = useCallback(() => setMobileSidebarOpen(false), []);
+  const toggleSidebarCollapsed = useCallback(() => setSidebarCollapsed((prev) => !prev), []);
 
   // Check if current route is an Admin route or user is Admin
   const isAdminView = Boolean(profile?.isAdmin || pathname.startsWith("/admin-"));
@@ -42,6 +44,8 @@ function ManagementShell() {
         isOpen={mobileSidebarOpen}
         onClose={closeMobileSidebar}
         isAdmin={Boolean(isAdminView)}
+        collapsed={sidebarCollapsed}
+        onToggleCollapse={toggleSidebarCollapsed}
       />
       <div className="flex min-w-0 flex-1 flex-col w-full">
         <AdminTopbar
