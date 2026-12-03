@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { useLanguage } from "../context/LanguageContext";
-import { ThreeKnightMark } from "./ThreeKnightLogo";
+import { BrandLogo } from "./BrandLogo";
 
 // Shared minimalist footer aligned with Three Knight & Architectural Vault tokens.
 function Footer() {
@@ -11,22 +11,17 @@ function Footer() {
   return (
     <footer className="border-t border-zinc-200 bg-white px-4 py-5 text-xs text-zinc-600 transition-colors dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-400 sm:px-6">
       <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 sm:flex-row">
-        <div className="flex items-center gap-2.5">
-          <ThreeKnightMark className="h-7 w-7 shrink-0" />
-          <div className="flex flex-col leading-tight sm:flex-row sm:items-center sm:gap-2">
-            <span className="whitespace-nowrap">
-              © {year}{" "}
-              <span className="font-extrabold text-zinc-950 dark:text-white">Three</span>{" "}
-              <span className="font-semibold text-zinc-700 dark:text-zinc-300">Knight</span>
-            </span>
-            <span className="hidden text-zinc-300 sm:inline dark:text-zinc-700" aria-hidden="true">
-              ·
-            </span>
-            <span className="text-[11px] text-zinc-500 dark:text-zinc-400">
-              {isVi ? "Kho tự quản thông minh" : "Smart Self-Storage"} ·{" "}
-              {t("auth.all_rights_reserved", "Bảo lưu mọi quyền.")}
-            </span>
-          </div>
+        <div className="flex flex-wrap items-center justify-center gap-2.5 sm:justify-start">
+          <BrandLogo
+            size="sm"
+            subtitle={isVi ? "Kho tự quản thông minh" : "Smart Self-Storage"}
+          />
+          <span className="hidden text-zinc-300 sm:inline dark:text-zinc-700" aria-hidden="true">
+            ·
+          </span>
+          <span className="text-[11px] text-zinc-500 dark:text-zinc-400">
+            © {year} Three Knight. {t("auth.all_rights_reserved", "Bảo lưu mọi quyền.")}
+          </span>
         </div>
 
         <div className="flex flex-wrap items-center justify-center gap-4 text-xs text-zinc-600 dark:text-zinc-400">

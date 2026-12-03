@@ -22,10 +22,10 @@ import { useLanguage } from "../context/LanguageContext";
 import { useSignalR } from "../context/SignalRContext";
 import LanguageSwitcher from "./LanguageSwitcher";
 import ThemeSwitcher from "./ThemeSwitcher";
-import { ThreeKnightMark } from "./ThreeKnightLogo";
+import { BrandLogo, BrandMark } from "./BrandLogo";
 import { ADMIN_ROLES, CUSTOMER_ROLES, MANAGER_ROLES, STAFF_ROLES, hasAnyRole } from "../constants/roles";
 
-export { ThreeKnightMark };
+export { BrandMark as ThreeKnightMark };
 
 const NAV_DEFINITIONS = [
   { key: "about", labelKey: "nav.about", fallbackVi: "Giới thiệu", fallbackEn: "About", to: "/about", style: "soft", icon: Info, isPublic: true },
@@ -141,19 +141,18 @@ function Header({ active, showUserBadge = true, hideCustomerNav = false }) {
           )}
 
           <Link
-            to="/home"
-            className="group flex items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-950"
+            to={shouldHideCustomerNav ? "/staff-dashboard" : "/home"}
+            className="group flex items-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-950"
           >
-            <ThreeKnightMark className="h-9 w-9 shrink-0 transition-transform duration-200 group-hover:scale-[1.03]" />
-            <div className="flex flex-col leading-none">
-              <span className="text-[17px] tracking-tight whitespace-nowrap">
-                <span className="font-extrabold text-zinc-950 dark:text-white">Three</span>{" "}
-                <span className="font-semibold text-zinc-600 dark:text-zinc-400">Knight</span>
-              </span>
-              <span className="mt-0.5 hidden text-[10px] font-medium tracking-wide text-zinc-500 sm:block dark:text-zinc-400">
-                {label("Kho tự quản thông minh", "Smart Self-Storage")}
-              </span>
-            </div>
+            <BrandLogo
+              size="md"
+              subtitle={
+                shouldHideCustomerNav
+                  ? label("Cổng vận hành nhân viên", "Staff Portal")
+                  : label("Kho tự quản thông minh", "Smart Self-Storage")
+              }
+              markClassName="transition-transform duration-200 group-hover:scale-[1.03]"
+            />
           </Link>
         </div>
 

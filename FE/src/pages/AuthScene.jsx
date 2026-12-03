@@ -8,6 +8,7 @@ import { useRegister } from "../hooks/useRegister";
 import { useLanguage } from "../context/LanguageContext";
 import ThemeSwitcher from "../components/ThemeSwitcher";
 import LanguageSwitcher from "../components/LanguageSwitcher";
+import { BrandLogo } from "../components/BrandLogo";
 import { cn } from "@/lib/utils";
 import { getDefaultRouteForUser } from "../constants/roles";
 
@@ -41,7 +42,8 @@ export default function AuthScene() {
   const navigate = useNavigate();
   const location = useLocation();
   const { googleLogin } = useAuth();
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
+  const isVi = lang === "vi";
 
   const isRegister = location.pathname.startsWith("/register");
 
@@ -232,16 +234,17 @@ export default function AuthScene() {
       <div ref={googleHiddenBtnRef} className="pointer-events-none opacity-0 fixed -top-[1000px] left-0" aria-hidden="true" />
 
       {/* Header */}
-      <header className="relative z-10 flex-shrink-0 h-[64px] sm:h-[68px] border-b border-zinc-200/80 dark:border-zinc-800 bg-white/85 dark:bg-zinc-900/85 backdrop-blur-md select-none">
+      <header className="relative z-10 flex-shrink-0 h-[64px] sm:h-[68px] border-b border-zinc-200/80 dark:border-zinc-800 bg-white/90 dark:bg-zinc-950/90 backdrop-blur-md select-none">
         <div className="mx-auto flex h-full max-w-[1100px] items-center justify-between px-4 lg:px-6">
-          <Link to="/home" className="flex items-center gap-3 transition hover:opacity-90">
-            <div className="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-[12px] bg-gradient-to-br from-zinc-900 to-zinc-800 text-white shadow-md">
-              <span className="material-symbols-outlined text-[20px] sm:text-[22px]">warehouse</span>
-            </div>
-            <span className="text-[20px] sm:text-[21px] tracking-tight">
-              <span className="font-black text-[#0a3d91]">G1</span>
-              <span className="font-bold text-[#0b1c30]">SelfStorage</span>
-            </span>
+          <Link
+            to="/home"
+            className="group flex items-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-950"
+          >
+            <BrandLogo
+              size="md"
+              subtitle={isVi ? "Kho tự quản thông minh" : "Smart Self-Storage"}
+              markClassName="transition-transform duration-200 group-hover:scale-[1.03]"
+            />
           </Link>
           <div className="flex items-center gap-2">
             <ThemeSwitcher />
@@ -941,18 +944,32 @@ export default function AuthScene() {
         </div>
       </main>
 
-      {/* Footer - Màu xanh biển nhạt ở dạng tĩnh */}
-      <footer className="relative z-10 flex-shrink-0 border-t border-zinc-200/80 dark:border-zinc-800 bg-white/85 dark:bg-zinc-900/85 px-4 py-3.5 sm:py-4 text-[12px] text-[#475569] backdrop-blur-md select-none">
-        <div className="mx-auto flex max-w-[1100px] flex-col items-center justify-between gap-2 sm:flex-row">
-          <div>
-            © 2025 <span className="font-black text-[#0a3d91]">G1</span><span className="font-bold text-[#0b1c30]">SelfStorage</span>. {t("auth.all_rights_reserved", "Bảo lưu mọi quyền.")}
+      {/* Footer */}
+      <footer className="relative z-10 flex-shrink-0 border-t border-zinc-200/80 dark:border-zinc-800 bg-white/90 dark:bg-zinc-950/90 px-4 py-3.5 sm:py-4 text-[12px] text-zinc-600 dark:text-zinc-400 backdrop-blur-md select-none">
+        <div className="mx-auto flex max-w-[1100px] flex-col items-center justify-between gap-2.5 sm:flex-row">
+          <div className="flex items-center gap-2">
+            <BrandLogo size="sm" />
+            <span className="text-zinc-300 dark:text-zinc-700" aria-hidden="true">·</span>
+            <span>
+              © {new Date().getFullYear()} Three Knight. {t("auth.all_rights_reserved", "Bảo lưu mọi quyền.")}
+            </span>
           </div>
-          <div className="flex items-center gap-3 text-[12px] text-[#64748b]">
-            <Link to="/support" className="transition hover:text-zinc-900 dark:text-zinc-100 hover:underline">{t("auth.help_center", "Trung tâm trợ giúp")}</Link>
-            <span>•</span>
-            <span>{t("auth.terms_service", "Điều khoản dịch vụ")}</span>
-            <span>•</span>
-            <span>{t("auth.privacy_policy", "Chính sách bảo mật")}</span>
+          <div className="flex items-center gap-3 text-[12px] text-zinc-600 dark:text-zinc-400">
+            <Link to="/about" className="transition hover:text-zinc-950 dark:hover:text-white hover:underline">
+              {isVi ? "Giới thiệu" : "About"}
+            </Link>
+            <span aria-hidden="true">•</span>
+            <Link to="/support" className="transition hover:text-zinc-950 dark:hover:text-white hover:underline">
+              {t("auth.help_center", "Trung tâm trợ giúp")}
+            </Link>
+            <span aria-hidden="true">•</span>
+            <Link to="/support?topic=terms" className="transition hover:text-zinc-950 dark:hover:text-white hover:underline">
+              {t("auth.terms_service", "Điều khoản dịch vụ")}
+            </Link>
+            <span aria-hidden="true">•</span>
+            <Link to="/support?topic=privacy" className="transition hover:text-zinc-950 dark:hover:text-white hover:underline">
+              {t("auth.privacy_policy", "Chính sách bảo mật")}
+            </Link>
           </div>
         </div>
       </footer>
