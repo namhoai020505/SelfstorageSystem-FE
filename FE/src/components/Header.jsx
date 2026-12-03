@@ -5,6 +5,7 @@ import {
   Bell,
   ChevronDown,
   Headphones,
+  Info,
   KeyRound,
   LayoutDashboard,
   Lock,
@@ -79,9 +80,10 @@ export function G1BrandMark({ className = "h-9 w-9" }) {
 }
 
 const NAV_DEFINITIONS = [
-  { key: "rent", labelKey: "nav.rent", fallback: "Rent a Unit", to: "/home", style: "soft", icon: Warehouse },
-  { key: "my-units", labelKey: "nav.my_units", fallback: "My Units", to: "/my-units", style: "soft", icon: LayoutDashboard },
-  { key: "access", labelKey: "nav.pin_code", fallback: "PIN Code", to: "/access-control", style: "hard", icon: KeyRound },
+  { key: "about", labelKey: "nav.about", fallbackVi: "Giới thiệu", fallbackEn: "About", to: "/about", style: "soft", icon: Info, isPublic: true },
+  { key: "rent", labelKey: "nav.rent", fallbackVi: "Thuê ô kho", fallbackEn: "Rent a Unit", to: "/home", style: "soft", icon: Warehouse, isPublic: true },
+  { key: "my-units", labelKey: "nav.my_units", fallbackVi: "Kho của tôi", fallbackEn: "My Units", to: "/my-units", style: "soft", icon: LayoutDashboard, isPublic: false },
+  { key: "access", labelKey: "nav.pin_code", fallbackVi: "Mã PIN mở kho", fallbackEn: "PIN Code", to: "/access-control", style: "hard", icon: KeyRound, isPublic: false },
 ];
 
 const ACTIVE_CLASS = {
@@ -158,7 +160,7 @@ function Header({ active, showUserBadge = true, hideCustomerNav = false }) {
 
   const handleProtectedNav = (e, item) => {
     setMobileMenuOpen(false);
-    if (item.key !== "rent" && !user) {
+    if (!item.isPublic && !user) {
       e.preventDefault();
       navigate("/login", { state: { from: { pathname: item.to } } });
     }
@@ -214,7 +216,7 @@ function Header({ active, showUserBadge = true, hideCustomerNav = false }) {
             className="hidden items-center gap-1 lg:flex"
           >
             {NAV_DEFINITIONS.map((item) => {
-              const navLabel = t(item.labelKey, item.fallback);
+              const navLabel = t(item.labelKey, isVi ? item.fallbackVi : item.fallbackEn);
               const isActive = item.key === active;
               return (
                 <Link
@@ -426,7 +428,7 @@ function Header({ active, showUserBadge = true, hideCustomerNav = false }) {
                     }`}
                 >
                   <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>{t(item.labelKey, item.fallback)}</span>
+                  <span>{t(item.labelKey, isVi ? item.fallbackVi : item.fallbackEn)}</span>
                 </Link>
               );
             })}
