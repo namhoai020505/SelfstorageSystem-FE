@@ -1,53 +1,37 @@
-import React, { useEffect, useState } from "react";
+import React from "react";
 import { useLocation } from "react-router-dom";
-import ShaderMetal from "./ui/shader-metal";
 
 export default function GlobalShaderBackground() {
   const { pathname } = useLocation();
-  const [prefersReducedMotion, setPrefersReducedMotion] = useState(() => {
-    if (typeof window === "undefined") return false;
-    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  });
 
-  useEffect(() => {
-    if (typeof window === "undefined") return undefined;
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const onChange = (e) => setPrefersReducedMotion(e.matches);
-    mq.addEventListener?.("change", onChange);
-    return () => mq.removeEventListener?.("change", onChange);
-  }, []);
+  const isDashboardRoute =
+    pathname.startsWith("/staff") ||
+    pathname.startsWith("/manager") ||
+    pathname.startsWith("/admin");
 
-  // Crisp solid canvas on CustomerHome (/home), operational portals, billing, and access control
-  // so typography, unit cards, and interactive controls remain razor-sharp with zero GPU noise.
-  // Subtle chrome metal shader stays reserved strictly for Auth (/login, /register) when motion is allowed.
-  const showAuthShader =
-    !prefersReducedMotion && (pathname === "/login" || pathname === "/register");
+  const isOperationalCanvas =
+    isDashboardRoute || pathname === "/access-control" || pathname === "/billing";
 
-  if (!showAuthShader) {
+  // Solid neutral surface for operational dashboards, access control, and billing.
+  if (isOperationalCanvas) {
     return (
       <div
         aria-hidden="true"
-        className="fixed inset-0 -z-10 pointer-events-none bg-[#F2F3F5] dark:bg-[#09090B] transition-colors duration-200"
+        className="fixed inset-0 -z-10 pointer-events-none bg-[#F4F4F5] dark:bg-[#09090B] transition-colors duration-200"
       />
     );
   }
 
+  // Crisp Architectural Vault surface for customer discovery (/home) and auth routes:
+  // ultra-fine geometric blueprint grid over #FAFAFA (light) / #09090B (dark)
+  // with a subtle top-edge Command Cobalt ambient wash — zero WebGL dark-shader noise.
   return (
     <div
       aria-hidden="true"
-      className="fixed inset-0 -z-10 pointer-events-none overflow-hidden bg-[#F2F3F5] dark:bg-[#09090B] transition-colors duration-300"
+      className="fixed inset-0 -z-10 pointer-events-none overflow-hidden vault-architectural-grid transition-colors duration-200"
     >
-      <ShaderMetal
-        className="w-full h-full opacity-55 dark:opacity-20 transition-opacity duration-300"
-        settings={{
-          metal: "chrome",
-          color: "#E4E4E7",
-          ribbons: 3,
-          speed: 0.25,
-          iridescence: 0.2,
-          interactive: false,
-        }}
-      />
+      <div className="absolute inset-0 vault-hero-spotlight" />
+      <div className="absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-[#FAFAFA] via-[#FAFAFA]/70 to-transparent dark:from-[#09090B] dark:via-[#09090B]/70" />
     </div>
   );
 }

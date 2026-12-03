@@ -5,6 +5,7 @@ import {
   Bell,
   ChevronDown,
   Headphones,
+  Info,
   KeyRound,
   LayoutDashboard,
   Lock,
@@ -21,17 +22,21 @@ import { useLanguage } from "../context/LanguageContext";
 import { useSignalR } from "../context/SignalRContext";
 import LanguageSwitcher from "./LanguageSwitcher";
 import ThemeSwitcher from "./ThemeSwitcher";
+import { BrandLogo, BrandMark } from "./BrandLogo";
 import { ADMIN_ROLES, CUSTOMER_ROLES, MANAGER_ROLES, STAFF_ROLES, hasAnyRole } from "../constants/roles";
 
+export { BrandMark as ThreeKnightMark };
+
 const NAV_DEFINITIONS = [
-  { key: "rent", labelKey: "nav.rent", fallback: "Rent a Unit", to: "/home", style: "soft", icon: Warehouse },
-  { key: "my-units", labelKey: "nav.my_units", fallback: "My Units", to: "/my-units", style: "soft", icon: LayoutDashboard },
-  { key: "access", labelKey: "nav.pin_code", fallback: "PIN Code", to: "/access-control", style: "hard", icon: KeyRound },
+  { key: "about", labelKey: "nav.about", fallbackVi: "Giới thiệu", fallbackEn: "About", to: "/about", style: "soft", icon: Info, isPublic: true },
+  { key: "rent", labelKey: "nav.rent", fallbackVi: "Thuê ô kho", fallbackEn: "Rent a Unit", to: "/home", style: "soft", icon: Warehouse, isPublic: true },
+  { key: "my-units", labelKey: "nav.my_units", fallbackVi: "Kho của tôi", fallbackEn: "My Units", to: "/my-units", style: "soft", icon: LayoutDashboard, isPublic: false },
+  { key: "access", labelKey: "nav.pin_code", fallbackVi: "Mã PIN mở kho", fallbackEn: "PIN Code", to: "/access-control", style: "hard", icon: KeyRound, isPublic: false },
 ];
 
 const ACTIVE_CLASS = {
   soft: "bg-zinc-100 text-zinc-950 font-semibold dark:bg-zinc-800 dark:text-white",
-  hard: "bg-zinc-900 text-white font-semibold dark:bg-zinc-100 dark:text-zinc-950",
+  hard: "bg-zinc-950 text-white font-semibold dark:bg-zinc-100 dark:text-zinc-950",
 };
 
 // Shared top navigation bar used by customer and staff portals.
@@ -103,17 +108,17 @@ function Header({ active, showUserBadge = true, hideCustomerNav = false }) {
 
   const handleProtectedNav = (e, item) => {
     setMobileMenuOpen(false);
-    if (item.key !== "rent" && !user) {
+    if (!item.isPublic && !user) {
       e.preventDefault();
       navigate("/login", { state: { from: { pathname: item.to } } });
     }
   };
 
   return (
-    <header className="sticky top-0 z-50 border-b border-zinc-200 bg-white/95 backdrop-blur-md transition-colors dark:border-zinc-800 dark:bg-zinc-950/95">
+    <header className="sticky top-0 z-50 border-b border-zinc-200/90 bg-white/92 backdrop-blur-md transition-colors dark:border-zinc-800/90 dark:bg-zinc-950/92">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
-        {/* Left: Mobile menu toggle + Brand */}
-        <div className="flex items-center gap-2.5 sm:gap-4">
+        {/* Left: Mobile drawer button + Three Knight Brand */}
+        <div className="flex items-center gap-2.5 sm:gap-3.5">
           {!shouldHideCustomerNav && (
             <button
               type="button"
@@ -125,7 +130,7 @@ function Header({ active, showUserBadge = true, hideCustomerNav = false }) {
                   ? label("Đóng menu điều hướng", "Close navigation menu")
                   : label("Mở menu điều hướng", "Open navigation menu")
               }
-              className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-800 transition-colors hover:bg-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800 dark:focus-visible:ring-offset-zinc-950 lg:hidden cursor-pointer"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-900 transition-colors hover:bg-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800 dark:focus-visible:ring-offset-zinc-950 lg:hidden cursor-pointer"
             >
               {mobileMenuOpen ? (
                 <X className="h-5 w-5" aria-hidden="true" />
@@ -136,16 +141,18 @@ function Header({ active, showUserBadge = true, hideCustomerNav = false }) {
           )}
 
           <Link
-            to="/home"
-            className="flex items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-950 transition-opacity hover:opacity-90"
+            to={shouldHideCustomerNav ? "/staff-dashboard" : "/home"}
+            className="group flex items-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-950"
           >
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-zinc-900 text-white shadow-xs dark:bg-zinc-100 dark:text-zinc-950">
-              <Warehouse className="h-[18px] w-[18px]" aria-hidden="true" />
-            </div>
-            <span className="text-[18px] tracking-tight whitespace-nowrap">
-              <span className="font-extrabold text-zinc-950 dark:text-white">G1</span>
-              <span className="font-semibold text-zinc-600 dark:text-zinc-400">SelfStorage</span>
-            </span>
+            <BrandLogo
+              size="md"
+              subtitle={
+                shouldHideCustomerNav
+                  ? label("Cổng vận hành nhân viên", "Staff Portal")
+                  : label("Kho tự quản thông minh", "Smart Self-Storage")
+              }
+              markClassName="transition-transform duration-200 group-hover:scale-[1.03]"
+            />
           </Link>
         </div>
 
@@ -156,7 +163,7 @@ function Header({ active, showUserBadge = true, hideCustomerNav = false }) {
             className="hidden items-center gap-1 lg:flex"
           >
             {NAV_DEFINITIONS.map((item) => {
-              const navLabel = t(item.labelKey, item.fallback);
+              const navLabel = t(item.labelKey, isVi ? item.fallbackVi : item.fallbackEn);
               const isActive = item.key === active;
               return (
                 <Link
@@ -164,11 +171,10 @@ function Header({ active, showUserBadge = true, hideCustomerNav = false }) {
                   to={item.to}
                   aria-current={isActive ? "page" : undefined}
                   onClick={(e) => handleProtectedNav(e, item)}
-                  className={`rounded-lg px-3.5 py-2 text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-950 ${
-                    isActive
+                  className={`rounded-lg px-3.5 py-2 text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-950 ${isActive
                       ? ACTIVE_CLASS[item.style]
                       : "font-medium text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-white"
-                  }`}
+                    }`}
                 >
                   {navLabel}
                 </Link>
@@ -177,17 +183,16 @@ function Header({ active, showUserBadge = true, hideCustomerNav = false }) {
           </nav>
         )}
 
-        {/* Right: Utilities + Auth / Profile */}
+        {/* Right: Support + Theme + Language + High-Contrast Auth / Profile */}
         <div className="flex shrink-0 items-center gap-2 sm:gap-2.5 text-xs font-semibold">
           {!shouldHideCustomerNav && (
             <Link
               to="/support"
               aria-current={active === "support" ? "page" : undefined}
-              className={`hidden items-center gap-1.5 rounded-lg px-2.5 py-2 text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-950 lg:inline-flex ${
-                active === "support"
+              className={`hidden items-center gap-1.5 rounded-lg px-2.5 py-2 text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-950 lg:inline-flex ${active === "support"
                   ? "bg-zinc-100 font-semibold text-zinc-950 dark:bg-zinc-800 dark:text-white"
                   : "font-medium text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-white"
-              }`}
+                }`}
             >
               <Headphones className="h-4 w-4" aria-hidden="true" />
               <span>{t("nav.support", "Support")}</span>
@@ -207,7 +212,7 @@ function Header({ active, showUserBadge = true, hideCustomerNav = false }) {
                 aria-label={label("Mở menu tài khoản", "Open account menu")}
                 className="flex h-9 items-center gap-2 rounded-full border border-zinc-200 bg-white py-1 pl-1 pr-2.5 text-zinc-900 shadow-xs transition-colors hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800 dark:focus-visible:ring-offset-zinc-950 cursor-pointer"
               >
-                <div className="flex h-7 w-7 items-center justify-center overflow-hidden rounded-full bg-zinc-900 text-xs font-bold text-white dark:bg-zinc-100 dark:text-zinc-950">
+                <div className="flex h-7 w-7 items-center justify-center overflow-hidden rounded-full bg-zinc-950 text-xs font-bold text-white dark:bg-zinc-100 dark:text-zinc-950">
                   {user.avatarUrl ? (
                     <img src={user.avatarUrl} alt={user.fullName || "Avatar"} className="h-full w-full object-cover" />
                   ) : (
@@ -227,7 +232,7 @@ function Header({ active, showUserBadge = true, hideCustomerNav = false }) {
               {menuOpen && (
                 <div
                   role="menu"
-                  className="absolute right-0 top-full z-50 mt-2 w-56 rounded-xl border border-zinc-200 bg-white p-1.5 shadow-[0_12px_28px_rgba(15,23,42,0.12)] dark:border-zinc-800 dark:bg-zinc-900 dark:shadow-[0_12px_28px_rgba(0,0,0,0.6)]"
+                  className="absolute right-0 top-full z-50 mt-2 w-56 rounded-xl border border-zinc-200 bg-white p-1.5 shadow-[0_12px_28px_rgba(15,23,42,0.12)] dark:border-zinc-800 dark:bg-zinc-900 dark:shadow-[0_12px_28px_rgba(0,0,0,0.65)]"
                 >
                   <div className="border-b border-zinc-100 px-3 py-2 dark:border-zinc-800">
                     <div className="truncate text-xs font-bold text-zinc-950 dark:text-white">
@@ -329,16 +334,16 @@ function Header({ active, showUserBadge = true, hideCustomerNav = false }) {
               )}
             </div>
           ) : (
-            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <div className="flex shrink-0 items-center gap-2">
               <Link
                 to="/login"
-                className="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-lg border border-zinc-200 bg-white px-3 sm:px-3.5 text-xs font-semibold text-zinc-900 shadow-xs transition-colors hover:bg-zinc-100 hover:border-zinc-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800 dark:hover:border-zinc-600 dark:focus-visible:ring-offset-zinc-950"
+                className="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-lg border border-zinc-300 bg-white px-3.5 text-xs font-semibold text-zinc-950 shadow-xs transition-colors hover:border-zinc-400 hover:bg-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:border-zinc-600 dark:hover:bg-zinc-800 dark:focus-visible:ring-offset-zinc-950"
               >
                 {t("nav.sign_in", "Sign in")}
               </Link>
               <Link
                 to="/register"
-                className="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-lg bg-zinc-900 px-3 sm:px-3.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white dark:focus-visible:ring-offset-zinc-950"
+                className="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-lg bg-blue-600 px-3.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:bg-blue-500 dark:text-white dark:hover:bg-blue-600 dark:focus-visible:ring-offset-zinc-950"
               >
                 {t("nav.register", "Register")}
               </Link>
@@ -364,14 +369,13 @@ function Header({ active, showUserBadge = true, hideCustomerNav = false }) {
                   to={item.to}
                   aria-current={isActive ? "page" : undefined}
                   onClick={(e) => handleProtectedNav(e, item)}
-                  className={`flex min-h-11 items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm transition-colors ${
-                    isActive
+                  className={`flex min-h-11 items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm transition-colors ${isActive
                       ? ACTIVE_CLASS[item.style]
                       : "font-medium text-zinc-700 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-300 dark:hover:bg-zinc-900 dark:hover:text-white"
-                  }`}
+                    }`}
                 >
                   <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>{t(item.labelKey, item.fallback)}</span>
+                  <span>{t(item.labelKey, isVi ? item.fallbackVi : item.fallbackEn)}</span>
                 </Link>
               );
             })}
@@ -380,11 +384,10 @@ function Header({ active, showUserBadge = true, hideCustomerNav = false }) {
               to="/support"
               aria-current={active === "support" ? "page" : undefined}
               onClick={() => setMobileMenuOpen(false)}
-              className={`flex min-h-11 items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm transition-colors ${
-                active === "support"
+              className={`flex min-h-11 items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm transition-colors ${active === "support"
                   ? "bg-zinc-100 font-semibold text-zinc-950 dark:bg-zinc-800 dark:text-white"
                   : "font-medium text-zinc-700 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-300 dark:hover:bg-zinc-900 dark:hover:text-white"
-              }`}
+                }`}
             >
               <Headphones className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{t("nav.support", "Support")}</span>

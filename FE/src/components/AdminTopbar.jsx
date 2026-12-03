@@ -4,6 +4,7 @@ import { Menu, ChevronDown, Box, Boxes, Users, History, CircleDollarSign } from 
 import { useLanguage } from "../context/LanguageContext";
 import LanguageSwitcher from "./LanguageSwitcher";
 import ThemeSwitcher from "./ThemeSwitcher";
+import { BrandLogo } from "./BrandLogo";
 
 const adminNavigation = {
   "admin-overview": ["Dashboard", Box],
@@ -56,9 +57,8 @@ export default function AdminTopbar({
           <Menu size={21} />
         </button>
         {profile?.isAdmin ? (
-          <Link to="/admin-overview" className="reference-brand">
-            <Box size={24} strokeWidth={2.2} />
-            <span>G1<span className="reference-brand-detail">SelfStorage</span></span>
+          <Link to="/admin-overview" className="reference-brand no-underline">
+            <BrandLogo size="sm" subtitle={t("admin.console", "Admin Console")} />
           </Link>
         ) : (
           <div className="flex min-w-0 items-center">

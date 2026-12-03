@@ -1,13 +1,61 @@
-import { useLanguage } from "../context/LanguageContext";
 import { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
+import {
+  AlertTriangle,
+  ArrowLeftRight,
+  Boxes,
+  Building2,
+  CalendarClock,
+  CircleDollarSign,
+  Clock,
+  FileText,
+  History,
+  LayoutDashboard,
+  LifeBuoy,
+  PanelLeftClose,
+  PanelLeftOpen,
+  ReceiptText,
+  UserCog,
+  Users,
+  X,
+} from "lucide-react";
+import { useLanguage } from "../context/LanguageContext";
+import { BrandLogo } from "./BrandLogo";
+
+const NAV_ICON_MAP = {
+  "admin-overview": LayoutDashboard,
+  "admin-facilities": Building2,
+  "admin-users": Users,
+  "admin-audit-log": History,
+  "admin-pricing": CircleDollarSign,
+  "manager-dashboard": LayoutDashboard,
+  "manager-units": Boxes,
+  "manager-transfer-requests": ArrowLeftRight,
+  "manager-shifts": CalendarClock,
+  "manager-tickets": LifeBuoy,
+  "manager-expiring-contracts": Clock,
+  "manager-users": Users,
+  "manager-charge-proposals": ReceiptText,
+  "manager-refund-approvals": CircleDollarSign,
+  "manager-agreements": FileText,
+  "manager-delinquent-cases": AlertTriangle,
+};
 
 export default function AdminSidebar({
- navGroups = [], activeId, isOpen = false, onClose, isAdmin = false }) {
-  const { t } = useLanguage();
+  navGroups = [],
+  activeId,
+  isOpen = false,
+  onClose,
+  isAdmin = false,
+  collapsed = false,
+  onToggleCollapse,
+}) {
+  const { t, lang } = useLanguage();
+  const isVi = lang === "vi";
   const drawerRef = useRef(null);
+
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) return undefined;
     const previousFocus = document.activeElement;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -17,60 +65,146 @@ export default function AdminSidebar({
       if (event.key !== "Tab") return;
       const items = drawerRef.current?.querySelectorAll("a, button");
       if (!items?.length) return;
-      const first = items[0], last = items[items.length - 1];
-      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
-      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
     };
     document.addEventListener("keydown", onKey);
-    return () => { document.body.style.overflow = previousOverflow; document.removeEventListener("keydown", onKey); previousFocus?.focus(); };
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", onKey);
+      previousFocus?.focus();
+    };
   }, [isOpen, onClose]);
 
-  const content = (
-    <aside className="flex h-screen w-full flex-col bg-zinc-950 text-slate-300">
+  const roleSubtitle = isAdmin
+    ? t("admin.console", "Admin Console")
+    : isVi
+    ? "Vận hành cơ sở"
+    : "Operations Portal";
+
+  const renderAside = (isCollapsed = false) => (
+    <aside className="flex h-screen w-full flex-col border-r border-zinc-800/80 bg-[#09090B] text-zinc-300">
       {/* Brand Header */}
-      <div className="shrink-0 px-4 py-4 border-b border-zinc-900">
+      <div
+        className={`flex shrink-0 items-center border-b border-zinc-800/80 py-3.5 ${
+          isCollapsed ? "justify-center px-2" : "justify-between gap-2 px-4"
+        }`}
+      >
         <Link
           to={isAdmin ? "/admin-overview" : "/manager-dashboard"}
           onClick={onClose}
-          className="block text-base font-bold text-white no-underline tracking-tight"
+          title="Three Knight"
+          className="group flex min-w-0 items-center rounded-lg no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
         >
-          G1SelfStorage
+          <BrandLogo
+            size="md"
+            theme="dark"
+            iconOnly={isCollapsed}
+            showSubtitleOnMobile
+            subtitle={roleSubtitle}
+            markClassName="transition-transform duration-200 group-hover:scale-[1.03]"
+          />
         </Link>
+
+        {!isCollapsed && onToggleCollapse && (
+          <button
+            type="button"
+            onClick={onToggleCollapse}
+            aria-label={isVi ? "Thu gọn thanh bên" : "Collapse sidebar"}
+            title={isVi ? "Thu gọn thanh bên" : "Collapse sidebar"}
+            className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-900 text-zinc-400 transition-colors hover:border-zinc-700 hover:bg-zinc-800 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 lg:inline-flex cursor-pointer"
+          >
+            <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
+          </button>
+        )}
       </div>
 
-      {/* {t("admin.console", "Admin Console")} indicator - ONLY shown for system_administrator */}
-      {isAdmin && (
-        <div className="shrink-0 mx-3 mt-3 px-3 py-2 rounded-md border border-zinc-900 bg-zinc-900/80 text-xs font-semibold text-slate-300">
-          {t("admin.console", "Admin Console")}
+      {/* Expand Button when Collapsed */}
+      {isCollapsed && onToggleCollapse && (
+        <div className="hidden justify-center border-b border-zinc-800/80 py-2.5 lg:flex">
+          <button
+            type="button"
+            onClick={onToggleCollapse}
+            aria-label={isVi ? "Mở rộng thanh bên" : "Expand sidebar"}
+            title={isVi ? "Mở rộng thanh bên" : "Expand sidebar"}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-900 text-zinc-400 transition-colors hover:border-zinc-700 hover:bg-zinc-800 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 cursor-pointer"
+          >
+            <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
+          </button>
         </div>
       )}
 
-      {/* Navigation list: flex-1 min-h-0 overflow-y-auto ensures it never overlaps footer */}
-      <nav aria-label="Management Navigation" className="flex-1 min-h-0 overflow-y-auto px-3 py-3 space-y-4">
+      {/* Role indicator pill when expanded */}
+      {!isCollapsed && (
+        <div className="mx-3 mt-3 flex shrink-0 items-center justify-between rounded-lg border border-zinc-800 bg-zinc-900/90 px-3 py-2 text-[11px] font-semibold text-zinc-300">
+          <span className="truncate">{roleSubtitle}</span>
+          <span className="ml-2 shrink-0 rounded bg-blue-600/20 px-1.5 py-0.5 font-mono text-[9px] font-bold tracking-wider text-blue-400">
+            {isAdmin ? "ADMIN" : "OPS"}
+          </span>
+        </div>
+      )}
+
+      {/* Navigation list */}
+      <nav
+        aria-label="Management Navigation"
+        className={`flex-1 min-h-0 overflow-y-auto py-3 space-y-4 ${
+          isCollapsed ? "px-2" : "px-3"
+        }`}
+      >
         {navGroups.map((group) => (
           <div key={group.id} className="space-y-1">
-            <p className="px-2 text-[10px] font-bold uppercase tracking-wider text-zinc-500">
-              {group.label}
-            </p>
+            {!isCollapsed && (
+              <p className="px-2 text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+                {group.label}
+              </p>
+            )}
             <div className="space-y-0.5">
               {group.items.map((item) => {
                 const isActive = activeId === item.id;
+                const Icon = NAV_ICON_MAP[item.id] || LayoutDashboard;
                 return (
                   <Link
                     key={item.id}
                     to={item.to || "#"}
                     onClick={onClose}
+                    title={isCollapsed ? item.label : undefined}
+                    aria-label={isCollapsed ? item.label : undefined}
                     aria-current={isActive ? "page" : undefined}
-                    className={`flex items-center justify-between rounded-md px-3 py-2 text-sm transition-colors ${
+                    className={`relative flex items-center rounded-lg text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+                      isCollapsed
+                        ? "justify-center px-2 py-2.5"
+                        : "justify-between gap-2.5 px-3 py-2"
+                    } ${
                       isActive
-                        ? "bg-zinc-800 ring-1 ring-zinc-700/60 text-white font-semibold"
-                        : "text-slate-300 font-medium hover:bg-zinc-900 hover:text-white"
+                        ? "bg-zinc-800 text-white font-semibold ring-1 ring-zinc-700/70"
+                        : "text-zinc-300 font-medium hover:bg-zinc-900 hover:text-white"
                     }`}
                   >
-                    <span className="truncate">{item.label}</span>
+                    <span className="flex min-w-0 items-center gap-2.5">
+                      <Icon
+                        className={`h-4 w-4 shrink-0 ${
+                          isActive ? "text-blue-400" : "text-zinc-400"
+                        }`}
+                        aria-hidden="true"
+                      />
+                      {!isCollapsed && <span className="truncate text-[13px]">{item.label}</span>}
+                    </span>
                     {item.badge != null && item.badge > 0 && (
-                      <span className="ml-2 inline-flex items-center justify-center rounded-full bg-rose-500 px-2 py-0.5 text-[10px] font-extrabold text-white shadow-xs animate-pulse">
-                        {item.badge}
+                      <span
+                        className={
+                          isCollapsed
+                            ? "absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-rose-500"
+                            : "ml-2 inline-flex items-center justify-center rounded-full bg-rose-500 px-2 py-0.5 text-[10px] font-extrabold text-white shadow-xs"
+                        }
+                      >
+                        {!isCollapsed && item.badge}
                       </span>
                     )}
                   </Link>
@@ -80,15 +214,20 @@ export default function AdminSidebar({
           </div>
         ))}
       </nav>
+
       {/* User Profile link in sidebar footer */}
-      <div className="shrink-0 p-3 border-t border-zinc-900">
+      <div className={`shrink-0 border-t border-zinc-800/80 ${isCollapsed ? "p-2" : "p-3"}`}>
         <Link
           to="/profile"
           onClick={onClose}
-          className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-semibold text-slate-300 hover:bg-zinc-900 hover:text-white transition"
+          title={isCollapsed ? t("nav.profile", "Hồ sơ cá nhân") : undefined}
+          aria-label={isCollapsed ? t("nav.profile", "Hồ sơ cá nhân") : undefined}
+          className={`flex items-center rounded-lg text-xs font-semibold text-zinc-300 transition-colors hover:bg-zinc-900 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+            isCollapsed ? "justify-center p-2.5" : "gap-2.5 px-2.5 py-2"
+          }`}
         >
-          <span className="material-symbols-outlined text-[18px] text-zinc-400">manage_accounts</span>
-          <span>{t("nav.profile", "Hồ sơ cá nhân")}</span>
+          <UserCog className="h-4 w-4 shrink-0 text-zinc-400" aria-hidden="true" />
+          {!isCollapsed && <span>{t("nav.profile", "Hồ sơ cá nhân")}</span>}
         </Link>
       </div>
     </aside>
@@ -96,15 +235,38 @@ export default function AdminSidebar({
 
   return (
     <>
-      <a className="admin-skip-link" href="#admin-content">Skip to main content</a>
-      <div className="admin-desktop-sidebar hidden lg:block">{content}</div>
+      <a className="admin-skip-link" href="#admin-content">
+        Skip to main content
+      </a>
+      <div
+        className={`admin-desktop-sidebar hidden lg:block transition-[width] duration-200 ${
+          collapsed ? "!w-[76px]" : ""
+        }`}
+      >
+        {renderAside(collapsed)}
+      </div>
       {isOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Navigation Menu" ref={drawerRef}>
-          <div className="absolute inset-0 bg-slate-950/60 backdrop-blur-sm" onClick={onClose} aria-hidden="true" />
+        <div
+          className="fixed inset-0 z-50 lg:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Navigation Menu"
+          ref={drawerRef}
+        >
+          <div
+            className="absolute inset-0 bg-zinc-950/70 backdrop-blur-sm"
+            onClick={onClose}
+            aria-hidden="true"
+          />
           <div className="relative h-full w-[280px] max-w-[90vw]">
-            {content}
-            <button type="button" className="absolute right-3 top-3 rounded-lg p-2 text-white hover:bg-white/10" onClick={onClose} aria-label="Close menu">
-              <span className="text-base font-bold leading-none">✕</span>
+            {renderAside(false)}
+            <button
+              type="button"
+              className="absolute right-3 top-3 inline-flex h-8 w-8 items-center justify-center rounded-lg text-zinc-300 hover:bg-zinc-800 hover:text-white cursor-pointer"
+              onClick={onClose}
+              aria-label="Close menu"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
         </div>

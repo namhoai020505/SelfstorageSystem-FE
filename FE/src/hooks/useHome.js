@@ -123,9 +123,9 @@ export function useHome() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  // Search Criteria synced with URL query params for Back/refresh persistence
+  // Search Criteria synced with URL query params for Back/refresh & /about -> /home deep links
   const [selectedLocation, setSelectedLocationState] = useState(
-    () => searchParams.get("location") || "all"
+    () => searchParams.get("location") || searchParams.get("facility") || "all"
   );
   const [selectedType, setSelectedTypeState] = useState(
     () => searchParams.get("category") || "all"
@@ -167,9 +167,21 @@ export function useHome() {
   const setSelectedLocation = useCallback(
     (val) => {
       setSelectedLocationState(val);
-      updateUrlParam("location", val, "all");
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          next.delete("facility");
+          if (!val || val === "all") {
+            next.delete("location");
+          } else {
+            next.set("location", String(val));
+          }
+          return next;
+        },
+        { replace: true }
+      );
     },
-    [updateUrlParam]
+    [setSearchParams]
   );
 
   const setSelectedType = useCallback(
