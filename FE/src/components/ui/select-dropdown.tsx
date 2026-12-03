@@ -1,6 +1,6 @@
-import { useLanguage } from "../../context/LanguageContext";
-import React, { useState, useRef, useEffect, useId } from "react";
+import React, { useState, useRef, useEffect, useId, useMemo, useCallback } from "react";
 import { ChevronDown, Check } from "lucide-react";
+import { useLanguage } from "../../context/LanguageContext";
 
 export interface SelectOption {
   value: string | number;
@@ -12,6 +12,8 @@ export interface SelectDropdownProps {
   id?: string;
   name?: string;
   label?: string;
+  ariaLabel?: string;
+  "aria-label"?: string;
   value?: string | number | null;
   defaultValue?: string | number | null;
   options?: SelectOption[];
@@ -29,12 +31,13 @@ export const SelectDropdown: React.FC<SelectDropdownProps> = ({
   id,
   name,
   label,
+  ariaLabel,
+  "aria-label": nativeAriaLabel,
   value,
   defaultValue,
   options = [],
   onChange,
   placeholder,
-
   disabled = false,
   required = false,
   className = "",
@@ -46,145 +49,275 @@ export const SelectDropdown: React.FC<SelectDropdownProps> = ({
   const effectivePlaceholder = placeholder ?? t("common.select_option", "Chọn một tùy chọn...");
   const generatedId = useId();
   const selectId = id || generatedId;
+  const labelId = `${selectId}-label`;
+  const listboxId = `${selectId}-listbox`;
+
   const containerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const optionRefs = useRef<(HTMLDivElement | null)[]>([]);
+
   const [isOpen, setIsOpen] = useState(false);
   const [openUpward, setOpenUpward] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(-1);
+  const [uncontrolledValue, setUncontrolledValue] = useState<string | number>(
+    defaultValue ?? ""
+  );
 
-  useEffect(() => {
-    if (isOpen && containerRef.current) {
-      const rect = containerRef.current.getBoundingClientRect();
-      const spaceBelow = window.innerHeight - rect.bottom;
-      const spaceAbove = rect.top;
-      if (spaceBelow < 240 && spaceAbove > spaceBelow) {
-        setOpenUpward(true);
-      } else {
-        setOpenUpward(false);
-      }
-    }
-  }, [isOpen]);
+  const isControlled = value !== undefined && value !== null;
+  const currentValue = isControlled ? value : uncontrolledValue;
 
   // Extract options from props or children (<option value="xyz">Label</option>)
-  const parsedOptions: SelectOption[] = React.useMemo(() => {
+  const parsedOptions: SelectOption[] = useMemo(() => {
     if (options && options.length > 0) {
       return options;
     }
     const extracted: SelectOption[] = [];
     React.Children.forEach(children, (child) => {
-      if (React.isValidElement(child) && (child.type === "option" || (child.props && "value" in (child.props as object)))) {
+      if (
+        React.isValidElement(child) &&
+        (child.type === "option" || (child.props && "value" in (child.props as object)))
+      ) {
         const props = child.props as any;
         const val = props.value;
         const lbl = props.children || props.label || String(val);
         extracted.push({
           value: val,
           label: lbl,
-          disabled: props.disabled,
+          disabled: Boolean(props.disabled),
         });
       }
     });
     return extracted;
   }, [options, children]);
 
-  // Handle uncontrolled vs controlled
-  const [internalValue, setInternalValue] = useState<string | number>(
-    value ?? defaultValue ?? ""
+  const selectedIndex = useMemo(
+    () => parsedOptions.findIndex((opt) => String(opt.value) === String(currentValue)),
+    [parsedOptions, currentValue]
   );
 
-  useEffect(() => {
-    if (value !== undefined && value !== null) {
-      setInternalValue(value);
+  const selectedOption = selectedIndex >= 0 ? parsedOptions[selectedIndex] : undefined;
+
+  const findNextEnabledIndex = useCallback(
+    (startIndex: number, step: 1 | -1) => {
+      const len = parsedOptions.length;
+      if (len === 0) return -1;
+      for (let i = 1; i <= len; i += 1) {
+        const idx = (startIndex + step * i + len) % len;
+        if (!parsedOptions[idx]?.disabled) return idx;
+      }
+      return -1;
+    },
+    [parsedOptions]
+  );
+
+  const findEdgeEnabledIndex = useCallback(
+    (fromEnd: boolean) => {
+      const len = parsedOptions.length;
+      if (len === 0) return -1;
+      for (let i = 0; i < len; i += 1) {
+        const idx = fromEnd ? len - 1 - i : i;
+        if (!parsedOptions[idx]?.disabled) return idx;
+      }
+      return -1;
+    },
+    [parsedOptions]
+  );
+
+  const openMenu = useCallback(
+    (initialIdx?: number) => {
+      if (disabled) return;
+      if (containerRef.current) {
+        const rect = containerRef.current.getBoundingClientRect();
+        const spaceBelow = window.innerHeight - rect.bottom;
+        const spaceAbove = rect.top;
+        setOpenUpward(spaceBelow < 240 && spaceAbove > spaceBelow);
+      }
+      const targetIdx =
+        initialIdx !== undefined
+          ? initialIdx
+          : selectedIndex >= 0 && !parsedOptions[selectedIndex]?.disabled
+          ? selectedIndex
+          : findEdgeEnabledIndex(false);
+      setActiveIndex(targetIdx);
+      setIsOpen(true);
+    },
+    [disabled, selectedIndex, parsedOptions, findEdgeEnabledIndex]
+  );
+
+  const closeMenu = useCallback((restoreFocus = false) => {
+    setIsOpen(false);
+    setActiveIndex(-1);
+    if (restoreFocus) {
+      triggerRef.current?.focus();
     }
-  }, [value]);
+  }, []);
 
-  // Find currently selected option
-  const selectedOption = parsedOptions.find(
-    (opt) => String(opt.value) === String(internalValue)
-  );
+  // Scroll highlighted option into view during keyboard navigation
+  useEffect(() => {
+    if (isOpen && activeIndex >= 0) {
+      optionRefs.current[activeIndex]?.scrollIntoView({ block: "nearest" });
+    }
+  }, [isOpen, activeIndex]);
 
   // Close when clicking outside
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) return undefined;
     function handleClickOutside(event: MouseEvent) {
-      if (
-        containerRef.current &&
-        !containerRef.current.contains(event.target as Node)
-      ) {
+      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
         setIsOpen(false);
+        setActiveIndex(-1);
       }
     }
     document.addEventListener("mousedown", handleClickOutside);
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
+    return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [isOpen]);
 
-  // Keyboard navigation
-  function handleKeyDown(e: React.KeyboardEvent) {
-    if (disabled) return;
-    if (e.key === "Enter" || e.key === " " || e.key === "ArrowDown") {
-      e.preventDefault();
-      setIsOpen(true);
-    } else if (e.key === "Escape") {
-      setIsOpen(false);
-    }
-  }
-
-  function handleSelect(option: SelectOption) {
-    if (option.disabled || disabled) return;
-    setInternalValue(option.value);
-    setIsOpen(false);
-
-    if (onChange) {
-      try {
-        onChange({
-          target: { value: option.value, name: name || selectId },
-          currentTarget: { value: option.value, name: name || selectId },
-        });
-      } catch {
-        onChange(option.value);
+  const handleSelect = useCallback(
+    (opt: SelectOption) => {
+      if (opt.disabled) return;
+      if (!isControlled) {
+        setUncontrolledValue(opt.value);
       }
+      setIsOpen(false);
+      setActiveIndex(-1);
+      if (onChange) {
+        onChange({
+          target: {
+            value: opt.value,
+            name: name || "",
+            id: selectId,
+          },
+          currentTarget: {
+            value: opt.value,
+            name: name || "",
+            id: selectId,
+          },
+          value: opt.value,
+        });
+      }
+      triggerRef.current?.focus();
+    },
+    [isControlled, onChange, name, selectId]
+  );
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (disabled) return;
+
+    if (!isOpen) {
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        openMenu(selectedIndex >= 0 ? selectedIndex : findEdgeEnabledIndex(false));
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        openMenu(selectedIndex >= 0 ? selectedIndex : findEdgeEnabledIndex(true));
+      } else if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        openMenu();
+      }
+      return;
     }
-  }
+
+    switch (e.key) {
+      case "ArrowDown": {
+        e.preventDefault();
+        const base = activeIndex >= 0 ? activeIndex : selectedIndex;
+        setActiveIndex(findNextEnabledIndex(base, 1));
+        break;
+      }
+      case "ArrowUp": {
+        e.preventDefault();
+        const base = activeIndex >= 0 ? activeIndex : selectedIndex;
+        setActiveIndex(findNextEnabledIndex(base >= 0 ? base : 0, -1));
+        break;
+      }
+      case "Home": {
+        e.preventDefault();
+        setActiveIndex(findEdgeEnabledIndex(false));
+        break;
+      }
+      case "End": {
+        e.preventDefault();
+        setActiveIndex(findEdgeEnabledIndex(true));
+        break;
+      }
+      case "Enter":
+      case " ": {
+        e.preventDefault();
+        if (activeIndex >= 0 && parsedOptions[activeIndex]) {
+          handleSelect(parsedOptions[activeIndex]);
+        } else {
+          closeMenu(true);
+        }
+        break;
+      }
+      case "Escape": {
+        e.preventDefault();
+        closeMenu(true);
+        break;
+      }
+      case "Tab": {
+        closeMenu(false);
+        break;
+      }
+      default:
+        break;
+    }
+  };
+
+  const resolvedAriaLabel = ariaLabel || nativeAriaLabel || (!label ? effectivePlaceholder : undefined);
+  const activeOptionId =
+    isOpen && activeIndex >= 0 ? `${selectId}-opt-${activeIndex}` : undefined;
 
   return (
-    <div
-      ref={containerRef}
-      className={`relative inline-block w-full ${className}`}
-    >
+    <div ref={containerRef} className={`relative w-full ${className}`}>
       {label && (
         <label
+          id={labelId}
           htmlFor={selectId}
-          className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5"
+          className="mb-1.5 block text-xs font-semibold text-zinc-700 dark:text-zinc-300"
         >
           {label}
-          {required && <span className="text-rose-500 ml-0.5">*</span>}
+          {required && <span className="ml-0.5 text-red-600 dark:text-red-400">*</span>}
         </label>
       )}
 
-      {/* Hidden input for HTML form compliance */}
-      <input
-        type="hidden"
-        id={selectId}
-        name={name}
-        value={String(internalValue ?? "")}
-        required={required}
-      />
+      {/* Hidden input for native HTML form submissions */}
+      {name && (
+        <input
+          type="hidden"
+          name={name}
+          value={String(currentValue ?? "")}
+          required={required}
+        />
+      )}
 
       <button
+        ref={triggerRef}
+        id={selectId}
         type="button"
+        role="combobox"
         disabled={disabled}
-        onClick={() => !disabled && setIsOpen((prev) => !prev)}
+        onClick={() => (isOpen ? closeMenu(false) : openMenu())}
         onKeyDown={handleKeyDown}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
-        className={`flex w-full items-center justify-between gap-2 rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3.5 py-2 text-xs font-medium text-slate-800 dark:text-zinc-100 shadow-xs hover:bg-zinc-50/80 dark:hover:bg-zinc-800/80 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all cursor-pointer ${
+        aria-controls={listboxId}
+        aria-activedescendant={activeOptionId}
+        aria-labelledby={label ? labelId : undefined}
+        aria-label={label ? undefined : resolvedAriaLabel}
+        className={`flex h-10 w-full items-center justify-between gap-2 rounded-xl border border-zinc-200 bg-white px-3.5 text-xs font-medium text-zinc-900 shadow-xs transition-colors hover:border-zinc-300 hover:bg-zinc-50/70 focus-visible:outline-none focus-visible:border-blue-600 focus-visible:ring-2 focus-visible:ring-blue-600/20 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:border-zinc-700 dark:hover:bg-zinc-800/80 dark:focus-visible:border-blue-500 dark:focus-visible:ring-blue-500/25 cursor-pointer ${
           disabled ? "opacity-50 cursor-not-allowed" : ""
-        } ${isOpen ? "ring-2 ring-blue-500/20 border-blue-500" : ""} ${triggerClassName}`}
+        } ${
+          isOpen
+            ? "border-blue-600 ring-2 ring-blue-600/20 dark:border-blue-500 dark:ring-blue-500/25"
+            : ""
+        } ${triggerClassName}`}
       >
         <span
           className={`truncate ${
             selectedOption
               ? "text-zinc-900 dark:text-zinc-100 font-medium"
-              : "text-zinc-400 dark:text-zinc-500"
+              : "text-zinc-500 dark:text-zinc-400"
           }`}
         >
           {selectedOption ? selectedOption.label : effectivePlaceholder}
@@ -192,44 +325,65 @@ export const SelectDropdown: React.FC<SelectDropdownProps> = ({
 
         <ChevronDown
           size={15}
-          className={`text-zinc-400 shrink-0 transition-transform duration-200 ${
-            isOpen ? "rotate-180 text-zinc-700 dark:text-zinc-300" : ""
+          aria-hidden="true"
+          className={`shrink-0 text-zinc-500 transition-transform duration-150 dark:text-zinc-400 ${
+            isOpen ? "rotate-180 text-zinc-900 dark:text-zinc-100" : ""
           }`}
         />
       </button>
 
       {isOpen && (
         <div
+          id={listboxId}
           role="listbox"
+          aria-labelledby={label ? labelId : undefined}
+          aria-label={label ? undefined : resolvedAriaLabel}
           tabIndex={-1}
-          className={`absolute left-0 min-w-full w-max max-w-[min(90vw,26rem)] ${openUpward ? "bottom-full mb-1.5" : "top-full mt-1.5"} max-h-60 overflow-y-auto overscroll-contain rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-1 shadow-xl backdrop-blur-md z-[99999] animate-in fade-in-0 zoom-in-95 ${menuClassName}`}
+          className={`absolute left-0 z-[99999] max-h-64 min-w-full w-max max-w-[min(92vw,24rem)] overflow-y-auto overscroll-contain rounded-xl border border-zinc-200 bg-white p-1.5 shadow-[0_12px_28px_rgba(15,23,42,0.12)] dark:border-zinc-800 dark:bg-zinc-900 dark:shadow-[0_12px_28px_rgba(0,0,0,0.65)] ${
+            openUpward ? "bottom-full mb-1.5" : "top-full mt-1.5"
+          } ${menuClassName}`}
         >
           {parsedOptions.length === 0 ? (
-            <div className="px-3 py-2 text-xs text-zinc-400 text-center">
+            <div className="px-3 py-2 text-center text-xs text-zinc-500 dark:text-zinc-400">
               {t("common.no_options", "Không có tùy chọn nào")}
             </div>
           ) : (
-            parsedOptions.map((opt) => {
-              const isSelected = String(opt.value) === String(internalValue);
+            parsedOptions.map((opt, idx) => {
+              const isSelected = String(opt.value) === String(currentValue);
+              const isActive = idx === activeIndex;
               return (
                 <div
                   key={String(opt.value)}
+                  ref={(el) => {
+                    optionRefs.current[idx] = el;
+                  }}
+                  id={`${selectId}-opt-${idx}`}
                   role="option"
                   aria-selected={isSelected}
-                  onClick={() => handleSelect(opt)}
-                  className={`flex items-center justify-between px-3 py-2 text-sm rounded-xl cursor-pointer transition-colors ${
+                  aria-disabled={opt.disabled || undefined}
+                  onMouseEnter={() => {
+                    if (!opt.disabled) setActiveIndex(idx);
+                  }}
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    handleSelect(opt);
+                  }}
+                  className={`flex items-center justify-between rounded-lg px-3 py-2 text-xs transition-colors ${
                     opt.disabled
-                      ? "opacity-40 cursor-not-allowed"
+                      ? "cursor-not-allowed opacity-40"
                       : isSelected
-                      ? "bg-blue-50 dark:bg-blue-950/60 text-blue-900 dark:text-blue-200 font-semibold"
-                      : "text-slate-700 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-zinc-800 hover:text-slate-900 dark:hover:text-zinc-100"
+                      ? "cursor-pointer bg-blue-50 font-semibold text-blue-800 dark:bg-blue-950/60 dark:text-blue-200"
+                      : isActive
+                      ? "cursor-pointer bg-zinc-100 font-medium text-zinc-950 dark:bg-zinc-800 dark:text-white"
+                      : "cursor-pointer text-zinc-700 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white"
                   }`}
                 >
-                  <span className="whitespace-nowrap pr-2">{opt.label}</span>
+                  <span className="truncate pr-2">{opt.label}</span>
                   {isSelected && (
                     <Check
                       size={14}
-                      className="text-blue-600 dark:text-blue-400 shrink-0 ml-2"
+                      aria-hidden="true"
+                      className="ml-2 shrink-0 text-blue-600 dark:text-blue-400"
                     />
                   )}
                 </div>

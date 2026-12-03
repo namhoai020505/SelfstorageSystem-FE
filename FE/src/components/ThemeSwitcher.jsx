@@ -1,11 +1,17 @@
 import { useState, useEffect } from "react";
+import { Moon, Sun } from "lucide-react";
+import { useLanguage } from "../context/LanguageContext";
 
 export default function ThemeSwitcher({ className = "" }) {
+  const { lang } = useLanguage();
+  const isVi = lang === "vi";
+
+  // Default strictly to Light Mode (#F2F3F5 canvas, #FFFFFF cards, #18181B ink)
+  // unless the user explicitly opted into Night Shift mode in localStorage.
   const [theme, setTheme] = useState(() => {
     if (typeof window !== "undefined") {
       const saved = localStorage.getItem("theme");
-      if (saved) return saved;
-      return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      if (saved === "dark" || saved === "light") return saved;
     }
     return "light";
   });
@@ -25,24 +31,28 @@ export default function ThemeSwitcher({ className = "" }) {
   };
 
   const isDark = theme === "dark";
+  const actionLabel = isDark
+    ? isVi
+      ? "Chuyển sang chế độ Sáng"
+      : "Switch to Light Mode"
+    : isVi
+    ? "Chuyển sang chế độ Trực đêm (Tối)"
+    : "Switch to Night Shift Mode";
 
   return (
     <button
       id="theme-switcher-btn"
       type="button"
       onClick={toggleTheme}
-      aria-label={isDark ? "Switch to Light Mode" : "Switch to Night Shift Mode"}
-      title={isDark ? "Chuyển sang Chế độ Sáng" : "Chế độ Trực Đêm (Night Shift Mode)"}
-      className={`relative inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 shadow-xs transition-all hover:bg-slate-100 hover:text-slate-900 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 ${className}`}
+      aria-label={actionLabel}
+      title={actionLabel}
+      aria-pressed={isDark}
+      className={`relative inline-flex h-9 w-9 sm:h-9 sm:w-9 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 shadow-xs transition-colors hover:bg-zinc-100 hover:text-zinc-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800 dark:hover:text-white dark:focus-visible:ring-offset-zinc-950 cursor-pointer ${className}`}
     >
       {isDark ? (
-        <span className="material-symbols-outlined text-[18px] text-amber-400 transition-transform duration-300 rotate-0">
-          light_mode
-        </span>
+        <Sun className="h-4 w-4 text-zinc-100" aria-hidden="true" />
       ) : (
-        <span className="material-symbols-outlined text-[18px] text-indigo-500 transition-transform duration-300 rotate-0">
-          dark_mode
-        </span>
+        <Moon className="h-4 w-4 text-zinc-700" aria-hidden="true" />
       )}
     </button>
   );
