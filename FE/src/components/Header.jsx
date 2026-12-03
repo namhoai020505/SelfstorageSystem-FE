@@ -22,62 +22,10 @@ import { useLanguage } from "../context/LanguageContext";
 import { useSignalR } from "../context/SignalRContext";
 import LanguageSwitcher from "./LanguageSwitcher";
 import ThemeSwitcher from "./ThemeSwitcher";
+import { ThreeKnightMark } from "./ThreeKnightLogo";
 import { ADMIN_ROLES, CUSTOMER_ROLES, MANAGER_ROLES, STAFF_ROLES, hasAnyRole } from "../constants/roles";
 
-// Custom geometric SVG brand mark for G1 SelfStorage:
-// Architectural storage vault frame + ribbed door lines + Command Cobalt smart-lock core.
-export function G1BrandMark({ className = "h-9 w-9" }) {
-  return (
-    <svg
-      viewBox="0 0 36 36"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      aria-hidden="true"
-      className={className}
-    >
-      <rect
-        x="1"
-        y="1"
-        width="34"
-        height="34"
-        rx="9"
-        className="fill-zinc-950 stroke-zinc-800 dark:fill-zinc-100 dark:stroke-zinc-300"
-        strokeWidth="1.5"
-      />
-      {/* Vault door outer frame */}
-      <rect
-        x="7.5"
-        y="7.5"
-        width="21"
-        height="21"
-        rx="4"
-        className="stroke-zinc-400/70 dark:stroke-zinc-500/80"
-        strokeWidth="1.5"
-      />
-      {/* Architectural horizontal vault shutter seams */}
-      <path
-        d="M8.5 13H27.5M8.5 18H13.5M22.5 18H27.5M8.5 23H27.5"
-        className="stroke-zinc-600/80 dark:stroke-zinc-400/80"
-        strokeWidth="1.25"
-        strokeLinecap="round"
-      />
-      {/* Precision Command Cobalt smart-lock core */}
-      <rect
-        x="13.5"
-        y="13.5"
-        width="9"
-        height="9"
-        rx="2.5"
-        className="fill-blue-600 dark:fill-blue-600"
-      />
-      <circle cx="18" cy="17.2" r="1.4" fill="#FFFFFF" />
-      <path
-        d="M17.2 18.4H18.8L19.1 20.6H16.9L17.2 18.4Z"
-        fill="#FFFFFF"
-      />
-    </svg>
-  );
-}
+export { ThreeKnightMark };
 
 const NAV_DEFINITIONS = [
   { key: "about", labelKey: "nav.about", fallbackVi: "Giới thiệu", fallbackEn: "About", to: "/about", style: "soft", icon: Info, isPublic: true },
@@ -169,7 +117,7 @@ function Header({ active, showUserBadge = true, hideCustomerNav = false }) {
   return (
     <header className="sticky top-0 z-50 border-b border-zinc-200/90 bg-white/92 backdrop-blur-md transition-colors dark:border-zinc-800/90 dark:bg-zinc-950/92">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
-        {/* Left: Mobile drawer button + Geometric G1 Brand */}
+        {/* Left: Mobile drawer button + Three Knight Brand */}
         <div className="flex items-center gap-2.5 sm:gap-3.5">
           {!shouldHideCustomerNav && (
             <button
@@ -196,14 +144,14 @@ function Header({ active, showUserBadge = true, hideCustomerNav = false }) {
             to="/home"
             className="group flex items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-950"
           >
-            <G1BrandMark className="h-9 w-9 shrink-0 transition-transform duration-200 group-hover:scale-[1.03]" />
+            <ThreeKnightMark className="h-9 w-9 shrink-0 transition-transform duration-200 group-hover:scale-[1.03]" />
             <div className="flex flex-col leading-none">
               <span className="text-[17px] tracking-tight whitespace-nowrap">
-                <span className="font-extrabold text-zinc-950 dark:text-white">Three</span>
+                <span className="font-extrabold text-zinc-950 dark:text-white">Three</span>{" "}
                 <span className="font-semibold text-zinc-600 dark:text-zinc-400">Knight</span>
               </span>
               <span className="mt-0.5 hidden text-[10px] font-medium tracking-wide text-zinc-500 sm:block dark:text-zinc-400">
-                {label("Kho tự quản thông minh", "Smart Self Storage")}
+                {label("Kho tự quản thông minh", "Smart Self-Storage")}
               </span>
             </div>
           </Link>
