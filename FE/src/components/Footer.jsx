@@ -31,10 +31,19 @@ function Footer() {
 
         <div className="flex flex-wrap items-center justify-center gap-4 text-xs text-zinc-600 dark:text-zinc-400">
           <Link
-            to="/about"
+            to="/"
             className="rounded-sm transition-colors hover:text-zinc-950 hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:hover:text-white"
           >
             {isVi ? "Giới thiệu" : "About"}
+          </Link>
+          <span className="text-zinc-300 dark:text-zinc-700" aria-hidden="true">
+            •
+          </span>
+          <Link
+            to="/units"
+            className="rounded-sm transition-colors hover:text-zinc-950 hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:hover:text-white"
+          >
+            {isVi ? "Thuê ô kho" : "Rent a Unit"}
           </Link>
           <span className="text-zinc-300 dark:text-zinc-700" aria-hidden="true">
             •

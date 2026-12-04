@@ -134,7 +134,7 @@ export default function AboutPage() {
             {/* Primary & Secondary CTAs */}
             <div className="mt-6 flex flex-wrap items-center gap-3">
               <Link
-                to="/"
+                to="/units"
                 className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-zinc-950 px-5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-blue-500 dark:hover:text-white dark:focus-visible:ring-offset-zinc-950"
               >
                 <span>{isVi ? "Khám phá ô kho trống" : "Browse Available Units"}</span>
@@ -347,7 +347,7 @@ export default function AboutPage() {
                 </p>
               </div>
               <Link
-                to="/?category=dry"
+                to="/units?category=dry"
                 className="mt-5 inline-flex items-center gap-1 self-start text-xs font-semibold text-zinc-950 transition-colors hover:text-blue-600 dark:text-zinc-100 dark:hover:text-blue-400"
               >
                 <span>{isVi ? "Xem các ô kho khô" : "Browse dry units"}</span>
@@ -378,7 +378,7 @@ export default function AboutPage() {
                 </p>
               </div>
               <Link
-                to="/?category=cold"
+                to="/units?category=cold"
                 className="mt-5 inline-flex items-center gap-1 self-start text-xs font-semibold text-blue-700 transition-colors hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
               >
                 <span>{isVi ? "Xem kho lạnh / đông sâu" : "Browse cold & freeze units"}</span>
@@ -410,14 +410,14 @@ export default function AboutPage() {
               </div>
               <div className="mt-5 flex flex-wrap items-center gap-4">
                 <Link
-                  to="/?category=warm"
+                  to="/units?category=warm"
                   className="inline-flex items-center gap-1 text-xs font-semibold text-zinc-900 transition-colors hover:text-blue-600 dark:text-zinc-100 dark:hover:text-blue-400"
                 >
                   <span>{isVi ? "Xem kho sưởi ấm" : "Browse heated units"}</span>
                   <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </Link>
                 <Link
-                  to="/?category=climate"
+                  to="/units?category=climate"
                   className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 transition-colors hover:text-emerald-800 dark:text-emerald-400 dark:hover:text-emerald-300"
                 >
                   <span>{isVi ? "Xem kho kiểm soát nhiệt độ" : "Browse climate units"}</span>
@@ -536,7 +536,7 @@ export default function AboutPage() {
                   </div>
 
                   <Link
-                    to={`/?size=${encodeURIComponent(activeSizeGuide.id)}`}
+                    to={`/units?size=${encodeURIComponent(activeSizeGuide.id)}`}
                     className="inline-flex h-10 items-center gap-2 rounded-xl bg-zinc-950 px-4 text-xs font-semibold text-white transition-colors hover:bg-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-blue-500 dark:hover:text-white"
                   >
                     <span>
@@ -674,7 +674,7 @@ export default function AboutPage() {
 
                       {isAvailable ? (
                         <Link
-                          to={`/?facility=${encodeURIComponent(facility.locationId)}`}
+                          to={`/units?facility=${encodeURIComponent(facility.locationId)}`}
                           className="inline-flex h-9 items-center gap-1 rounded-lg border border-zinc-200 bg-zinc-50 px-3 text-xs font-semibold text-zinc-900 transition-colors hover:border-zinc-300 hover:bg-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100 dark:hover:bg-zinc-800"
                         >
                           <span>{isVi ? "Xem ô kho" : "View Units"}</span>

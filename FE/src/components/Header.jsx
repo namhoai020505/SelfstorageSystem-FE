@@ -28,8 +28,8 @@ import { ADMIN_ROLES, CUSTOMER_ROLES, MANAGER_ROLES, STAFF_ROLES, hasAnyRole } f
 export { BrandMark as ThreeKnightMark };
 
 const NAV_DEFINITIONS = [
-  { key: "about", labelKey: "nav.about", fallbackVi: "Giới thiệu", fallbackEn: "About", to: "/about", style: "soft", icon: Info, isPublic: true },
-  { key: "rent", labelKey: "nav.rent", fallbackVi: "Thuê ô kho", fallbackEn: "Rent a Unit", to: "/", style: "soft", icon: Warehouse, isPublic: true },
+  { key: "about", labelKey: "nav.about", fallbackVi: "Giới thiệu", fallbackEn: "About", to: "/", style: "soft", icon: Info, isPublic: true },
+  { key: "rent", labelKey: "nav.rent", fallbackVi: "Thuê ô kho", fallbackEn: "Rent a Unit", to: "/units", style: "soft", icon: Warehouse, isPublic: true },
   { key: "my-units", labelKey: "nav.my_units", fallbackVi: "Kho của tôi", fallbackEn: "My Units", to: "/my-units", style: "soft", icon: LayoutDashboard, isPublic: false },
   { key: "access", labelKey: "nav.pin_code", fallbackVi: "Mã PIN mở kho", fallbackEn: "PIN Code", to: "/access-control", style: "hard", icon: KeyRound, isPublic: false },
 ];
@@ -52,9 +52,9 @@ function Header({ active, showUserBadge = true, hideCustomerNav = false }) {
   const resolvedActive =
     active ||
     (pathname === "/"
-      ? "rent"
-      : pathname.startsWith("/about")
       ? "about"
+      : pathname === "/units" || pathname.startsWith("/storage-detail")
+      ? "rent"
       : pathname.startsWith("/my-units")
       ? "my-units"
       : pathname.startsWith("/access-control")

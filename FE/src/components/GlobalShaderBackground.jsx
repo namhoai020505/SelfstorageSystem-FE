@@ -22,7 +22,7 @@ export default function GlobalShaderBackground() {
     );
   }
 
-  // Crisp Architectural Vault surface for customer discovery (/) and auth routes:
+  // Crisp Architectural Vault surface for customer discovery (/, /units) and auth routes:
   // ultra-fine geometric blueprint grid over #FAFAFA (light) / #09090B (dark)
   // with a subtle top-edge Command Cobalt ambient wash — zero WebGL dark-shader noise.
   return (

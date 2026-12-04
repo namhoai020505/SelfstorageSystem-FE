@@ -68,8 +68,8 @@ function RouteSuspenseFallback() {
 }
 
 // Nhân viên/Quản lý/Admin đã đăng nhập không xem giao diện khách hàng ở "/";
-// tự động điều hướng về đúng dashboard theo role. Khách/Customer vẫn thấy Home bình thường.
-function RoleAwareHome() {
+// tự động điều hướng về đúng dashboard theo role. Khách/Customer xem trang Giới thiệu tại "/".
+function RoleAwareLanding() {
   const { user, loading } = useAuth();
   if (loading) return <RouteSuspenseFallback />;
   if (user) {
@@ -78,10 +78,10 @@ function RoleAwareHome() {
       return <Navigate to={dest} replace />;
     }
   }
-  return <CustomerHome />;
+  return <AboutPage />;
 }
 
-// Central route table: public guest exploration (/) plus protected routes.
+// Central route table: public guest exploration (/ & /units) plus protected routes.
 function AppRoutes() {
   const location = useLocation();
 
@@ -94,11 +94,12 @@ function AppRoutes() {
 
           {/* Public customer browsing */}
           <Route element={<CustomerLayouts />}>
-            {/* Default root route opens Home page directly */}
-            <Route path="/" element={<RoleAwareHome />} />
-            <Route path="/home" element={<Navigate to="/" replace />} />
-            <Route path="/about" element={<AboutPage />} />
-            <Route path="/intro" element={<Navigate to="/about" replace />} />
+            {/* Default root route renders AboutPage directly */}
+            <Route path="/" element={<RoleAwareLanding />} />
+            <Route path="/units" element={<CustomerHome />} />
+            <Route path="/about" element={<Navigate to="/" replace />} />
+            <Route path="/intro" element={<Navigate to="/" replace />} />
+            <Route path="/home" element={<Navigate to="/units" replace />} />
             <Route path="/storage-detail" element={<CustomerStorageDetail />} />
             <Route path="/support" element={<CustomerSupport />} />
 
