@@ -53,7 +53,7 @@ function Header({ active, showUserBadge = true, hideCustomerNav = false }) {
   const shouldHideCustomerNav = hideCustomerNav || (isStaffRole && (active === "ops" || active === "staff"));
 
   return (
-    <header className="relative z-50 border-b border-zinc-200/80 dark:border-zinc-800 bg-white/85 dark:bg-zinc-900/85 backdrop-blur-md">
+    <header className="portal-header relative z-50 border-b border-zinc-200/80 dark:border-zinc-800 bg-white/85 dark:bg-zinc-900/85 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between px-4 lg:px-6">
         <div className="flex items-center gap-6">
           <Link to="/home" className="flex items-center gap-2.5 transition hover:opacity-90">
