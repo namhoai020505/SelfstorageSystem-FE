@@ -1,77 +1,260 @@
 import { Link } from "react-router-dom";
+import { ArrowUpRight, KeyRound, Mail, Phone, QrCode } from "lucide-react";
 import { useLanguage } from "../context/LanguageContext";
+import { SOCIAL_LINKS } from "../constants/contactLinks";
 import { BrandLogo } from "./BrandLogo";
 
-// Shared minimalist footer aligned with Three Knight & Architectural Vault tokens.
+export function FacebookIcon({ className = "h-4 w-4" }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      aria-hidden="true"
+      className={className}
+    >
+      <path d="M13.5 21v-7.6h2.55l.4-3H13.5V8.48c0-.87.24-1.46 1.49-1.46h1.59V4.33c-.28-.04-1.22-.12-2.32-.12-2.3 0-3.87 1.4-3.87 3.98v2.21H7.8v3h2.59V21h3.11z" />
+    </svg>
+  );
+}
+
+export function ZaloIcon({ className = "h-5 w-5" }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden="true"
+      className={className}
+    >
+      <path
+        d="M12 3C6.8 3 2.75 6.66 2.75 11.2c0 2.48 1.22 4.71 3.16 6.21l-.78 2.95a.5.5 0 0 0 .68.58l3.33-1.42c.9.25 1.86.38 2.86.38 5.2 0 9.25-3.66 9.25-8.2S17.2 3 12 3Z"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M7.8 9.2h3.45l-3.45 4.6h3.55"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="15.2" cy="11.5" r="2.05" stroke="currentColor" strokeWidth="1.65" />
+    </svg>
+  );
+}
+
+// Architectural 4-column footer aligned with Three Knight Light (#FFFFFF/#FAFAFA) & Night Shift (#09090B) tokens.
 function Footer() {
   const { t, lang } = useLanguage();
   const isVi = lang === "vi";
-  const year = new Date().getFullYear();
+  const year = Math.max(2026, new Date().getFullYear());
+
+  const quickLinks = [
+    { to: "/", label: isVi ? "Giới thiệu" : "About Three Knight" },
+    { to: "/units", label: isVi ? "Thuê ô kho" : "Rent a Unit" },
+    { to: "/#size-guide", label: isVi ? "Hướng dẫn kích thước" : "Size Guide" },
+    { to: "/support", label: t("auth.help_center", isVi ? "Trung tâm trợ giúp" : "Help Center") },
+  ];
+
+  const storageSolutions = [
+    {
+      to: "/units?category=dry",
+      label: isVi ? "Kho hàng khô tiêu chuẩn" : "Ambient Dry Storage",
+    },
+    {
+      to: "/units?category=cold",
+      label: isVi ? "Kho lạnh & Đông sâu" : "Cold & Sub-Zero Freeze",
+    },
+    {
+      to: "/units?category=warm",
+      label: isVi ? "Kho sưởi ấm 22°C–26°C" : "Heated Storage (22°C–26°C)",
+    },
+    {
+      to: "/units?category=climate",
+      label: isVi ? "Kho kiểm soát nhiệt độ" : "Climate-Controlled Storage",
+    },
+  ];
 
   return (
-    <footer className="border-t border-zinc-200 bg-white px-4 py-5 text-xs text-zinc-600 transition-colors dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-400 sm:px-6">
-      <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 sm:flex-row">
-        <div className="flex flex-wrap items-center justify-center gap-2.5 sm:justify-start">
-          <Link
-            to="/"
-            className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-950 transition-opacity hover:opacity-90"
-          >
-            <BrandLogo
-              size="sm"
-              subtitle={isVi ? "Kho tự quản thông minh" : "Smart Self-Storage"}
-            />
-          </Link>
-          <span className="hidden text-zinc-300 sm:inline dark:text-zinc-700" aria-hidden="true">
-            ·
-          </span>
-          <span className="text-[11px] text-zinc-500 dark:text-zinc-400">
-            © {year} Three Knight. {t("auth.all_rights_reserved", "Bảo lưu mọi quyền.")}
-          </span>
-        </div>
+    <footer className="border-t border-zinc-200 bg-white text-zinc-600 transition-colors dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-400">
+      {/* Main 4-Column Architectural Grid */}
+      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:py-14">
+        <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-12 lg:gap-8">
+          {/* Column 1 (4 cols): Brand Identity + Hotline 24/7 + Email */}
+          <div className="space-y-5 lg:col-span-4">
+            <Link
+              to="/"
+              className="inline-flex rounded-lg transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-950"
+            >
+              <BrandLogo
+                size="md"
+                subtitle={isVi ? "Kho tự quản thông minh" : "Smart Self-Storage"}
+              />
+            </Link>
 
-        <div className="flex flex-wrap items-center justify-center gap-4 text-xs text-zinc-600 dark:text-zinc-400">
-          <Link
-            to="/"
-            className="rounded-sm transition-colors hover:text-zinc-950 hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:hover:text-white"
-          >
-            {isVi ? "Giới thiệu" : "About"}
-          </Link>
-          <span className="text-zinc-300 dark:text-zinc-700" aria-hidden="true">
-            •
-          </span>
-          <Link
-            to="/units"
-            className="rounded-sm transition-colors hover:text-zinc-950 hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:hover:text-white"
-          >
-            {isVi ? "Thuê ô kho" : "Rent a Unit"}
-          </Link>
-          <span className="text-zinc-300 dark:text-zinc-700" aria-hidden="true">
-            •
-          </span>
-          <Link
-            to="/support"
-            className="rounded-sm transition-colors hover:text-zinc-950 hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:hover:text-white"
-          >
-            {t("auth.help_center", "Trung tâm trợ giúp")}
-          </Link>
-          <span className="text-zinc-300 dark:text-zinc-700" aria-hidden="true">
-            •
-          </span>
-          <Link
-            to="/support?topic=terms"
-            className="rounded-sm transition-colors hover:text-zinc-950 hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:hover:text-white"
-          >
-            {t("auth.terms_service", "Điều khoản dịch vụ")}
-          </Link>
-          <span className="text-zinc-300 dark:text-zinc-700" aria-hidden="true">
-            •
-          </span>
-          <Link
-            to="/support?topic=privacy"
-            className="rounded-sm transition-colors hover:text-zinc-950 hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:hover:text-white"
-          >
-            {t("auth.privacy_policy", "Chính sách bảo mật")}
-          </Link>
+            <p className="max-w-sm text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
+              {isVi
+                ? "Hệ thống kho tự quản số hóa 100% — đặt kho trực tuyến, thanh toán VietQR tức thì và chủ động mở khóa bằng mã PIN cá nhân 24/7."
+                : "100% digital self-storage — reserve units online, settle instantly via VietQR, and unlock anytime with your private 24/7 PIN code."}
+            </p>
+
+            {/* Direct Hotline & Support Card */}
+            <div className="rounded-xl border border-zinc-200/90 bg-zinc-50/85 p-3.5 dark:border-zinc-800 dark:bg-zinc-900/70">
+              <div className="flex items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                <span>{isVi ? "Hotline hỗ trợ 24/7" : "24/7 Support Hotline"}</span>
+                <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+                  {isVi ? "Trực tuyến" : "Active"}
+                </span>
+              </div>
+
+              <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 tabular-nums">
+                <a
+                  href={SOCIAL_LINKS.hotlinePrimaryTel}
+                  className="inline-flex items-center gap-1.5 text-base font-extrabold tracking-tight text-zinc-950 transition-colors hover:text-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded-sm dark:text-white dark:hover:text-blue-400"
+                >
+                  <Phone className="h-4 w-4 text-blue-600 dark:text-blue-400" aria-hidden="true" />
+                  <span>{SOCIAL_LINKS.hotlinePrimary}</span>
+                </a>
+
+                <span className="text-zinc-300 dark:text-zinc-700" aria-hidden="true">
+                  /
+                </span>
+
+                <a
+                  href={SOCIAL_LINKS.hotlineDirectTel}
+                  className="text-xs font-semibold text-zinc-700 transition-colors hover:text-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded-sm dark:text-zinc-300 dark:hover:text-blue-400"
+                >
+                  {SOCIAL_LINKS.hotlineDirect}
+                </a>
+              </div>
+
+              <a
+                href={`mailto:${SOCIAL_LINKS.email}`}
+                className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-zinc-600 transition-colors hover:text-zinc-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded-sm dark:text-zinc-400 dark:hover:text-white"
+              >
+                <Mail className="h-3.5 w-3.5 text-zinc-400 dark:text-zinc-500" aria-hidden="true" />
+                <span>{SOCIAL_LINKS.email}</span>
+              </a>
+            </div>
+          </div>
+
+          {/* Column 2 (3 cols): Quick Links */}
+          <div className="lg:col-span-3">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-950 dark:text-white">
+              {isVi ? "Liên kết nhanh" : "Quick Links"}
+            </h3>
+            <ul className="mt-4 space-y-2.5 text-sm">
+              {quickLinks.map((item) => (
+                <li key={item.to}>
+                  <Link
+                    to={item.to}
+                    className="group inline-flex items-center gap-1 text-xs font-medium text-zinc-600 transition-colors hover:text-zinc-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded-sm dark:text-zinc-400 dark:hover:text-white"
+                  >
+                    <span>{item.label}</span>
+                    <ArrowUpRight
+                      className="h-3.5 w-3.5 opacity-0 -translate-x-0.5 transition-all group-hover:opacity-100 group-hover:translate-x-0 text-blue-600 dark:text-blue-400"
+                      aria-hidden="true"
+                    />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* Column 3 (3 cols): Storage Solutions */}
+          <div className="lg:col-span-3">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-950 dark:text-white">
+              {isVi ? "Giải pháp lưu trữ" : "Storage Solutions"}
+            </h3>
+            <ul className="mt-4 space-y-2.5 text-sm">
+              {storageSolutions.map((item) => (
+                <li key={item.to}>
+                  <Link
+                    to={item.to}
+                    className="group inline-flex items-center gap-1 text-xs font-medium text-zinc-600 transition-colors hover:text-zinc-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded-sm dark:text-zinc-400 dark:hover:text-white"
+                  >
+                    <span>{item.label}</span>
+                    <ArrowUpRight
+                      className="h-3.5 w-3.5 opacity-0 -translate-x-0.5 transition-all group-hover:opacity-100 group-hover:translate-x-0 text-blue-600 dark:text-blue-400"
+                      aria-hidden="true"
+                    />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* Column 4 (2 cols): Social Channels & Operational Trust Badges */}
+          <div className="lg:col-span-2">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-950 dark:text-white">
+              {isVi ? "Kết nối & Vận hành" : "Connect & Trust"}
+            </h3>
+
+            <div className="mt-4 flex items-center gap-2.5">
+              <a
+                href={SOCIAL_LINKS.facebook}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={isVi ? "Kết nối Facebook Three Knight" : "Three Knight on Facebook"}
+                title="Facebook"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-zinc-200 bg-zinc-50 text-zinc-700 transition-all hover:border-[#1877F2] hover:bg-[#1877F2] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1877F2] focus-visible:ring-offset-2 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:border-[#1877F2] dark:hover:bg-[#1877F2] dark:hover:text-white dark:focus-visible:ring-offset-zinc-950"
+              >
+                <FacebookIcon className="h-4.5 w-4.5" />
+              </a>
+
+              <a
+                href={SOCIAL_LINKS.zalo}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={isVi ? "Nhắn tin Zalo Three Knight" : "Chat with Three Knight on Zalo"}
+                title="Zalo"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-zinc-200 bg-zinc-50 text-zinc-700 transition-all hover:border-[#0068FF] hover:bg-[#0068FF] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0068FF] focus-visible:ring-offset-2 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:border-[#0068FF] dark:hover:bg-[#0068FF] dark:hover:text-white dark:focus-visible:ring-offset-zinc-950"
+              >
+                <ZaloIcon className="h-5 w-5" />
+              </a>
+            </div>
+
+            <div className="mt-4 flex flex-col gap-2">
+              <div className="inline-flex items-center gap-2 rounded-lg border border-blue-200/80 bg-blue-50/70 px-2.5 py-1.5 text-[11px] font-semibold text-blue-800 dark:border-blue-900/70 dark:bg-blue-950/40 dark:text-blue-300">
+                <QrCode className="h-3.5 w-3.5 shrink-0 text-blue-600 dark:text-blue-400" aria-hidden="true" />
+                <span>VietQR Ready</span>
+              </div>
+
+              <div className="inline-flex items-center gap-2 rounded-lg border border-emerald-200/80 bg-emerald-50/70 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-800 dark:border-emerald-900/70 dark:bg-emerald-950/40 dark:text-emerald-300">
+                <KeyRound className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                <span>24/7 PIN Keyless</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Bottom Legal & Copyright Bar */}
+      <div className="border-t border-zinc-200/80 bg-[#FAFAFA] dark:border-zinc-800/80 dark:bg-zinc-950">
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 py-4 text-xs text-zinc-500 sm:flex-row sm:px-6 dark:text-zinc-400">
+          <p className="text-center sm:text-left">
+            © {year} <span className="font-semibold text-zinc-900 dark:text-zinc-100">Three Knight</span>.{" "}
+            {t("auth.all_rights_reserved", isVi ? "Bảo lưu mọi quyền." : "All rights reserved.")}
+          </p>
+
+          <div className="flex flex-wrap items-center justify-center gap-3 text-xs">
+            <Link
+              to="/support?topic=terms"
+              className="rounded-sm transition-colors hover:text-zinc-950 hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:hover:text-white"
+            >
+              {t("auth.terms_service", isVi ? "Điều khoản dịch vụ" : "Terms of Service")}
+            </Link>
+            <span className="text-zinc-300 dark:text-zinc-700" aria-hidden="true">
+              •
+            </span>
+            <Link
+              to="/support?topic=privacy"
+              className="rounded-sm transition-colors hover:text-zinc-950 hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:hover:text-white"
+            >
+              {t("auth.privacy_policy", isVi ? "Chính sách bảo mật" : "Privacy Policy")}
+            </Link>
+          </div>
         </div>
       </div>
     </footer>
