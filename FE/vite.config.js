@@ -8,6 +8,8 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   if (env.BROWSER) process.env.BROWSER = env.BROWSER
 
+  const port = Number(env.VITE_PORT || env.PORT) || 5173
+
   return {
     plugins: [
       react(),
@@ -23,9 +25,15 @@ export default defineConfig(({ mode }) => {
       chunkSizeWarningLimit: 1200,
     },
     server: {
-      port: 5174,
+      port,
+      strictPort: false,
       host: true,
       open: false,
+    },
+    preview: {
+      port,
+      strictPort: false,
+      host: true,
     },
   }
 })

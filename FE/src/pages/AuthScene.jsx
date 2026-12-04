@@ -154,10 +154,11 @@ export default function AuthScene() {
       nativeBtn.click();
     } else {
       const currentOrigin = window.location.origin;
+      const portPart = window.location.port ? `:${window.location.port}` : "";
       const altOrigin =
         window.location.hostname === "localhost"
-          ? `http://127.0.0.1:${window.location.port || 5174}`
-          : `http://localhost:${window.location.port || 5174}`;
+          ? `${window.location.protocol}//127.0.0.1${portPart}`
+          : `${window.location.protocol}//localhost${portPart}`;
 
       window.google.accounts.id.prompt((notification) => {
         if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
