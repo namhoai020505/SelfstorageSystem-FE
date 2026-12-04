@@ -1468,3 +1468,363 @@ html:not(.dark) body:has(.portal-header) main [class*="text-blue-700"] {
   border-color: #968cff !important;
   box-shadow: 0 0 0 4px rgba(150, 140, 255, 0.14) !important;
 }
+
+/* =========================================================================
+   GLOBAL PORTAL BACKGROUND
+   Replaces the high-contrast chrome shader with a calmer, theme-aware canvas.
+   ========================================================================= */
+.global-portal-background {
+  isolation: isolate;
+  overflow: hidden;
+  background: #f7f8fc;
+  transition: background 300ms ease;
+}
+
+.global-portal-background::before,
+.global-portal-background::after {
+  position: absolute;
+  pointer-events: none;
+  content: "";
+}
+
+.global-customer-background {
+  background:
+    radial-gradient(circle at 7% 10%, rgba(118, 105, 232, 0.17), transparent 24rem),
+    radial-gradient(circle at 94% 24%, rgba(50, 190, 175, 0.13), transparent 22rem),
+    radial-gradient(circle at 55% 110%, rgba(248, 205, 140, 0.1), transparent 27rem),
+    linear-gradient(135deg, #fbfafc 0%, #f5f7fc 54%, #eef9f7 100%);
+}
+
+.global-customer-background::before {
+  inset: 0;
+  opacity: 0.46;
+  background-image:
+    linear-gradient(rgba(80, 88, 137, 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(80, 88, 137, 0.055) 1px, transparent 1px);
+  background-size: 42px 42px;
+  mask-image: linear-gradient(to bottom, black 0%, rgba(0, 0, 0, 0.82) 62%, transparent 100%);
+}
+
+.global-customer-background::after {
+  top: 14%;
+  left: 50%;
+  width: min(60vw, 720px);
+  height: min(60vw, 720px);
+  border: 1px solid rgba(118, 105, 232, 0.1);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 48px rgba(118, 105, 232, 0.035),
+    0 0 0 96px rgba(118, 105, 232, 0.025);
+  transform: translateX(-50%);
+}
+
+.global-dashboard-background {
+  background:
+    radial-gradient(circle at 86% 8%, rgba(118, 105, 232, 0.07), transparent 22rem),
+    linear-gradient(135deg, #fafbff 0%, #f7f8fc 56%, #f0faf8 100%);
+}
+
+.dark .global-customer-background {
+  background:
+    radial-gradient(circle at 8% 10%, rgba(107, 92, 238, 0.22), transparent 25rem),
+    radial-gradient(circle at 92% 24%, rgba(35, 190, 173, 0.11), transparent 22rem),
+    linear-gradient(135deg, #090c1a 0%, #0d1228 58%, #0b1d27 100%);
+}
+
+.dark .global-customer-background::before {
+  opacity: 0.3;
+  background-image:
+    linear-gradient(rgba(160, 169, 224, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(160, 169, 224, 0.07) 1px, transparent 1px);
+}
+
+.dark .global-customer-background::after {
+  border-color: rgba(144, 132, 255, 0.12);
+  box-shadow:
+    0 0 0 48px rgba(144, 132, 255, 0.045),
+    0 0 0 96px rgba(144, 132, 255, 0.025);
+}
+
+.dark .global-dashboard-background {
+  background:
+    radial-gradient(circle at 86% 8%, rgba(99, 91, 255, 0.1), transparent 24rem),
+    #090c1a;
+}
+
+/* Home-specific art direction: warm paper, measured geometry, fewer effects. */
+body:has(.portal-home) .global-customer-background {
+  background:
+    linear-gradient(90deg, rgba(83, 75, 170, 0.025) 1px, transparent 1px),
+    linear-gradient(rgba(83, 75, 170, 0.025) 1px, transparent 1px),
+    #f7f6f2;
+  background-size: 48px 48px;
+}
+
+body:has(.portal-home) .global-customer-background::before {
+  inset: 0;
+  opacity: 0.55;
+  background:
+    linear-gradient(115deg, rgba(111, 96, 203, 0.08), transparent 28%),
+    linear-gradient(300deg, rgba(46, 157, 145, 0.05), transparent 25%);
+  mask-image: none;
+}
+
+body:has(.portal-home) .global-customer-background::after {
+  display: none;
+}
+
+html:not(.dark) body:has(.portal-home) {
+  background: #f7f6f2;
+}
+
+html:not(.dark) body:has(.portal-home) main {
+  max-width: 1120px;
+  padding-top: 2.25rem;
+}
+
+html:not(.dark) body:has(.portal-home) main > div:first-child {
+  position: relative;
+  padding-bottom: 1.35rem;
+  border-bottom: 1px solid rgba(89, 88, 117, 0.16);
+}
+
+html:not(.dark) body:has(.portal-home) main > div:first-child::after {
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  width: 4.5rem;
+  height: 2px;
+  content: "";
+  background: #6558df;
+}
+
+html:not(.dark) body:has(.portal-home) main h1 {
+  font-size: clamp(1.8rem, 3vw, 2.65rem);
+  font-weight: 750;
+  letter-spacing: -0.055em;
+}
+
+html:not(.dark) body:has(.portal-home) main > div:first-child p {
+  max-width: 42rem;
+  color: #697287 !important;
+  font-size: 0.8rem;
+}
+
+html:not(.dark) body:has(.portal-home) main [class*="rounded-2xl"][class*="bg-white"],
+html:not(.dark) body:has(.portal-home) main [class*="rounded-[20px]"][class*="bg-white"] {
+  border-radius: 1rem !important;
+  background: rgba(255, 255, 253, 0.94) !important;
+  box-shadow: 0 8px 22px rgba(49, 54, 82, 0.06) !important;
+}
+
+html:not(.dark) body:has(.portal-home) main [class*="rounded-2xl"][class*="bg-white"]:hover {
+  box-shadow: 0 12px 26px rgba(49, 54, 82, 0.09) !important;
+}
+
+html:not(.dark) body:has(.portal-home) main .bg-zinc-900 {
+  background: #24263a !important;
+  box-shadow: none !important;
+}
+
+.dark body:has(.portal-home) .global-customer-background {
+  background:
+    linear-gradient(90deg, rgba(145, 136, 240, 0.045) 1px, transparent 1px),
+    linear-gradient(rgba(145, 136, 240, 0.045) 1px, transparent 1px),
+    #0d1120;
+  background-size: 48px 48px;
+}
+
+.dark body:has(.portal-home) .global-customer-background::before {
+  opacity: 0.45;
+  background:
+    linear-gradient(115deg, rgba(117, 104, 230, 0.16), transparent 28%),
+    linear-gradient(300deg, rgba(38, 185, 169, 0.08), transparent 25%);
+}
+
+.dark body:has(.portal-home) main > div:first-child {
+  border-color: rgba(166, 174, 215, 0.17);
+}
+
+/* =========================================================================
+   BRAND PALETTE OVERRIDE — INK / COPPER / STORAGE TEAL
+   Purple is intentionally excluded to avoid the generic AI visual language.
+   ========================================================================= */
+:root {
+  --brand-ink: #172b36;
+  --brand-copper: #b9663f;
+  --brand-copper-dark: #985034;
+  --brand-teal: #237f78;
+  --brand-teal-soft: #e2f1ed;
+  --brand-paper: #f7f3ec;
+}
+
+html:not(.dark) body:has(.portal-header) .portal-header .bg-zinc-900,
+html:not(.dark) body:has(.portal-header) .portal-header .bg-zinc-900:hover {
+  background: var(--brand-ink) !important;
+  box-shadow: 0 8px 18px rgba(23, 43, 54, 0.16) !important;
+}
+
+html:not(.dark) body:has(.portal-header) .portal-header [aria-current="page"],
+html:not(.dark) body:has(.portal-header) .portal-header .bg-zinc-100 {
+  background: var(--brand-teal-soft) !important;
+  color: var(--brand-teal) !important;
+}
+
+html:not(.dark) body:has(.portal-header) .portal-header a:hover,
+html:not(.dark) body:has(.portal-header) .portal-header button:hover {
+  color: var(--brand-copper-dark) !important;
+}
+
+html:not(.dark) body:has(.portal-header) main button.bg-zinc-900,
+html:not(.dark) body:has(.portal-header) main a.bg-zinc-900 {
+  background: var(--brand-ink) !important;
+  box-shadow: 0 8px 18px rgba(23, 43, 54, 0.16) !important;
+}
+
+html:not(.dark) body:has(.portal-header) main button.bg-zinc-900:hover,
+html:not(.dark) body:has(.portal-header) main a.bg-zinc-900:hover {
+  background: #294754 !important;
+}
+
+html:not(.dark) body:has(.portal-home) .global-customer-background {
+  background:
+    linear-gradient(90deg, rgba(35, 127, 120, 0.035) 1px, transparent 1px),
+    linear-gradient(rgba(35, 127, 120, 0.035) 1px, transparent 1px),
+    var(--brand-paper);
+  background-size: 48px 48px;
+}
+
+html:not(.dark) body:has(.portal-home) .global-customer-background::before {
+  background:
+    linear-gradient(115deg, rgba(185, 102, 63, 0.1), transparent 28%),
+    linear-gradient(300deg, rgba(35, 127, 120, 0.08), transparent 25%);
+}
+
+html:not(.dark) body:has(.portal-home) {
+  background: var(--brand-paper);
+}
+
+html:not(.dark) body:has(.portal-home) main > div:first-child::after {
+  background: var(--brand-copper);
+}
+
+html:not(.dark) body:has(.portal-header) main [class*="text-blue-600"],
+html:not(.dark) body:has(.portal-header) main [class*="text-blue-700"] {
+  color: var(--brand-teal) !important;
+}
+
+html:not(.dark) body:has(.portal-header) main [class*="text-violet-500"],
+html:not(.dark) body:has(.portal-header) main [class*="text-violet-600"],
+html:not(.dark) body:has(.portal-header) main [class*="text-violet-700"],
+html:not(.dark) body:has(.portal-header) main [class*="text-purple-500"],
+html:not(.dark) body:has(.portal-header) main [class*="text-purple-600"] {
+  color: var(--brand-copper) !important;
+}
+
+html:not(.dark) body:has(.portal-header) main [class*="bg-violet-50"],
+html:not(.dark) body:has(.portal-header) main [class*="bg-violet-100"],
+html:not(.dark) body:has(.portal-header) main [class*="bg-purple-50"] {
+  background: #f8e9e1 !important;
+}
+
+/* Auth scene uses the same ink/copper language instead of purple. */
+html:not(.dark) .auth-showcase h2 span,
+html:not(.dark) .auth-showcase .text-violet-600,
+html:not(.dark) .auth-showcase .text-violet-500 {
+  color: var(--brand-copper) !important;
+}
+
+html:not(.dark) .auth-aurora {
+  background:
+    radial-gradient(circle at 8% 8%, rgba(185, 102, 63, 0.11), transparent 22rem),
+    radial-gradient(circle at 92% 80%, rgba(35, 127, 120, 0.1), transparent 24rem),
+    linear-gradient(135deg, #fbfaf7 0%, #f6f5ef 52%, #eef7f4 100%);
+}
+
+html:not(.dark) .auth-showcase {
+  background:
+    radial-gradient(circle at 88% 5%, rgba(185, 102, 63, 0.14), transparent 12rem),
+    radial-gradient(circle at 8% 98%, rgba(35, 127, 120, 0.13), transparent 14rem),
+    linear-gradient(150deg, #edf1ef 0%, #e7efec 54%, #e9f1eb 100%) !important;
+}
+
+html:not(.dark) .auth-showcase h2 {
+  color: var(--brand-ink) !important;
+}
+
+html:not(.dark) .auth-console::before {
+  background: linear-gradient(90deg, var(--brand-copper), #d18b5b 45%, var(--brand-teal)) !important;
+}
+
+html:not(.dark) .auth-console button[type="submit"] {
+  background: var(--brand-ink) !important;
+  box-shadow: 0 10px 20px rgba(23, 43, 54, 0.18) !important;
+}
+
+html:not(.dark) .auth-topbar .bg-violet-600,
+html:not(.dark) .auth-console .bg-violet-600,
+html:not(.dark) .auth-console .bg-violet-500 {
+  background: var(--brand-copper) !important;
+}
+
+html:not(.dark) .auth-console .text-violet-600,
+html:not(.dark) .auth-console .text-violet-700 {
+  color: var(--brand-copper-dark) !important;
+}
+
+html:not(.dark) .auth-console .auth-input:focus {
+  border-color: var(--brand-teal) !important;
+  box-shadow: 0 0 0 4px rgba(35, 127, 120, 0.12) !important;
+}
+
+.dark .portal-header .bg-zinc-900 {
+  background: var(--brand-copper) !important;
+  box-shadow: 0 8px 20px rgba(185, 102, 63, 0.2) !important;
+}
+
+.dark .auth-topbar .bg-violet-600,
+.dark .auth-console .bg-violet-600,
+.dark .auth-console .bg-violet-500 {
+  background: var(--brand-copper) !important;
+}
+
+.dark .auth-console .text-violet-400,
+.dark .auth-console .text-violet-500,
+.dark .auth-console .text-violet-600 {
+  color: #e0a17b !important;
+}
+
+.dark .auth-aurora {
+  background:
+    radial-gradient(circle at 8% 8%, rgba(185, 102, 63, 0.15), transparent 24rem),
+    radial-gradient(circle at 92% 80%, rgba(35, 127, 120, 0.12), transparent 25rem),
+    #0d1820 !important;
+}
+
+.dark .auth-showcase {
+  background:
+    radial-gradient(circle at 88% 5%, rgba(185, 102, 63, 0.2), transparent 13rem),
+    radial-gradient(circle at 10% 98%, rgba(35, 127, 120, 0.16), transparent 15rem),
+    linear-gradient(150deg, #10232b 0%, #17343a 55%, #14272e 100%) !important;
+}
+
+.dark body:has(.portal-home) .global-customer-background {
+  background:
+    linear-gradient(90deg, rgba(86, 173, 161, 0.055) 1px, transparent 1px),
+    linear-gradient(rgba(86, 173, 161, 0.055) 1px, transparent 1px),
+    #0e1b22;
+  background-size: 48px 48px;
+}
+
+.dark body:has(.portal-home) .global-customer-background::before {
+  background:
+    linear-gradient(115deg, rgba(185, 102, 63, 0.14), transparent 28%),
+    linear-gradient(300deg, rgba(35, 127, 120, 0.1), transparent 25%);
+}
+
+.dark body:has(.portal-header) main [class*="text-violet-400"],
+.dark body:has(.portal-header) main [class*="text-violet-500"],
+.dark body:has(.portal-header) main [class*="text-violet-600"],
+.dark body:has(.portal-header) main [class*="text-purple-400"] {
+  color: #e0a17b !important;
+}
