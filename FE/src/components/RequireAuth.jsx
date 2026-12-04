@@ -96,7 +96,7 @@ export function RequireAuth({ allowedRoles, children }) {
                 </Link>
               )}
               <Link
-                to="/home"
+                to="/"
                 className="w-full py-2 text-xs font-semibold text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 transition"
               >
                 Về Trang chủ

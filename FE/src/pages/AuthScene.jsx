@@ -237,7 +237,7 @@ export default function AuthScene() {
       <header className="relative z-10 flex-shrink-0 h-[64px] sm:h-[68px] border-b border-zinc-200/80 dark:border-zinc-800 bg-white/90 dark:bg-zinc-950/90 backdrop-blur-md select-none">
         <div className="mx-auto flex h-full max-w-[1100px] items-center justify-between px-4 lg:px-6">
           <Link
-            to="/home"
+            to="/"
             className="group flex items-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-950"
           >
             <BrandLogo

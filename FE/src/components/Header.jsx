@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   AlertTriangle,
   Bell,
@@ -29,7 +29,7 @@ export { BrandMark as ThreeKnightMark };
 
 const NAV_DEFINITIONS = [
   { key: "about", labelKey: "nav.about", fallbackVi: "Giới thiệu", fallbackEn: "About", to: "/about", style: "soft", icon: Info, isPublic: true },
-  { key: "rent", labelKey: "nav.rent", fallbackVi: "Thuê ô kho", fallbackEn: "Rent a Unit", to: "/home", style: "soft", icon: Warehouse, isPublic: true },
+  { key: "rent", labelKey: "nav.rent", fallbackVi: "Thuê ô kho", fallbackEn: "Rent a Unit", to: "/", style: "soft", icon: Warehouse, isPublic: true },
   { key: "my-units", labelKey: "nav.my_units", fallbackVi: "Kho của tôi", fallbackEn: "My Units", to: "/my-units", style: "soft", icon: LayoutDashboard, isPublic: false },
   { key: "access", labelKey: "nav.pin_code", fallbackVi: "Mã PIN mở kho", fallbackEn: "PIN Code", to: "/access-control", style: "hard", icon: KeyRound, isPublic: false },
 ];
@@ -47,6 +47,21 @@ function Header({ active, showUserBadge = true, hideCustomerNav = false }) {
   const label = (vi, en) => (isVi ? vi : en);
   const { subscribe } = useSignalR();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+
+  const resolvedActive =
+    active ||
+    (pathname === "/"
+      ? "rent"
+      : pathname.startsWith("/about")
+      ? "about"
+      : pathname.startsWith("/my-units")
+      ? "my-units"
+      : pathname.startsWith("/access-control")
+      ? "access"
+      : pathname.startsWith("/support")
+      ? "support"
+      : undefined);
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -141,7 +156,7 @@ function Header({ active, showUserBadge = true, hideCustomerNav = false }) {
           )}
 
           <Link
-            to={shouldHideCustomerNav ? "/staff-dashboard" : "/home"}
+            to={shouldHideCustomerNav ? "/staff-dashboard" : "/"}
             className="group flex items-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-950"
           >
             <BrandLogo
@@ -164,7 +179,7 @@ function Header({ active, showUserBadge = true, hideCustomerNav = false }) {
           >
             {NAV_DEFINITIONS.map((item) => {
               const navLabel = t(item.labelKey, isVi ? item.fallbackVi : item.fallbackEn);
-              const isActive = item.key === active;
+              const isActive = item.key === resolvedActive;
               return (
                 <Link
                   key={item.key}
@@ -172,8 +187,8 @@ function Header({ active, showUserBadge = true, hideCustomerNav = false }) {
                   aria-current={isActive ? "page" : undefined}
                   onClick={(e) => handleProtectedNav(e, item)}
                   className={`rounded-lg px-3.5 py-2 text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-950 ${isActive
-                      ? ACTIVE_CLASS[item.style]
-                      : "font-medium text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-white"
+                    ? ACTIVE_CLASS[item.style]
+                    : "font-medium text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-white"
                     }`}
                 >
                   {navLabel}
@@ -188,10 +203,10 @@ function Header({ active, showUserBadge = true, hideCustomerNav = false }) {
           {!shouldHideCustomerNav && (
             <Link
               to="/support"
-              aria-current={active === "support" ? "page" : undefined}
-              className={`hidden items-center gap-1.5 rounded-lg px-2.5 py-2 text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-950 lg:inline-flex ${active === "support"
-                  ? "bg-zinc-100 font-semibold text-zinc-950 dark:bg-zinc-800 dark:text-white"
-                  : "font-medium text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-white"
+              aria-current={resolvedActive === "support" ? "page" : undefined}
+              className={`hidden items-center gap-1.5 rounded-lg px-2.5 py-2 text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-950 lg:inline-flex ${resolvedActive === "support"
+                ? "bg-zinc-100 font-semibold text-zinc-950 dark:bg-zinc-800 dark:text-white"
+                : "font-medium text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-white"
                 }`}
             >
               <Headphones className="h-4 w-4" aria-hidden="true" />
@@ -362,7 +377,7 @@ function Header({ active, showUserBadge = true, hideCustomerNav = false }) {
           <div className="mx-auto flex max-w-7xl flex-col gap-1">
             {NAV_DEFINITIONS.map((item) => {
               const Icon = item.icon;
-              const isActive = item.key === active;
+              const isActive = item.key === resolvedActive;
               return (
                 <Link
                   key={item.key}
@@ -370,8 +385,8 @@ function Header({ active, showUserBadge = true, hideCustomerNav = false }) {
                   aria-current={isActive ? "page" : undefined}
                   onClick={(e) => handleProtectedNav(e, item)}
                   className={`flex min-h-11 items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm transition-colors ${isActive
-                      ? ACTIVE_CLASS[item.style]
-                      : "font-medium text-zinc-700 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-300 dark:hover:bg-zinc-900 dark:hover:text-white"
+                    ? ACTIVE_CLASS[item.style]
+                    : "font-medium text-zinc-700 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-300 dark:hover:bg-zinc-900 dark:hover:text-white"
                     }`}
                 >
                   <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -382,11 +397,11 @@ function Header({ active, showUserBadge = true, hideCustomerNav = false }) {
 
             <Link
               to="/support"
-              aria-current={active === "support" ? "page" : undefined}
+              aria-current={resolvedActive === "support" ? "page" : undefined}
               onClick={() => setMobileMenuOpen(false)}
-              className={`flex min-h-11 items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm transition-colors ${active === "support"
-                  ? "bg-zinc-100 font-semibold text-zinc-950 dark:bg-zinc-800 dark:text-white"
-                  : "font-medium text-zinc-700 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-300 dark:hover:bg-zinc-900 dark:hover:text-white"
+              className={`flex min-h-11 items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm transition-colors ${resolvedActive === "support"
+                ? "bg-zinc-100 font-semibold text-zinc-950 dark:bg-zinc-800 dark:text-white"
+                : "font-medium text-zinc-700 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-300 dark:hover:bg-zinc-900 dark:hover:text-white"
                 }`}
             >
               <Headphones className="h-4 w-4 shrink-0" aria-hidden="true" />

@@ -12,10 +12,15 @@ function Footer() {
     <footer className="border-t border-zinc-200 bg-white px-4 py-5 text-xs text-zinc-600 transition-colors dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-400 sm:px-6">
       <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 sm:flex-row">
         <div className="flex flex-wrap items-center justify-center gap-2.5 sm:justify-start">
-          <BrandLogo
-            size="sm"
-            subtitle={isVi ? "Kho tự quản thông minh" : "Smart Self-Storage"}
-          />
+          <Link
+            to="/"
+            className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-950 transition-opacity hover:opacity-90"
+          >
+            <BrandLogo
+              size="sm"
+              subtitle={isVi ? "Kho tự quản thông minh" : "Smart Self-Storage"}
+            />
+          </Link>
           <span className="hidden text-zinc-300 sm:inline dark:text-zinc-700" aria-hidden="true">
             ·
           </span>
