@@ -1,29 +1,28 @@
 import React from "react";
-import { Globe } from "lucide-react";
 import { useLanguage } from "../context/LanguageContext";
+import { Globe } from "lucide-react";
 
-export default function LanguageSwitcher({ className = "" }) {
+export default function LanguageSwitcher({ className = "", compact = false }) {
   const { lang, setLang } = useLanguage();
-  const isVi = lang === "vi";
 
   return (
     <div
-      className={`inline-flex h-9 items-center gap-0.5 rounded-lg border border-zinc-200 bg-zinc-100/90 p-1 text-xs font-semibold shadow-xs transition-colors dark:border-zinc-800 dark:bg-zinc-900 ${className}`}
+      className={`inline-flex items-center gap-1 rounded-full border border-slate-200 dark:border-zinc-700 bg-slate-50/90 dark:bg-zinc-900/90 p-0.5 text-xs font-semibold shadow-xs transition hover:border-slate-300 dark:hover:border-zinc-600 ${className}`}
       role="group"
-      aria-label={isVi ? "Chọn ngôn ngữ" : "Language selector"}
+      aria-label="Language selector"
     >
-      <div className="hidden items-center px-1.5 text-zinc-500 dark:text-zinc-400 sm:flex" aria-hidden="true">
-        <Globe className="h-3.5 w-3.5" />
+      <div className="flex items-center pl-1.5 text-slate-400 dark:text-zinc-500">
+        <Globe size={13} className="text-slate-500 dark:text-zinc-400" />
       </div>
 
       <button
         type="button"
         onClick={() => setLang("vi")}
         aria-pressed={lang === "vi"}
-        className={`inline-flex h-7 items-center rounded-md px-2 text-[11px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 cursor-pointer ${
+        className={`rounded-full px-2 py-0.5 text-[11px] font-bold transition-all cursor-pointer ${
           lang === "vi"
-            ? "bg-zinc-900 text-white shadow-xs dark:bg-zinc-100 dark:text-zinc-950"
-            : "text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white"
+            ? "bg-zinc-900 dark:bg-violet-600 text-white shadow-xs"
+            : "text-slate-600 dark:text-zinc-300 hover:text-slate-900 dark:hover:text-white"
         }`}
         title="Tiếng Việt"
       >
@@ -34,10 +33,10 @@ export default function LanguageSwitcher({ className = "" }) {
         type="button"
         onClick={() => setLang("en")}
         aria-pressed={lang === "en"}
-        className={`inline-flex h-7 items-center rounded-md px-2 text-[11px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 cursor-pointer ${
+        className={`rounded-full px-2 py-0.5 text-[11px] font-bold transition-all cursor-pointer ${
           lang === "en"
-            ? "bg-zinc-900 text-white shadow-xs dark:bg-zinc-100 dark:text-zinc-950"
-            : "text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white"
+            ? "bg-zinc-900 dark:bg-violet-600 text-white shadow-xs"
+            : "text-slate-600 dark:text-zinc-300 hover:text-slate-900 dark:hover:text-white"
         }`}
         title="English"
       >
