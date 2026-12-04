@@ -1,7 +1,18 @@
 import { useRef, useEffect, useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import GridGradientBackground from "@/components/ui/grid-gradient-background";
+import {
+  ArrowRight,
+  BadgeCheck,
+  Eye,
+  EyeOff,
+  Fingerprint,
+  Lock,
+  Mail,
+  Phone,
+  Shield,
+  User,
+} from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useLogin } from "../hooks/useLogin";
 import { useRegister } from "../hooks/useRegister";
@@ -14,29 +25,71 @@ import { getDefaultRouteForUser } from "../constants/roles";
 
 const slideVariants = {
   enter: (direction) => ({
-    x: direction > 0 ? 36 : -36,
+    x: direction > 0 ? 24 : -24,
     opacity: 0,
-    filter: "blur(4px)",
   }),
   center: {
     x: 0,
     opacity: 1,
-    filter: "blur(0px)",
     transition: {
-      duration: 0.28,
+      duration: 0.24,
       ease: [0.22, 1, 0.36, 1],
     },
   },
   exit: (direction) => ({
-    x: direction > 0 ? -36 : 36,
+    x: direction > 0 ? -24 : 24,
     opacity: 0,
-    filter: "blur(4px)",
     transition: {
-      duration: 0.2,
+      duration: 0.16,
       ease: [0.22, 1, 0.36, 1],
     },
   }),
 };
+
+const INPUT_CLASS =
+  "auth-input h-11 w-full rounded-xl border border-zinc-300/90 dark:border-zinc-700/90 bg-zinc-50/85 dark:bg-zinc-950/80 pl-10 pr-4 text-[14px] text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 outline-none transition hover:border-zinc-400 dark:hover:border-zinc-600 focus:border-blue-600 dark:focus:border-blue-500 focus:bg-white dark:focus:bg-zinc-950";
+
+const LABEL_CLASS =
+  "mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-300";
+
+const STORAGE_HIGHLIGHTS = [
+  { code: "A-101", labelVi: "Kho hàng khô", labelEn: "Dry Storage", badgeVi: "Sẵn sàng", badgeEn: "Available", accent: "emerald" },
+  { code: "A-102", labelVi: "Kho điều hòa", labelEn: "Climate", badgeVi: "22°C", badgeEn: "22°C", accent: "emerald" },
+  { code: "B-201", labelVi: "Khóa thông minh", labelEn: "Smart Lock", badgeVi: "Mã PIN", badgeEn: "PIN", accent: "blue" },
+  { code: "B-204", labelVi: "Kho lạnh", labelEn: "Cold Unit", badgeVi: "-18°C", badgeEn: "-18°C", accent: "blue" },
+];
+
+function GoogleIcon() {
+  return (
+    <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="#4285F4"
+        d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
+      />
+    </svg>
+  );
+}
+
+function Spinner({ className = "text-current" }) {
+  return (
+    <svg className={cn("h-4 w-4 animate-spin", className)} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+    </svg>
+  );
+}
 
 export default function AuthScene() {
   const navigate = useNavigate();
@@ -46,20 +99,16 @@ export default function AuthScene() {
   const isVi = lang === "vi";
 
   const isRegister = location.pathname.startsWith("/register");
-
-  // Track navigation direction: 1 = going to register (slide left), -1 = going to login (slide right)
-  const prevPathRef = useRef(location.pathname);
   const direction = isRegister ? 1 : -1;
-
-  useEffect(() => {
-    prevPathRef.current = location.pathname;
-    setGoogleError("");
-  }, [location.pathname]);
 
   // Google OAuth state & hidden button ref
   const googleHiddenBtnRef = useRef(null);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [googleError, setGoogleError] = useState("");
+
+  useEffect(() => {
+    setGoogleError("");
+  }, [location.pathname]);
 
   const handleGoogleCredential = async (idToken) => {
     setGoogleLoading(true);
@@ -68,8 +117,7 @@ export default function AuthScene() {
       const res = await googleLogin(idToken);
       const user = res?.data?.user;
       setTimeout(() => {
-        const dest = getDefaultRouteForUser(user);
-        navigate(dest);
+        navigate(getDefaultRouteForUser(user));
       }, 700);
     } catch (err) {
       setGoogleError(err?.message || "Google sign-in failed. Please try again.");
@@ -154,10 +202,11 @@ export default function AuthScene() {
       nativeBtn.click();
     } else {
       const currentOrigin = window.location.origin;
+      const portPart = window.location.port ? `:${window.location.port}` : "";
       const altOrigin =
         window.location.hostname === "localhost"
-          ? `http://127.0.0.1:${window.location.port || 5174}`
-          : `http://localhost:${window.location.port || 5174}`;
+          ? `${window.location.protocol}//127.0.0.1${portPart}`
+          : `${window.location.protocol}//localhost${portPart}`;
 
       window.google.accounts.id.prompt((notification) => {
         if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
@@ -229,15 +278,25 @@ export default function AuthScene() {
   const isMismatch = hasConfirm && registerPassword !== confirmPassword;
 
   return (
-    <GridGradientBackground className="flex min-h-screen flex-col overflow-x-hidden overflow-y-auto">
-      {/* Hidden real GSI container for triggering standard popup */}
-      <div ref={googleHiddenBtnRef} className="pointer-events-none opacity-0 fixed -top-[1000px] left-0" aria-hidden="true" />
+    <div className="auth-aurora relative flex min-h-screen flex-col overflow-x-hidden text-zinc-900 dark:text-zinc-100 transition-colors duration-200">
+      {/* Subtle Command Cobalt & Emerald Ambient Glow */}
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 overflow-hidden">
+        <div className="absolute left-1/4 -top-40 h-[420px] w-[420px] rounded-full bg-blue-500/10 blur-[120px] dark:bg-blue-600/15" />
+        <div className="absolute -bottom-36 right-1/4 h-[360px] w-[360px] rounded-full bg-emerald-500/10 blur-[120px] dark:bg-emerald-500/10" />
+      </div>
 
-      {/* Header */}
-      <header className="relative z-10 flex-shrink-0 h-[64px] sm:h-[68px] border-b border-zinc-200/80 dark:border-zinc-800 bg-white/90 dark:bg-zinc-950/90 backdrop-blur-md select-none">
-        <div className="mx-auto flex h-full max-w-[1100px] items-center justify-between px-4 lg:px-6">
+      {/* Hidden real GSI container for triggering standard popup */}
+      <div
+        ref={googleHiddenBtnRef}
+        className="pointer-events-none fixed -top-[1000px] left-0 opacity-0"
+        aria-hidden="true"
+      />
+
+      {/* Minimal Architectural Header */}
+      <header className="auth-topbar relative z-10 flex-shrink-0 border-b backdrop-blur-md select-none">
+        <div className="mx-auto flex h-[64px] max-w-[1140px] items-center justify-between px-4 sm:px-6">
           <Link
-            to="/home"
+            to="/"
             className="group flex items-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-950"
           >
             <BrandLogo
@@ -246,6 +305,7 @@ export default function AuthScene() {
               markClassName="transition-transform duration-200 group-hover:scale-[1.03]"
             />
           </Link>
+
           <div className="flex items-center gap-2">
             <ThemeSwitcher />
             <LanguageSwitcher />
@@ -253,700 +313,754 @@ export default function AuthScene() {
         </div>
       </header>
 
-      {/* Main Content */}
-      <main className="relative z-10 flex flex-1 items-center justify-center px-3.5 sm:px-4 py-5 sm:py-7 lg:py-9">
-        <div className="mx-auto w-full max-w-[450px] sm:max-w-[475px] my-auto">
-          {/* Card Container */}
-          <motion.section
-            layout
-            transition={{
-              layout: { duration: 0.32, ease: [0.22, 1, 0.36, 1] },
-            }}
-            className="relative overflow-hidden rounded-[20px] sm:rounded-[24px] border border-zinc-200/80 dark:border-zinc-800 bg-white/90 dark:bg-zinc-900/90 p-5 sm:p-7 md:p-8 shadow-[0_20px_50px_rgba(0,0,0,0.06)] backdrop-blur-xl"
-          >
-            {/* Smooth Tab Switcher */}
-            <div className="mb-6 flex h-11 rounded-[12px] bg-zinc-100/80 dark:bg-zinc-800/80 p-1 backdrop-blur-md">
-              <button
-                type="button"
-                onClick={() => navigate("/login")}
-                className={cn(
-                  "relative flex h-full flex-1 items-center justify-center rounded-[9px] text-[13px] font-semibold transition-colors duration-200",
-                  !isRegister ? "text-[#0b1c30]" : "text-[#587291] hover:text-[#0b1c30]"
+      {/* Main Architectural Split Frame */}
+      <main className="auth-main relative z-10 flex flex-1 items-center justify-center px-4 py-6 sm:px-6">
+        <div className="auth-layout mx-auto grid w-full max-w-[1060px] grid-cols-1 items-stretch gap-6 md:grid-cols-12">
+          {/* LEFT PANEL: Platform Highlights (Visible from md: 768px+) */}
+          <section className="auth-showcase hidden md:col-span-5 md:flex flex-col justify-between rounded-2xl border p-6 backdrop-blur-xl">
+            <div className="space-y-4">
+              <h2 className="text-2xl font-extrabold leading-tight tracking-tight text-zinc-900 dark:text-white lg:text-[28px]">
+                {isVi ? (
+                  <>
+                    Không gian lưu trữ an toàn,{" "}
+                    <span className="text-blue-600 dark:text-blue-400">theo cách hiện đại.</span>
+                  </>
+                ) : (
+                  <>
+                    Smart, secure storage,{" "}
+                    <span className="text-blue-600 dark:text-blue-400">built for modern access.</span>
+                  </>
                 )}
-              >
-                {!isRegister && (
-                  <motion.div
-                    layoutId="auth-tab-pill"
-                    className="absolute inset-0 rounded-[9px] bg-white shadow-xs"
-                    transition={{ type: "spring", stiffness: 450, damping: 35 }}
-                  />
-                )}
-                <span className="relative z-10 flex items-center justify-center gap-1.5">
-                  <span className="material-symbols-outlined text-[17px]">login</span>
-                  {t("auth.sign_in", "Sign In")}
-                </span>
-              </button>
+              </h2>
 
-              <button
-                type="button"
-                onClick={() => navigate("/register")}
-                className={cn(
-                  "relative flex h-full flex-1 items-center justify-center rounded-[9px] text-[13px] font-semibold transition-colors duration-200",
-                  isRegister ? "text-[#0b1c30]" : "text-[#587291] hover:text-[#0b1c30]"
+              <p className="text-[13px] leading-relaxed text-zinc-600 dark:text-zinc-400">
+                {t(
+                  "auth.tech_subtitle",
+                  isVi
+                    ? "Quản lý ô kho thông minh với mã PIN/QR 24/7, theo dõi điều kiện bảo quản và hợp đồng minh bạch ngay trên tài khoản của bạn."
+                    : "Manage smart self-storage units with 24/7 PIN/QR gate access, climate options, and transparent contract tracking."
                 )}
-              >
-                {isRegister && (
-                  <motion.div
-                    layoutId="auth-tab-pill"
-                    className="absolute inset-0 rounded-[9px] bg-white shadow-xs"
-                    transition={{ type: "spring", stiffness: 450, damping: 35 }}
-                  />
-                )}
-                <span className="relative z-10 flex items-center justify-center gap-1.5">
-                  <span className="material-symbols-outlined text-[17px]">person_add</span>
-                  {t("auth.sign_up", "Sign Up")}
-                </span>
-              </button>
+              </p>
+
+              {/* Storage Unit Options Overview */}
+              <div className="auth-locker-grid rounded-xl border p-3.5">
+                <div className="mb-2.5 text-[11px] font-semibold text-zinc-600 dark:text-zinc-400">
+                  {isVi ? "Các dòng ô kho tại Three Knight" : "Storage options at Three Knight"}
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  {STORAGE_HIGHLIGHTS.map((item) => (
+                    <div
+                      key={item.code}
+                      className="auth-locker-item flex items-center justify-between rounded-lg border px-2.5 py-2"
+                    >
+                      <div>
+                        <div className="font-mono text-[12px] font-bold text-zinc-900 dark:text-zinc-100">
+                          {item.code}
+                        </div>
+                        <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                          {isVi ? item.labelVi : item.labelEn}
+                        </div>
+                      </div>
+                      <span
+                        className={cn(
+                          "rounded px-1.5 py-0.5 text-[10px] font-semibold",
+                          item.accent === "emerald"
+                            ? "bg-emerald-500/12 text-emerald-700 dark:text-emerald-400"
+                            : "bg-blue-500/12 text-blue-700 dark:text-blue-300"
+                        )}
+                      >
+                        {isVi ? item.badgeVi : item.badgeEn}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
 
-            {/* Google error banner */}
-            {googleError && (
-              <div className="mb-4 flex items-center justify-between gap-2 rounded-[10px] border border-red-300 bg-red-50/90 p-3 text-[13px] text-red-800 backdrop-blur-sm">
-                <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-[18px] text-red-600">error</span>
-                <span>{googleError}</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setGoogleError("")}
-                  className="rounded p-0.5 text-red-500 hover:bg-red-100 hover:text-red-700 transition cursor-pointer"
-                  title={t("common.close", "Đóng")}
-                >
-                  <span className="material-symbols-outlined text-[16px]">close</span>
-                </button>
-              </div>
-            )}
+            <div className="auth-security mt-5 flex items-center justify-between border-t border-zinc-200/80 dark:border-zinc-800 pt-3.5 text-[12px] font-medium text-zinc-600 dark:text-zinc-400">
+              <span className="inline-flex items-center gap-1.5">
+                <Shield className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
+                {isVi ? "An ninh 24/7" : "24/7 Security"}
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Fingerprint className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                {isVi ? "Mở khóa PIN & QR" : "PIN & QR Access"}
+              </span>
+            </div>
+          </section>
 
-            {/* Smooth Animated Scene Content */}
-            <AnimatePresence mode="wait" custom={direction} initial={false}>
-              {!isRegister ? (
-                /* ================= SIGN IN VIEW ================= */
-                <motion.div
-                  key="signin-scene"
-                  custom={direction}
-                  variants={slideVariants}
-                  initial="enter"
-                  animate="center"
-                  exit="exit"
-                  className="space-y-4"
-                >
-                  <div className="mb-2">
-                    <h1 className="text-[24px] font-bold tracking-tight text-[#0b1c30]">
-                      {t("auth.sign_in", "Sign In")}
-                    </h1>
-                  </div>
-
-                  {/* Status & Error Alerts */}
-                  {sessionExpired && (
-                    <div className="flex items-center gap-2 rounded-[10px] border border-amber-300 bg-amber-50/80 p-3 text-[13px] text-amber-900 backdrop-blur-sm">
-                      <span className="material-symbols-outlined text-[18px] text-amber-600">warning</span>
-                      <span>{t("auth.session_expired", "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.")}</span>
-                    </div>
-                  )}
-
-                  {loginError && (
-                    <div className="rounded-[10px] border border-red-300 bg-red-50/80 p-3 text-[13px] text-red-800 backdrop-blur-sm">
-                      <div className="flex items-center gap-2">
-                        <span className="material-symbols-outlined text-[18px] text-red-600">error</span>
-                        <span>{loginError}</span>
-                      </div>
-                      {unverifiedEmail && (
-                        <div className="mt-2.5 flex items-center justify-between border-t border-red-200/80 pt-2 text-[12px]">
-                          <span>{t("auth.activate_account_prompt", "Kích hoạt tài khoản này?")}</span>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              openOtpForEmail(unverifiedEmail);
-                              navigate("/register");
-                            }}
-                            className="font-bold text-zinc-900 dark:text-zinc-100 hover:underline"
-                          >
-                            {t("auth.verify_otp_link", "Xác thực mã OTP →")}
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {loginSuccess && (
-                    <div className="flex items-center gap-2 rounded-[10px] border border-emerald-300 bg-emerald-50/80 p-3 text-[13px] text-emerald-800 backdrop-blur-sm">
-                      <span className="material-symbols-outlined text-[18px] text-emerald-600">check_circle</span>
-                      <span>{loginSuccess}</span>
-                    </div>
-                  )}
-
-                  {/* Form */}
-                  <form onSubmit={(e) => { setGoogleError(""); handleLoginSubmit(e); }} className="space-y-3.5">
-                    <div>
-                      <label htmlFor="login-email" className="mb-1.5 block text-[13px] font-semibold text-[#0f172a]">
-                        {t("auth.email_or_username", "Email or Username")}
-                      </label>
-                      <div className="relative">
-                        <span className="material-symbols-outlined pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[18px] text-[#687586]">
-                          mail
-                        </span>
-                        <input
-                          id="login-email"
-                          name="email"
-                          type="email"
-                          autoComplete="username"
-                          required
-                          value={loginEmail}
-                          onChange={(e) => { if (googleError) setGoogleError(""); setLoginEmail(e.target.value); }}
-                          className="h-11 w-full rounded-[12px] border border-zinc-200/90 dark:border-zinc-800 bg-white/95 dark:bg-zinc-900/90 pl-10 pr-4 text-[13px] text-[#122033] outline-none backdrop-blur-md transition focus:border-zinc-400 focus:ring-2 focus:ring-zinc-900/10"
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <div className="mb-1.5 flex items-center justify-between">
-                        <label htmlFor="login-password" className="text-[13px] font-semibold text-[#0f172a]">
-                          {t("auth.password", "Password")}
-                        </label>
-                        <button
-                          type="button"
-                          className="text-[12px] font-semibold text-zinc-900 dark:text-zinc-100 hover:underline"
-                        >
-                          {t("auth.forgot_password", "Forgot password?")}
-                        </button>
-                      </div>
-
-                      <div className="relative">
-                        <span className="material-symbols-outlined pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[18px] text-[#687586]">
-                          lock
-                        </span>
-                        <input
-                          id="login-password"
-                          name="password"
-                          type={showLoginPassword ? "text" : "password"}
-                          autoComplete="current-password"
-                          required
-                          value={loginPassword}
-                          onChange={(e) => { if (googleError) setGoogleError(""); setLoginPassword(e.target.value); }}
-                          className="h-11 w-full rounded-[12px] border border-zinc-200/90 dark:border-zinc-800 bg-white/95 dark:bg-zinc-900/90 pl-10 pr-10 text-[13px] text-[#122033] outline-none backdrop-blur-md transition focus:border-zinc-400 focus:ring-2 focus:ring-zinc-900/10"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowLoginPassword((prev) => !prev)}
-                          aria-label={showLoginPassword ? "Hide password" : "Show password"}
-                          className="absolute right-3 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center text-[#687586] hover:text-[#0f172a]"
-                        >
-                          <span className="material-symbols-outlined text-[18px]">
-                            {showLoginPassword ? "visibility_off" : "visibility"}
-                          </span>
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Remember me */}
-                    <div className="flex items-center pt-0.5">
-                      <label className="flex cursor-pointer items-center gap-2 text-[13px] text-[#455265]">
-                        <input
-                          id="login-remember"
-                          name="rememberMe"
-                          type="checkbox"
-                          checked={rememberMe}
-                          onChange={(e) => setRememberMe(e.target.checked)}
-                          className="h-4 w-4 rounded accent-zinc-900"
-                        />
-                        {t("auth.remember_me", "Remember me")}
-                      </label>
-                    </div>
-
-                    {/* Submit button - Đồng bộ chiều cao h-11 */}
-                    <button
-                      type="submit"
-                      disabled={loginLoading || googleLoading}
-                      className="mt-1 flex h-11 w-full items-center justify-center gap-2 rounded-[12px] bg-zinc-900 dark:bg-zinc-100 dark:text-zinc-900 text-[14px] font-bold text-white shadow-xs transition hover:bg-zinc-800 dark:hover:bg-zinc-200 disabled:opacity-70 cursor-pointer"
-                    >
-                      {loginLoading ? (
-                        <span className="flex items-center justify-center gap-2">
-                          <svg className="h-4 w-4 animate-spin text-white" viewBox="0 0 24 24" fill="none">
-                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                          </svg>
-                          {t("auth.signing_in", "Signing in...")}
-                        </span>
-                      ) : (
-                        t("auth.sign_in", "Sign In")
-                      )}
-                    </button>
-                  </form>
-
-                  {/* Divider */}
-                  <div className="my-4 flex items-center justify-center gap-3 text-[11px] font-medium uppercase tracking-[0.12em] text-[#7a8595]">
-                    <span className="h-px flex-1 bg-black/10" />
-                    {t("auth.or_continue_with", "or continue with")}
-                    <span className="h-px flex-1 bg-black/10" />
-                  </div>
-
-                  {/* Google Sign In - Đồng bộ chiều cao h-11 */}
-                  <div>
-                    <button
-                      type="button"
-                      disabled={googleLoading || loginLoading}
-                      onClick={handleGoogleBtnClick}
-                      className="flex h-11 w-full items-center justify-center gap-2.5 rounded-[12px] border border-zinc-200/90 dark:border-zinc-800 bg-white/95 dark:bg-zinc-900/90 text-[13px] font-semibold text-[#182638] shadow-sm backdrop-blur-md transition hover:bg-white disabled:opacity-60"
-                    >
-                      {googleLoading ? (
-                        <span className="flex items-center justify-center gap-2">
-                          <svg className="h-4 w-4 animate-spin text-zinc-900 dark:text-zinc-100" viewBox="0 0 24 24" fill="none">
-                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                          </svg>
-                          {t("auth.connecting_google", "Đang kết nối Google...")}
-                        </span>
-                      ) : (
-                        <>
-                          <svg className="h-4 w-4" viewBox="0 0 24 24">
-                            <path
-                              fill="#4285F4"
-                              d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-                            />
-                            <path
-                              fill="#34A853"
-                              d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-                            />
-                            <path
-                              fill="#FBBC05"
-                              d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
-                            />
-                            <path
-                              fill="#EA4335"
-                              d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
-                            />
-                          </svg>
-                          {t("auth.continue_google", "Continue with Google")}
-                        </>
-                      )}
-                    </button>
-                  </div>
-
-                  {/* Switch to Sign Up */}
-                  <div className="pt-2 text-center text-[13px] text-[#5f6c7a]">
-                    {t("auth.no_account", "Don't have an account?")}{" "}
-                    <button
-                      type="button"
-                      onClick={() => navigate("/register")}
-                      className="font-semibold text-zinc-900 dark:text-zinc-100 hover:underline"
-                    >
-                      {t("auth.sign_up", "Sign up")}
-                    </button>
-                  </div>
-                </motion.div>
-              ) : (
-                /* ================= SIGN UP / OTP VIEW ================= */
-                <motion.div
-                  key="signup-scene"
-                  custom={direction}
-                  variants={slideVariants}
-                  initial="enter"
-                  animate="center"
-                  exit="exit"
-                  className="space-y-4"
-                >
-                  <div className="mb-2">
-                    <h1 className="text-[24px] font-bold tracking-tight text-[#0b1c30]">
-                      {isOtpStep ? t("auth.verify_account_title", "Xác thực tài khoản") : t("auth.sign_up", "Đăng ký tài khoản")}
-                    </h1>
-                    {isOtpStep && (
-                      <p className="mt-1 text-[13px] text-[#58657a]">
-                        {t("auth.verify_account_subtitle", "Nhập mã gồm 6 chữ số đã được gửi đến email của bạn")}
-                      </p>
+          {/* RIGHT PANEL: Auth Form Card */}
+          <div className="auth-panel-wrap mx-auto w-full max-w-[480px] md:col-span-7 md:max-w-none">
+            <motion.section
+              layout
+              transition={{
+                layout: { duration: 0.28, ease: [0.22, 1, 0.36, 1] },
+              }}
+              className="auth-console relative rounded-2xl border backdrop-blur-xl"
+            >
+              <div className="auth-console-content p-5 sm:p-7">
+                {/* Segmented Tab Switcher */}
+                <div className="auth-tabs mb-5 flex rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-100/90 dark:bg-zinc-950 p-1">
+                  <button
+                    type="button"
+                    onClick={() => navigate("/login")}
+                    className={cn(
+                      "relative flex h-full flex-1 items-center justify-center rounded-lg text-[13px] font-semibold transition-colors cursor-pointer",
+                      !isRegister
+                        ? "text-zinc-950 dark:text-white"
+                        : "text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200"
                     )}
+                  >
+                    {!isRegister && (
+                      <motion.div
+                        layoutId="auth-tab-pill"
+                        className="absolute inset-0 rounded-lg bg-white dark:bg-zinc-800 shadow-xs ring-1 ring-zinc-200/80 dark:ring-zinc-700"
+                        transition={{ type: "spring", stiffness: 450, damping: 35 }}
+                      />
+                    )}
+                    <span className="relative z-10 flex items-center justify-center gap-1.5">
+                      <span className="material-symbols-outlined text-[16px]">login</span>
+                      {t("auth.sign_in", "Sign In")}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => navigate("/register")}
+                    className={cn(
+                      "relative flex h-full flex-1 items-center justify-center rounded-lg text-[13px] font-semibold transition-colors cursor-pointer",
+                      isRegister
+                        ? "text-zinc-950 dark:text-white"
+                        : "text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200"
+                    )}
+                  >
+                    {isRegister && (
+                      <motion.div
+                        layoutId="auth-tab-pill"
+                        className="absolute inset-0 rounded-lg bg-white dark:bg-zinc-800 shadow-xs ring-1 ring-zinc-200/80 dark:ring-zinc-700"
+                        transition={{ type: "spring", stiffness: 450, damping: 35 }}
+                      />
+                    )}
+                    <span className="relative z-10 flex items-center justify-center gap-1.5">
+                      <span className="material-symbols-outlined text-[16px]">person_add</span>
+                      {t("auth.sign_up", "Sign Up")}
+                    </span>
+                  </button>
+                </div>
+
+                {/* Google error banner */}
+                {googleError && (
+                  <div
+                    role="alert"
+                    className="mb-4 flex items-center justify-between gap-2 rounded-xl border border-red-300 dark:border-red-500/30 bg-red-50 dark:bg-red-950/50 p-3 text-[13px] text-red-800 dark:text-red-200"
+                  >
+                    <div className="flex items-center gap-2">
+                      <span className="material-symbols-outlined text-[18px] text-red-600 dark:text-red-400">error</span>
+                      <span>{googleError}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setGoogleError("")}
+                      className="rounded p-0.5 text-red-500 hover:bg-red-100 dark:hover:bg-red-900/50 transition cursor-pointer"
+                      aria-label={t("common.close", "Đóng")}
+                    >
+                      <span className="material-symbols-outlined text-[16px]">close</span>
+                    </button>
                   </div>
+                )}
 
-                  {/* Status & Error Alerts */}
-                  {registerError && (
-                    <div className="flex items-center gap-2 rounded-[10px] border border-red-300 bg-red-50/80 p-3 text-[13px] text-red-800 backdrop-blur-sm">
-                      <span className="material-symbols-outlined text-[18px] text-red-600">error</span>
-                      <span>{registerError}</span>
-                    </div>
-                  )}
-
-                  {registerSuccess && (
-                    <div className="flex items-center gap-2 rounded-[10px] border border-emerald-300 bg-emerald-50/80 p-3 text-[13px] text-emerald-800 backdrop-blur-sm">
-                      <span className="material-symbols-outlined text-[18px] text-emerald-600">check_circle</span>
-                      <span>{registerSuccess}</span>
-                    </div>
-                  )}
-
-                  {isOtpStep ? (
-                    /* OTP Verification Step */
-                    <form onSubmit={handleVerifyOtp} className="space-y-4 text-center">
-                      <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#dbeafe]/80 text-zinc-900 dark:text-zinc-100 backdrop-blur-sm">
-                        <span className="material-symbols-outlined text-[28px]">mark_email_read</span>
-                      </div>
-
-                      <div className="text-[13px] text-[#58657a]">
-                        {t("auth.sent_code_to", "Chúng tôi đã gửi mã xác thực gồm 6 chữ số tới")}{" "}
-                        <strong className="text-[#0b1c30]">{registerEmail}</strong>.
-                      </div>
-
+                <AnimatePresence mode="wait" custom={direction} initial={false}>
+                  {!isRegister ? (
+                    /* ================= SIGN IN VIEW ================= */
+                    <motion.div
+                      key="signin-scene"
+                      custom={direction}
+                      variants={slideVariants}
+                      initial="enter"
+                      animate="center"
+                      exit="exit"
+                      className="space-y-4"
+                    >
                       <div>
-                        <input
-                          type="text"
-                          required
-                          maxLength={6}
-                          value={otpCode}
-                          onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ""))}
-                          className="h-12 w-52 rounded-[12px] border-2 border-zinc-900 dark:border-zinc-100 bg-white/80 text-center font-mono text-[24px] font-bold tracking-[0.3em] text-[#0b1c30] outline-none shadow-sm backdrop-blur-md focus:bg-white focus:ring-4 focus:ring-[#dbeafe]"
-                        />
-                        <div className="mt-1.5 text-[11px] text-[#8996a9]">
-                          {t("auth.code_valid_time", "Mã có hiệu lực trong 10 phút")}
-                        </div>
+                        <h1 className="text-[22px] font-bold tracking-tight text-zinc-900 dark:text-white">
+                          {t("auth.sign_in", "Sign In")}
+                        </h1>
+                        <p className="mt-0.5 text-[13px] text-zinc-500 dark:text-zinc-400">
+                          {t(
+                            "auth.welcome_back",
+                            isVi
+                              ? "Truy cập hệ thống quản lý & đặt kho thông minh Three Knight."
+                              : "Access your Three Knight smart storage & unit management portal."
+                          )}
+                        </p>
                       </div>
 
-                      <div className="space-y-3 pt-1">
+                      {sessionExpired && (
+                        <div
+                          role="alert"
+                          className="flex items-center gap-2 rounded-xl border border-amber-300 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-950/40 p-3 text-[13px] text-amber-900 dark:text-amber-200"
+                        >
+                          <span className="material-symbols-outlined text-[18px] text-amber-600 dark:text-amber-400">warning</span>
+                          <span>{t("auth.session_expired", "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.")}</span>
+                        </div>
+                      )}
+
+                      {loginError && (
+                        <div
+                          role="alert"
+                          className="rounded-xl border border-red-300 dark:border-red-500/30 bg-red-50 dark:bg-red-950/40 p-3 text-[13px] text-red-800 dark:text-red-200"
+                        >
+                          <div className="flex items-center gap-2">
+                            <span className="material-symbols-outlined text-[18px] text-red-600 dark:text-red-400">error</span>
+                            <span>{loginError}</span>
+                          </div>
+                          {unverifiedEmail && (
+                            <div className="mt-2.5 flex items-center justify-between border-t border-red-200/80 dark:border-red-500/20 pt-2 text-[12px]">
+                              <span>{t("auth.activate_account_prompt", "Kích hoạt tài khoản này?")}</span>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  openOtpForEmail(unverifiedEmail);
+                                  navigate("/register");
+                                }}
+                                className="font-bold text-blue-700 dark:text-blue-400 hover:underline cursor-pointer"
+                              >
+                                {t("auth.verify_otp_link", "Xác thực mã OTP →")}
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {loginSuccess && (
+                        <div
+                          role="status"
+                          aria-live="polite"
+                          className="flex items-center gap-2 rounded-xl border border-emerald-300 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-950/40 p-3 text-[13px] text-emerald-800 dark:text-emerald-200"
+                        >
+                          <span className="material-symbols-outlined text-[18px] text-emerald-600 dark:text-emerald-400">check_circle</span>
+                          <span>{loginSuccess}</span>
+                        </div>
+                      )}
+
+                      <form
+                        onSubmit={(e) => {
+                          setGoogleError("");
+                          handleLoginSubmit(e);
+                        }}
+                        className="space-y-3.5"
+                      >
+                        <div>
+                          <label htmlFor="login-email" className={LABEL_CLASS}>
+                            {t("auth.email_or_username", "Email or Username")}
+                          </label>
+                          <div className="relative">
+                            <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400 dark:text-zinc-500" />
+                            <input
+                              id="login-email"
+                              name="email"
+                              type="email"
+                              autoComplete="username"
+                              autoCorrect="off"
+                              autoCapitalize="none"
+                              spellCheck={false}
+                              enterKeyHint="next"
+                              required
+                              placeholder="name@threeknight.vn"
+                              value={loginEmail}
+                              onChange={(e) => {
+                                if (googleError) setGoogleError("");
+                                setLoginEmail(e.target.value);
+                              }}
+                              className={INPUT_CLASS}
+                            />
+                          </div>
+                        </div>
+
+                        <div>
+                          <div className="mb-1.5 flex items-center justify-between">
+                            <label htmlFor="login-password" className="text-[11px] font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-300">
+                              {t("auth.password", "Password")}
+                            </label>
+                            <button
+                              type="button"
+                              className="text-[12px] font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+                            >
+                              {t("auth.forgot_password", "Forgot password?")}
+                            </button>
+                          </div>
+
+                          <div className="relative">
+                            <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400 dark:text-zinc-500" />
+                            <input
+                              id="login-password"
+                              name="password"
+                              type={showLoginPassword ? "text" : "password"}
+                              autoComplete="current-password"
+                              enterKeyHint="done"
+                              required
+                              placeholder="••••••••"
+                              value={loginPassword}
+                              onChange={(e) => {
+                                if (googleError) setGoogleError("");
+                                setLoginPassword(e.target.value);
+                              }}
+                              className={cn(INPUT_CLASS, "pr-10")}
+                            />
+                            <button
+                              type="button"
+                              aria-pressed={showLoginPassword}
+                              onClick={() => setShowLoginPassword((prev) => !prev)}
+                              aria-label={showLoginPassword ? "Hide password" : "Show password"}
+                              className="absolute right-2.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-zinc-400 hover:bg-zinc-200/70 hover:text-zinc-800 dark:hover:bg-zinc-800 dark:hover:text-zinc-200 transition cursor-pointer"
+                            >
+                              {showLoginPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center pt-0.5">
+                          <label className="flex cursor-pointer items-center gap-2 text-[13px] text-zinc-600 dark:text-zinc-300">
+                            <input
+                              id="login-remember"
+                              name="rememberMe"
+                              type="checkbox"
+                              checked={rememberMe}
+                              onChange={(e) => setRememberMe(e.target.checked)}
+                              className="h-4 w-4 rounded accent-blue-600 dark:accent-blue-500"
+                            />
+                            {t("auth.remember_me", "Remember me")}
+                          </label>
+                        </div>
+
                         <button
                           type="submit"
-                          disabled={otpLoading || otpCode.length !== 6}
-                          className="flex h-11 w-full items-center justify-center gap-2 rounded-[12px] bg-zinc-900 dark:bg-zinc-100 dark:text-zinc-900 text-[14px] font-bold text-white shadow-xs transition hover:bg-zinc-800 dark:hover:bg-zinc-200 disabled:opacity-60"
+                          disabled={loginLoading || googleLoading}
+                          className="mt-1 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-zinc-900 text-[14px] font-bold text-white shadow-sm transition hover:bg-blue-600 dark:bg-blue-600 dark:hover:bg-blue-500 disabled:opacity-70 cursor-pointer"
                         >
-                          {otpLoading ? (
+                          {loginLoading ? (
                             <span className="flex items-center justify-center gap-2">
-                              <svg className="h-4 w-4 animate-spin text-white" viewBox="0 0 24 24" fill="none">
-                                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                              </svg>
-                              {t("auth.verifying", "Đang xác thực...")}
+                              <Spinner />
+                              {t("auth.signing_in", "Signing in...")}
                             </span>
                           ) : (
                             <>
-                              <span className="material-symbols-outlined text-[18px]">verified</span>
-                              {t("auth.verify_and_activate", "Xác thực & Kích hoạt")}
+                              {t("auth.sign_in", "Sign In")}
+                              <ArrowRight className="h-4 w-4" />
                             </>
                           )}
                         </button>
+                      </form>
 
-                        <div className="flex items-center justify-between text-[12px]">
-                          <button
-                            type="button"
-                            onClick={() => setIsOtpStep(false)}
-                            className="font-medium text-[#58657a] hover:underline"
-                          >
-                            {t("auth.back_to_edit", "← Quay lại chỉnh sửa")}
-                          </button>
-
-                          <button
-                            type="button"
-                            disabled={resendLoading || resendCooldown > 0}
-                            onClick={handleResendOtp}
-                            className="font-semibold text-zinc-900 dark:text-zinc-100 hover:underline disabled:opacity-50"
-                          >
-                            {resendCooldown > 0
-                              ? `${t("auth.resend_in", "Gửi lại sau")} ${resendCooldown}s`
-                              : resendLoading
-                              ? t("auth.resending", "Đang gửi lại...")
-                              : t("auth.resend_code", "Gửi lại mã")}
-                          </button>
-                        </div>
-                      </div>
-                    </form>
-                  ) : (
-                    /* Registration Form */
-                    <form onSubmit={handleRegisterSubmit} className="space-y-3.5">
-                      <div>
-                        <label htmlFor="register-fullname" className="mb-1.5 block text-[13px] font-semibold text-[#0f172a]">
-                          {t("auth.full_name", "Full Name")} *
-                        </label>
-                        <div className="relative">
-                          <span className="material-symbols-outlined pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[18px] text-[#687586]">
-                            person
-                          </span>
-                          <input
-                            id="register-fullname"
-                            name="fullName"
-                            type="text"
-                            autoComplete="name"
-                            required
-                            value={fullName}
-                            onChange={(e) => setFullName(e.target.value)}
-                            className="h-11 w-full rounded-[12px] border border-zinc-200/90 dark:border-zinc-800 bg-white/95 dark:bg-zinc-900/90 pl-10 pr-4 text-[13px] text-[#122033] outline-none backdrop-blur-md transition focus:border-zinc-400 focus:ring-2 focus:ring-zinc-900/10"
-                          />
-                        </div>
+                      <div className="my-4 flex items-center justify-center gap-3 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-zinc-400 dark:text-zinc-500">
+                        <span className="h-px flex-1 bg-zinc-200 dark:bg-zinc-800" />
+                        {t("auth.or_continue_with", "or continue with")}
+                        <span className="h-px flex-1 bg-zinc-200 dark:bg-zinc-800" />
                       </div>
 
-                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                        <div>
-                          <label htmlFor="register-email" className="mb-1.5 block text-[13px] font-semibold text-[#0f172a]">
-                            {t("auth.email_or_username", "Email Address")} *
-                          </label>
-                          <div className="relative">
-                            <span className="material-symbols-outlined pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[18px] text-[#687586]">
-                              mail
-                            </span>
-                            <input
-                              id="register-email"
-                              name="email"
-                              type="email"
-                              autoComplete="email"
-                              required
-                              value={registerEmail}
-                              onChange={(e) => setRegisterEmail(e.target.value)}
-                              className="h-11 w-full rounded-[12px] border border-zinc-200/90 dark:border-zinc-800 bg-white/95 dark:bg-zinc-900/90 pl-10 pr-4 text-[13px] text-[#122033] outline-none backdrop-blur-md transition focus:border-zinc-400 focus:ring-2 focus:ring-zinc-900/10"
-                            />
-                          </div>
-                        </div>
-
-                        <div>
-                          <label htmlFor="register-phone" className="mb-1.5 block text-[13px] font-semibold text-[#0f172a]">
-                            {t("auth.phone_number", "Phone Number")} *
-                          </label>
-                          <div className="relative">
-                            <span className="material-symbols-outlined pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[18px] text-[#687586]">
-                              phone
-                            </span>
-                            <input
-                              id="register-phone"
-                              name="phone"
-                              type="tel"
-                              autoComplete="tel"
-                              required
-                              value={phoneNumber}
-                              onChange={(e) => setPhoneNumber(e.target.value)}
-                              className="h-11 w-full rounded-[12px] border border-zinc-200/90 dark:border-zinc-800 bg-white/95 dark:bg-zinc-900/90 pl-10 pr-4 text-[13px] text-[#122033] outline-none backdrop-blur-md transition focus:border-zinc-400 focus:ring-2 focus:ring-zinc-900/10"
-                            />
-                          </div>
-                        </div>
-                      </div>
-
-                      <div>
-                        <label htmlFor="register-cccd" className="mb-1.5 block text-[13px] font-semibold text-[#0f172a]">
-                          {t("auth.identity_number", "Số CCCD")} *
-                        </label>
-                        <div className="relative">
-                          <span className="material-symbols-outlined pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[18px] text-[#687586]">
-                            badge
-                          </span>
-                          <input
-                            id="register-cccd"
-                            name="identityNumber"
-                            inputMode="numeric"
-                            required
-                            maxLength={12}
-                            value={identityNumber}
-                            onChange={(e) => setIdentityNumber(e.target.value.replace(/\D/g, ""))}
-                            placeholder="9–12 chữ số (không thể sửa sau khi đăng ký)"
-                            className="h-11 w-full rounded-[12px] border border-zinc-200/90 dark:border-zinc-800 bg-white/95 dark:bg-zinc-900/90 pl-10 pr-4 text-[13px] text-[#122033] outline-none backdrop-blur-md transition focus:border-zinc-400 focus:ring-2 focus:ring-zinc-900/10"
-                          />
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                        <div>
-                          <label htmlFor="register-password" className="mb-1.5 block text-[13px] font-semibold text-[#0f172a]">
-                            {t("auth.password", "Password")} *
-                          </label>
-                          <div className="relative">
-                            <span className="material-symbols-outlined pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[18px] text-[#687586]">
-                              lock
-                            </span>
-                            <input
-                              id="register-password"
-                              name="newPassword"
-                              type={showRegisterPassword ? "text" : "password"}
-                              autoComplete="new-password"
-                              required
-                              value={registerPassword}
-                              onChange={(e) => setRegisterPassword(e.target.value)}
-                              className="h-11 w-full rounded-[12px] border border-zinc-200/90 dark:border-zinc-800 bg-white/95 dark:bg-zinc-900/90 pl-10 pr-10 text-[13px] text-[#122033] outline-none backdrop-blur-md transition focus:border-zinc-400 focus:ring-2 focus:ring-zinc-900/10"
-                            />
-                            <button
-                              type="button"
-                              onClick={() => setShowRegisterPassword((prev) => !prev)}
-                              aria-label={showRegisterPassword ? "Hide password" : "Show password"}
-                              className="absolute right-3 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center text-[#687586] hover:text-[#0f172a]"
-                            >
-                              <span className="material-symbols-outlined text-[18px]">
-                                {showRegisterPassword ? "visibility_off" : "visibility"}
-                              </span>
-                            </button>
-                          </div>
-                        </div>
-
-                        <div>
-                          <label htmlFor="register-confirm-password" className="mb-1.5 block text-[13px] font-semibold text-[#0f172a]">
-                            {t("auth.confirm_password", "Confirm Password")} *
-                          </label>
-                          <div className="relative">
-                            <span className="material-symbols-outlined pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[18px] text-[#687586]">
-                              lock_reset
-                            </span>
-                            <input
-                              id="register-confirm-password"
-                              name="confirmPassword"
-                              type={showConfirmPassword ? "text" : "password"}
-                              autoComplete="new-password"
-                              required
-                              value={confirmPassword}
-                              onChange={(e) => setConfirmPassword(e.target.value)}
-                              className={`h-11 w-full rounded-[12px] border py-0 pl-10 pr-10 text-[13px] text-[#122033] outline-none backdrop-blur-md transition ${
-                                isMismatch
-                                  ? "border-red-400 bg-red-50/60 focus:border-red-500 focus:bg-white focus:ring-2 focus:ring-red-200"
-                                  : isMatch
-                                  ? "border-emerald-400 bg-emerald-50/50 focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-200"
-                                  : "border-zinc-200/90 dark:border-zinc-800 bg-white/95 dark:bg-zinc-900/90 focus:border-zinc-400 focus:ring-2 focus:ring-zinc-900/10"
-                              }`}
-                            />
-                            <button
-                              type="button"
-                              onClick={() => setShowConfirmPassword((prev) => !prev)}
-                              aria-label={showConfirmPassword ? "Hide password" : "Show password"}
-                              className="absolute right-3 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center text-[#687586] hover:text-[#0f172a]"
-                            >
-                              <span className="material-symbols-outlined text-[18px]">
-                                {showConfirmPassword ? "visibility_off" : "visibility"}
-                              </span>
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Password strength & match indicator */}
-                      <div>
-                        <div className="flex gap-1.5 pt-1">
-                          <div className={`h-1.5 flex-1 rounded-full ${registerPassword.length >= 6 ? "bg-zinc-900 dark:bg-zinc-100 dark:text-zinc-900" : "bg-black/10"}`} />
-                          <div className={`h-1.5 flex-1 rounded-full ${registerPassword.length >= 8 ? "bg-zinc-900 dark:bg-zinc-100 dark:text-zinc-900" : "bg-black/10"}`} />
-                          <div className={`h-1.5 flex-1 rounded-full ${registerPassword.length >= 10 ? "bg-zinc-900 dark:bg-zinc-100 dark:text-zinc-900" : "bg-black/10"}`} />
-                          <div
-                            className={`h-1.5 flex-1 rounded-full ${
-                              isMatch ? "bg-[#0e7b4c]" : isMismatch ? "bg-red-500" : "bg-black/10"
-                            }`}
-                          />
-                        </div>
-                        <div className="mt-1.5 flex items-center justify-between text-[11px]">
-                          <span className="text-[#64748b]">{t("auth.min_chars", "Tối thiểu 6 ký tự")}</span>
-                          {isMismatch && (
-                            <span className="font-semibold text-red-600">{t("auth.passwords_must_match", "✕ Mật khẩu phải khớp nhau")}</span>
-                          )}
-                          {isMatch && (
-                            <span className="font-semibold text-emerald-600">{t("auth.passwords_match", "✓ Mật khẩu khớp")}</span>
-                          )}
-                          {!hasConfirm && (
-                            <span className="text-[#8996a9]">{t("auth.passwords_hint", "Mật khẩu xác nhận cần trùng khớp")}</span>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Terms agreement */}
-                      <div className="pt-0.5">
-                        <label className="flex items-start gap-2 text-[12px] text-[#455265]">
-                          <input
-                            id="register-terms"
-                            name="terms"
-                            type="checkbox"
-                            required
-                            defaultChecked
-                            className="mt-0.5 h-4 w-4 rounded accent-zinc-900"
-                          />
-                          <span>
-                            {t("auth.terms_agreement", "Tôi đồng ý với Điều khoản dịch vụ và Chính sách bảo mật.")}
-                          </span>
-                        </label>
-                      </div>
-
-                      {/* Submit button - Đồng bộ chiều cao h-11 */}
                       <button
-                        type="submit"
-                        disabled={registerLoading || googleLoading}
-                        className="mt-1 flex h-11 w-full items-center justify-center gap-2 rounded-[12px] bg-zinc-900 dark:bg-zinc-100 dark:text-zinc-900 text-[14px] font-bold text-white shadow-xs transition hover:bg-zinc-800 dark:hover:bg-zinc-200 disabled:opacity-70 cursor-pointer"
+                        type="button"
+                        disabled={googleLoading || loginLoading}
+                        onClick={handleGoogleBtnClick}
+                        className="flex h-11 w-full items-center justify-center gap-2.5 rounded-xl border border-zinc-300/90 dark:border-zinc-700 bg-white dark:bg-zinc-950/60 text-[13px] font-semibold text-zinc-800 dark:text-zinc-100 shadow-xs transition hover:bg-zinc-50 dark:hover:bg-zinc-800 disabled:opacity-60 cursor-pointer"
                       >
-                        {registerLoading ? (
+                        {googleLoading ? (
                           <span className="flex items-center justify-center gap-2">
-                            <svg className="h-4 w-4 animate-spin text-white" viewBox="0 0 24 24" fill="none">
-                              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                            </svg>
-                            {t("auth.creating_account", "Signing up...")}
+                            <Spinner />
+                            {t("auth.connecting_google", "Đang kết nối Google...")}
                           </span>
                         ) : (
-                          t("auth.sign_up", "Sign Up")
+                          <>
+                            <GoogleIcon />
+                            {t("auth.continue_google", "Continue with Google")}
+                          </>
                         )}
                       </button>
 
-                      {/* Divider */}
-                      <div className="my-4 flex items-center justify-center gap-3 text-[11px] font-medium uppercase tracking-[0.12em] text-[#7a8595]">
-                        <span className="h-px flex-1 bg-black/10" />
-                        {t("auth.or_continue_with", "hoặc tiếp tục với")}
-                        <span className="h-px flex-1 bg-black/10" />
-                      </div>
-
-                      {/* Google Sign Up - Đồng bộ chiều cao h-11 */}
-                      <div>
+                      <div className="pt-1 text-center text-[13px] text-zinc-500 dark:text-zinc-400">
+                        {t("auth.no_account", "Don't have an account?")}{" "}
                         <button
                           type="button"
-                          disabled={googleLoading || registerLoading}
-                          onClick={handleGoogleBtnClick}
-                          className="flex h-11 w-full items-center justify-center gap-2.5 rounded-[12px] border border-zinc-200/90 dark:border-zinc-800 bg-white/95 dark:bg-zinc-900/90 text-[13px] font-semibold text-[#182638] shadow-sm backdrop-blur-md transition hover:bg-white disabled:opacity-60"
+                          onClick={() => navigate("/register")}
+                          className="font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
                         >
-                          {googleLoading ? (
-                            <span className="flex items-center justify-center gap-2">
-                              <svg className="h-4 w-4 animate-spin text-zinc-900 dark:text-zinc-100" viewBox="0 0 24 24" fill="none">
-                                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                              </svg>
-                              {t("auth.connecting_google", "Đang kết nối Google...")}
-                            </span>
-                          ) : (
-                            <>
-                              <svg className="h-4 w-4" viewBox="0 0 24 24">
-                                <path
-                                  fill="#4285F4"
-                                  d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-                                />
-                                <path
-                                  fill="#34A853"
-                                  d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-                                />
-                                <path
-                                  fill="#FBBC05"
-                                  d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
-                                />
-                                <path
-                                  fill="#EA4335"
-                                  d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
-                                />
-                              </svg>
-                              {t("auth.continue_google", "Continue with Google")}
-                            </>
-                          )}
+                          {t("auth.sign_up", "Sign up")}
                         </button>
                       </div>
-                    </form>
-                  )}
-
-                  {/* Switch to Sign In */}
-                  <div className="pt-2 text-center text-[13px] text-[#5f6c7a]">
-                    {t("auth.already_have_account", "Đã có tài khoản?")}{" "}
-                    <button
-                      type="button"
-                      onClick={() => navigate("/login")}
-                      className="font-semibold text-zinc-900 dark:text-zinc-100 hover:underline"
+                    </motion.div>
+                  ) : (
+                    /* ================= SIGN UP / OTP VIEW ================= */
+                    <motion.div
+                      key="signup-scene"
+                      custom={direction}
+                      variants={slideVariants}
+                      initial="enter"
+                      animate="center"
+                      exit="exit"
+                      className="space-y-4"
                     >
-                      {t("auth.sign_in", "Sign in")}
-                    </button>
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </motion.section>
+                      <div>
+                        <h1 className="text-[22px] font-bold tracking-tight text-zinc-900 dark:text-white">
+                          {isOtpStep
+                            ? t("auth.verify_account_title", "Xác thực tài khoản")
+                            : t("auth.sign_up", "Đăng ký tài khoản")}
+                        </h1>
+                        {isOtpStep && (
+                          <p className="mt-1 text-[13px] text-zinc-500 dark:text-zinc-400">
+                            {t("auth.verify_account_subtitle", "Nhập mã gồm 6 chữ số đã được gửi đến email của bạn")}
+                          </p>
+                        )}
+                      </div>
+
+                      {registerError && (
+                        <div
+                          role="alert"
+                          className="flex items-center gap-2 rounded-xl border border-red-300 dark:border-red-500/30 bg-red-50 dark:bg-red-950/40 p-3 text-[13px] text-red-800 dark:text-red-200"
+                        >
+                          <span className="material-symbols-outlined text-[18px] text-red-600 dark:text-red-400">error</span>
+                          <span>{registerError}</span>
+                        </div>
+                      )}
+
+                      {registerSuccess && (
+                        <div
+                          role="status"
+                          aria-live="polite"
+                          className="flex items-center gap-2 rounded-xl border border-emerald-300 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-950/40 p-3 text-[13px] text-emerald-800 dark:text-emerald-200"
+                        >
+                          <span className="material-symbols-outlined text-[18px] text-emerald-600 dark:text-emerald-400">check_circle</span>
+                          <span>{registerSuccess}</span>
+                        </div>
+                      )}
+
+                      {isOtpStep ? (
+                        <form onSubmit={handleVerifyOtp} className="space-y-4 text-center">
+                          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-blue-500/12 text-blue-600 dark:text-blue-400">
+                            <span className="material-symbols-outlined text-[28px]">mark_email_read</span>
+                          </div>
+
+                          <div className="text-[13px] text-zinc-600 dark:text-zinc-300">
+                            {t("auth.sent_code_to", "Chúng tôi đã gửi mã xác thực gồm 6 chữ số tới")}{" "}
+                            <strong className="text-zinc-900 dark:text-white">{registerEmail}</strong>.
+                          </div>
+
+                          <div>
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              autoComplete="one-time-code"
+                              required
+                              maxLength={6}
+                              value={otpCode}
+                              onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ""))}
+                              className="auth-input h-12 w-52 rounded-xl border-2 border-blue-600 dark:border-blue-400 bg-white dark:bg-zinc-950 text-center font-mono text-[24px] font-bold tracking-[0.3em] text-zinc-900 dark:text-white outline-none shadow-xs focus:ring-4 focus:ring-blue-500/20"
+                            />
+                            <div className="mt-1.5 text-[11px] text-zinc-500 dark:text-zinc-400">
+                              {t("auth.code_valid_time", "Mã có hiệu lực trong 10 phút")}
+                            </div>
+                          </div>
+
+                          <div className="space-y-3 pt-1">
+                            <button
+                              type="submit"
+                              disabled={otpLoading || otpCode.length !== 6}
+                              className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-zinc-900 text-[14px] font-bold text-white shadow-xs transition hover:bg-blue-600 dark:bg-blue-600 dark:hover:bg-blue-500 disabled:opacity-60 cursor-pointer"
+                            >
+                              {otpLoading ? (
+                                <span className="flex items-center justify-center gap-2">
+                                  <Spinner />
+                                  {t("auth.verifying", "Đang xác thực...")}
+                                </span>
+                              ) : (
+                                <>
+                                  <span className="material-symbols-outlined text-[18px]">verified</span>
+                                  {t("auth.verify_and_activate", "Xác thực & Kích hoạt")}
+                                </>
+                              )}
+                            </button>
+
+                            <div className="flex items-center justify-between text-[12px]">
+                              <button
+                                type="button"
+                                onClick={() => setIsOtpStep(false)}
+                                className="font-medium text-zinc-500 dark:text-zinc-400 hover:underline cursor-pointer"
+                              >
+                                {t("auth.back_to_edit", "← Quay lại chỉnh sửa")}
+                              </button>
+
+                              <button
+                                type="button"
+                                disabled={resendLoading || resendCooldown > 0}
+                                onClick={handleResendOtp}
+                                className="font-semibold text-blue-600 dark:text-blue-400 hover:underline disabled:opacity-50 cursor-pointer"
+                              >
+                                {resendCooldown > 0
+                                  ? `${t("auth.resend_in", "Gửi lại sau")} ${resendCooldown}s`
+                                  : resendLoading
+                                  ? t("auth.resending", "Đang gửi lại...")
+                                  : t("auth.resend_code", "Gửi lại mã")}
+                              </button>
+                            </div>
+                          </div>
+                        </form>
+                      ) : (
+                        <form onSubmit={handleRegisterSubmit} className="space-y-3">
+                          <div>
+                            <label htmlFor="register-fullname" className={LABEL_CLASS}>
+                              {t("auth.full_name", "Full Name")} *
+                            </label>
+                            <div className="relative">
+                              <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400 dark:text-zinc-500" />
+                              <input
+                                id="register-fullname"
+                                name="fullName"
+                                type="text"
+                                autoComplete="name"
+                                required
+                                value={fullName}
+                                onChange={(e) => setFullName(e.target.value)}
+                                className={INPUT_CLASS}
+                              />
+                            </div>
+                          </div>
+
+                          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            <div>
+                              <label htmlFor="register-email" className={LABEL_CLASS}>
+                                {t("auth.email_or_username", "Email Address")} *
+                              </label>
+                              <div className="relative">
+                                <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400 dark:text-zinc-500" />
+                                <input
+                                  id="register-email"
+                                  name="email"
+                                  type="email"
+                                  autoComplete="email"
+                                  autoCorrect="off"
+                                  autoCapitalize="none"
+                                  spellCheck={false}
+                                  required
+                                  value={registerEmail}
+                                  onChange={(e) => setRegisterEmail(e.target.value)}
+                                  className={INPUT_CLASS}
+                                />
+                              </div>
+                            </div>
+
+                            <div>
+                              <label htmlFor="register-phone" className={LABEL_CLASS}>
+                                {t("auth.phone_number", "Phone Number")} *
+                              </label>
+                              <div className="relative">
+                                <Phone className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400 dark:text-zinc-500" />
+                                <input
+                                  id="register-phone"
+                                  name="phone"
+                                  type="tel"
+                                  autoComplete="tel"
+                                  required
+                                  value={phoneNumber}
+                                  onChange={(e) => setPhoneNumber(e.target.value)}
+                                  className={INPUT_CLASS}
+                                />
+                              </div>
+                            </div>
+                          </div>
+
+                          <div>
+                            <label htmlFor="register-cccd" className={LABEL_CLASS}>
+                              {t("auth.identity_number", "Số CCCD")} *
+                            </label>
+                            <div className="relative">
+                              <BadgeCheck className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400 dark:text-zinc-500" />
+                              <input
+                                id="register-cccd"
+                                name="identityNumber"
+                                type="text"
+                                inputMode="numeric"
+                                required
+                                maxLength={12}
+                                value={identityNumber}
+                                onChange={(e) => setIdentityNumber(e.target.value.replace(/\D/g, ""))}
+                                placeholder={
+                                  isVi
+                                    ? "9–12 chữ số (không thể sửa sau khi đăng ký)"
+                                    : "9–12 digits (cannot be edited after registration)"
+                                }
+                                className={INPUT_CLASS}
+                              />
+                            </div>
+                          </div>
+
+                          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            <div>
+                              <label htmlFor="register-password" className={LABEL_CLASS}>
+                                {t("auth.password", "Password")} *
+                              </label>
+                              <div className="relative">
+                                <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400 dark:text-zinc-500" />
+                                <input
+                                  id="register-password"
+                                  name="newPassword"
+                                  type={showRegisterPassword ? "text" : "password"}
+                                  autoComplete="new-password"
+                                  required
+                                  value={registerPassword}
+                                  onChange={(e) => setRegisterPassword(e.target.value)}
+                                  className={cn(INPUT_CLASS, "pr-10")}
+                                />
+                                <button
+                                  type="button"
+                                  aria-pressed={showRegisterPassword}
+                                  onClick={() => setShowRegisterPassword((prev) => !prev)}
+                                  aria-label={showRegisterPassword ? "Hide password" : "Show password"}
+                                  className="absolute right-2.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-zinc-400 hover:bg-zinc-200/70 hover:text-zinc-800 dark:hover:bg-zinc-800 dark:hover:text-zinc-200 transition cursor-pointer"
+                                >
+                                  {showRegisterPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                                </button>
+                              </div>
+                            </div>
+
+                            <div>
+                              <label htmlFor="register-confirm-password" className={LABEL_CLASS}>
+                                {t("auth.confirm_password", "Confirm Password")} *
+                              </label>
+                              <div className="relative">
+                                <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400 dark:text-zinc-500" />
+                                <input
+                                  id="register-confirm-password"
+                                  name="confirmPassword"
+                                  type={showConfirmPassword ? "text" : "password"}
+                                  autoComplete="new-password"
+                                  required
+                                  value={confirmPassword}
+                                  onChange={(e) => setConfirmPassword(e.target.value)}
+                                  className={cn(
+                                    INPUT_CLASS,
+                                    "pr-10",
+                                    isMismatch && "border-red-400 dark:border-red-500 focus:border-red-500",
+                                    isMatch && "border-emerald-500 dark:border-emerald-400 focus:border-emerald-500"
+                                  )}
+                                />
+                                <button
+                                  type="button"
+                                  aria-pressed={showConfirmPassword}
+                                  onClick={() => setShowConfirmPassword((prev) => !prev)}
+                                  aria-label={showConfirmPassword ? "Hide password" : "Show password"}
+                                  className="absolute right-2.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-zinc-400 hover:bg-zinc-200/70 hover:text-zinc-800 dark:hover:bg-zinc-800 dark:hover:text-zinc-200 transition cursor-pointer"
+                                >
+                                  {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+
+                          <div>
+                            <div className="flex gap-1.5 pt-1">
+                              <div className={cn("h-1.5 flex-1 rounded-full transition-colors", registerPassword.length >= 6 ? "bg-blue-600 dark:bg-blue-400" : "bg-zinc-200 dark:bg-zinc-800")} />
+                              <div className={cn("h-1.5 flex-1 rounded-full transition-colors", registerPassword.length >= 8 ? "bg-blue-600 dark:bg-blue-400" : "bg-zinc-200 dark:bg-zinc-800")} />
+                              <div className={cn("h-1.5 flex-1 rounded-full transition-colors", registerPassword.length >= 10 ? "bg-blue-600 dark:bg-blue-400" : "bg-zinc-200 dark:bg-zinc-800")} />
+                              <div
+                                className={cn(
+                                  "h-1.5 flex-1 rounded-full transition-colors",
+                                  isMatch ? "bg-emerald-500" : isMismatch ? "bg-red-500" : "bg-zinc-200 dark:bg-zinc-800"
+                                )}
+                              />
+                            </div>
+                            <div className="mt-1.5 flex items-center justify-between text-[11px]">
+                              <span className="text-zinc-500 dark:text-zinc-400">{t("auth.min_chars", "Tối thiểu 6 ký tự")}</span>
+                              {isMismatch && (
+                                <span className="font-semibold text-red-600 dark:text-red-400">{t("auth.passwords_must_match", "✕ Mật khẩu phải khớp nhau")}</span>
+                              )}
+                              {isMatch && (
+                                <span className="font-semibold text-emerald-600 dark:text-emerald-400">{t("auth.passwords_match", "✓ Mật khẩu khớp")}</span>
+                              )}
+                              {!hasConfirm && (
+                                <span className="text-zinc-400 dark:text-zinc-500">{t("auth.passwords_hint", "Mật khẩu xác nhận cần trùng khớp")}</span>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="pt-0.5">
+                            <label className="flex items-start gap-2 text-[12px] text-zinc-600 dark:text-zinc-300 cursor-pointer">
+                              <input
+                                id="register-terms"
+                                name="terms"
+                                type="checkbox"
+                                required
+                                defaultChecked
+                                className="mt-0.5 h-4 w-4 rounded accent-blue-600 dark:accent-blue-500"
+                              />
+                              <span>
+                                {t("auth.terms_agreement", "Tôi đồng ý với Điều khoản dịch vụ và Chính sách bảo mật.")}
+                              </span>
+                            </label>
+                          </div>
+
+                          <button
+                            type="submit"
+                            disabled={registerLoading || googleLoading}
+                            className="mt-1 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-zinc-900 text-[14px] font-bold text-white shadow-sm transition hover:bg-blue-600 dark:bg-blue-600 dark:hover:bg-blue-500 disabled:opacity-70 cursor-pointer"
+                          >
+                            {registerLoading ? (
+                              <span className="flex items-center justify-center gap-2">
+                                <Spinner />
+                                {t("auth.creating_account", "Signing up...")}
+                              </span>
+                            ) : (
+                              t("auth.sign_up", "Sign Up")
+                            )}
+                          </button>
+
+                          <div className="my-3 flex items-center justify-center gap-3 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-zinc-400 dark:text-zinc-500">
+                            <span className="h-px flex-1 bg-zinc-200 dark:bg-zinc-800" />
+                            {t("auth.or_continue_with", "hoặc tiếp tục với")}
+                            <span className="h-px flex-1 bg-zinc-200 dark:bg-zinc-800" />
+                          </div>
+
+                          <button
+                            type="button"
+                            disabled={googleLoading || registerLoading}
+                            onClick={handleGoogleBtnClick}
+                            className="flex h-11 w-full items-center justify-center gap-2.5 rounded-xl border border-zinc-300/90 dark:border-zinc-700 bg-white dark:bg-zinc-950/60 text-[13px] font-semibold text-zinc-800 dark:text-zinc-100 shadow-xs transition hover:bg-zinc-50 dark:hover:bg-zinc-800 disabled:opacity-60 cursor-pointer"
+                          >
+                            {googleLoading ? (
+                              <span className="flex items-center justify-center gap-2">
+                                <Spinner />
+                                {t("auth.connecting_google", "Đang kết nối Google...")}
+                              </span>
+                            ) : (
+                              <>
+                                <GoogleIcon />
+                                {t("auth.continue_google", "Continue with Google")}
+                              </>
+                            )}
+                          </button>
+                        </form>
+                      )}
+
+                      <div className="pt-1 text-center text-[13px] text-zinc-500 dark:text-zinc-400">
+                        {t("auth.already_have_account", "Đã có tài khoản?")}{" "}
+                        <button
+                          type="button"
+                          onClick={() => navigate("/login")}
+                          className="font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+                        >
+                          {t("auth.sign_in", "Sign in")}
+                        </button>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            </motion.section>
+          </div>
         </div>
       </main>
 
       {/* Footer */}
-      <footer className="relative z-10 flex-shrink-0 border-t border-zinc-200/80 dark:border-zinc-800 bg-white/90 dark:bg-zinc-950/90 px-4 py-3.5 sm:py-4 text-[12px] text-zinc-600 dark:text-zinc-400 backdrop-blur-md select-none">
-        <div className="mx-auto flex max-w-[1100px] flex-col items-center justify-between gap-2.5 sm:flex-row">
+      <footer className="auth-footer relative z-10 flex-shrink-0 border-t px-4 py-3.5 text-[12px] text-zinc-600 dark:text-zinc-400 backdrop-blur-md select-none">
+        <div className="mx-auto flex max-w-[1140px] flex-col items-center justify-between gap-2.5 sm:flex-row">
           <div className="flex items-center gap-2">
             <BrandLogo size="sm" />
             <span className="text-zinc-300 dark:text-zinc-700" aria-hidden="true">·</span>
@@ -955,8 +1069,12 @@ export default function AuthScene() {
             </span>
           </div>
           <div className="flex items-center gap-3 text-[12px] text-zinc-600 dark:text-zinc-400">
-            <Link to="/about" className="transition hover:text-zinc-950 dark:hover:text-white hover:underline">
+            <Link to="/" className="transition hover:text-zinc-950 dark:hover:text-white hover:underline">
               {isVi ? "Giới thiệu" : "About"}
+            </Link>
+            <span aria-hidden="true">•</span>
+            <Link to="/units" className="transition hover:text-zinc-950 dark:hover:text-white hover:underline">
+              {isVi ? "Thuê ô kho" : "Rent a Unit"}
             </Link>
             <span aria-hidden="true">•</span>
             <Link to="/support" className="transition hover:text-zinc-950 dark:hover:text-white hover:underline">
@@ -973,6 +1091,6 @@ export default function AuthScene() {
           </div>
         </div>
       </footer>
-    </GridGradientBackground>
+    </div>
   );
 }

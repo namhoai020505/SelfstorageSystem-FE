@@ -123,7 +123,7 @@ export function useHome() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  // Search Criteria synced with URL query params for Back/refresh & /about -> /home deep links
+  // Search Criteria synced with URL query params for Back/refresh & / -> /units deep links
   const [selectedLocation, setSelectedLocationState] = useState(
     () => searchParams.get("location") || searchParams.get("facility") || "all"
   );

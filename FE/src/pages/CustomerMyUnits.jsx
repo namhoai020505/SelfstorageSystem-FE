@@ -1,4 +1,4 @@
-﻿import { useState, useMemo, useEffect, useRef } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 import { useLanguage } from "../context/LanguageContext";
@@ -257,7 +257,7 @@ export default function CustomerMyUnits() {
 
           <button
             type="button"
-            onClick={() => navigate("/home")}
+            onClick={() => navigate("/units")}
             className="inline-flex items-center gap-2 rounded-xl bg-zinc-900 text-white px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#154ec1]"
           >
             <span className="material-symbols-outlined text-[16px]">add_circle</span>
@@ -329,7 +329,7 @@ export default function CustomerMyUnits() {
               title={t("my_units.empty_contracts", "No active units")}
               description={t("my_units.empty_reservations", "No units found")}
               actionText={t("my_units.rent_btn", "Rent Unit")}
-              onAction={() => navigate("/home")}
+              onAction={() => navigate("/units")}
             />
           ) : (
             <div className="mt-6 space-y-6">

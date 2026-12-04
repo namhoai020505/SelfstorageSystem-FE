@@ -106,7 +106,7 @@ function CustomerPaymentCheckout() {
             <p className="mt-2 text-[13px] text-[#58657a]">{error}</p>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
               <button
-                onClick={() => navigate("/home")}
+                onClick={() => navigate("/units")}
                 className="inline-flex items-center gap-2 rounded-[12px] bg-zinc-900 text-white px-5 py-2.5 text-[13px] font-bold text-white shadow-sm transition hover:bg-[#154ec1]"
               >
                 <span className="material-symbols-outlined text-[18px]">search</span>
@@ -268,7 +268,7 @@ function CustomerPaymentCheckout() {
             </h1>
             <div className="mt-6">
               <button
-                onClick={() => navigate("/home")}
+                onClick={() => navigate("/units")}
                 className="inline-flex items-center gap-2 rounded-[12px] bg-zinc-900 text-white px-6 py-3 text-[14px] font-bold text-white shadow-sm transition hover:bg-[#154ec1]"
               >
                 <span className="material-symbols-outlined text-[20px]">refresh</span>
@@ -286,7 +286,7 @@ function CustomerPaymentCheckout() {
             </h1>
             <div className="mt-6 flex justify-center gap-3">
               <button
-                onClick={() => navigate("/home")}
+                onClick={() => navigate("/units")}
                 className="inline-flex items-center gap-2 rounded-[12px] bg-zinc-900 text-white px-6 py-3 text-[14px] font-bold text-white shadow-sm transition hover:bg-[#154ec1]"
               >
                 <span className="material-symbols-outlined text-[20px]">search</span>

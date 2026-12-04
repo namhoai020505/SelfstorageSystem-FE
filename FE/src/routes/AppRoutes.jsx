@@ -67,21 +67,21 @@ function RouteSuspenseFallback() {
   );
 }
 
-// Nhân viên/Quản lý/Admin đã đăng nhập không xem giao diện khách hàng ở "/home";
-// tự động điều hướng về đúng dashboard theo role. Khách/Customer vẫn thấy Home bình thường.
-function RoleAwareHome() {
+// Nhân viên/Quản lý/Admin đã đăng nhập không xem giao diện khách hàng ở "/";
+// tự động điều hướng về đúng dashboard theo role. Khách/Customer xem trang Giới thiệu tại "/".
+function RoleAwareLanding() {
   const { user, loading } = useAuth();
   if (loading) return <RouteSuspenseFallback />;
   if (user) {
     const dest = getDefaultRouteForUser(user);
-    if (dest !== "/home") {
+    if (dest && dest !== "/") {
       return <Navigate to={dest} replace />;
     }
   }
-  return <CustomerHome />;
+  return <AboutPage />;
 }
 
-// Central route table: public guest exploration (/home) plus protected routes.
+// Central route table: public guest exploration (/ & /units) plus protected routes.
 function AppRoutes() {
   const location = useLocation();
 
@@ -89,16 +89,17 @@ function AppRoutes() {
     <PageTransition>
       <Suspense fallback={<RouteSuspenseFallback />}>
         <Routes location={location} key={location.pathname}>
-          {/* Default route opens Home page directly for guest exploration */}
-          <Route path="/" element={<Navigate to="/home" replace />} />
           <Route path="/login" element={<AuthScene />} />
           <Route path="/register" element={<AuthScene />} />
 
           {/* Public customer browsing */}
           <Route element={<CustomerLayouts />}>
-            <Route path="/about" element={<AboutPage />} />
-            <Route path="/intro" element={<Navigate to="/about" replace />} />
-            <Route path="/home" element={<RoleAwareHome />} />
+            {/* Default root route renders AboutPage directly */}
+            <Route path="/" element={<RoleAwareLanding />} />
+            <Route path="/units" element={<CustomerHome />} />
+            <Route path="/about" element={<Navigate to="/" replace />} />
+            <Route path="/intro" element={<Navigate to="/" replace />} />
+            <Route path="/home" element={<Navigate to="/units" replace />} />
             <Route path="/storage-detail" element={<CustomerStorageDetail />} />
             <Route path="/support" element={<CustomerSupport />} />
 
@@ -171,7 +172,7 @@ function AppRoutes() {
           </Route>
 
           {/* Catch-all fallback */}
-          <Route path="*" element={<Navigate to="/home" replace />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>
     </PageTransition>
