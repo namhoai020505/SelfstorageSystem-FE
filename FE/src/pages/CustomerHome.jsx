@@ -80,7 +80,7 @@ export default function CustomerHome() {
   }, [filteredUnits, isVi, formatCurrency]);
 
   return (
-    <div className="portal-home relative flex min-h-screen flex-col text-[#0b1c30]">
+    <div className="relative flex min-h-screen flex-col text-[#0b1c30]">
       <PageBackground />
       <Header active="rent" subtitle="Smart Self Storage" />
 
