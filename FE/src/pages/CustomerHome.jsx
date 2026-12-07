@@ -1,130 +1,547 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import {
+  AlertCircle,
+  ArrowUpRight,
+  Box,
+  Flame,
+  Info,
+  Lock,
+  MapPin,
+  Package,
+  RefreshCw,
+  Ruler,
+  Search,
+  Snowflake,
+  Thermometer,
+  X,
+} from "lucide-react";
 import { useHome } from "../hooks/useHome";
 import { useLanguage } from "../context/LanguageContext";
 import Header from "../components/Header";
 import Footer from "../components/Footer";
 import PageBackground from "../components/PageBackground";
-import { CoverflowCarousel } from "../components/ui/coverflow-carousel";
 import CustomSelect from "../components/ui/CustomSelect";
+
+// Self-contained architectural SVG fallback when external storage imagery fails to load.
+const FALLBACK_UNIT_SVG =
+  "data:image/svg+xml," +
+  encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" fill="none">
+      <rect width="640" height="400" fill="#18181B"/>
+      <rect x="48" y="48" width="544" height="304" rx="12" stroke="#3F3F46" stroke-width="2"/>
+      <line x1="48" y1="112" x2="592" y2="112" stroke="#27272A" stroke-width="2"/>
+      <line x1="48" y1="176" x2="592" y2="176" stroke="#27272A" stroke-width="2"/>
+      <line x1="48" y1="240" x2="592" y2="240" stroke="#27272A" stroke-width="2"/>
+      <line x1="48" y1="304" x2="592" y2="304" stroke="#27272A" stroke-width="2"/>
+      <rect x="276" y="168" width="88" height="64" rx="8" fill="#2563EB"/>
+      <circle cx="320" cy="196" r="6" fill="#FFFFFF"/>
+      <path d="M317 202h6l2 12h-10l2-12z" fill="#FFFFFF"/>
+      <text x="320" y="274" text-anchor="middle" fill="#A1A1AA" font-family="Inter, sans-serif" font-size="14" font-weight="600" letter-spacing="2">THREE KNIGHT</text>
+    </svg>`
+  );
+
+function getPreservationMeta(storageType, isVi) {
+  switch (storageType) {
+    case "cold":
+      return {
+        label: isVi ? "Kho lạnh / Đông sâu" : "Cold / Freeze",
+        Icon: Snowflake,
+        pillClass: "border-blue-400/30 bg-blue-950/85 text-blue-100",
+      };
+    case "warm":
+      return {
+        label: isVi ? "Kho sưởi ấm" : "Heated Warm",
+        Icon: Flame,
+        pillClass: "border-amber-400/30 bg-amber-950/85 text-amber-100",
+      };
+    case "climate":
+      return {
+        label: isVi ? "Kiểm soát nhiệt độ" : "Climate-Controlled",
+        Icon: Thermometer,
+        pillClass: "border-teal-400/30 bg-teal-950/85 text-teal-100",
+      };
+    case "locker":
+      return {
+        label: isVi ? "Tủ khóa mini" : "Smart Locker",
+        Icon: Lock,
+        pillClass: "border-white/20 bg-zinc-950/85 text-zinc-100",
+      };
+    default:
+      return {
+        label: isVi ? "Kho hàng khô" : "Dry Storage",
+        Icon: Package,
+        pillClass: "border-white/20 bg-zinc-950/85 text-zinc-100",
+      };
+  }
+}
+
+function StorageUnitCard({ unit, index, isVi, formatCurrency }) {
+  const [imgError, setImgError] = useState(false);
+  const { label: typeBadgeLabel, Icon: PreservationIcon, pillClass } = getPreservationMeta(
+    unit.storageType,
+    isVi
+  );
+
+  const floorText = isVi ? unit.floorVi || unit.floor : unit.floorEn || unit.floor;
+  const locationLine = [unit.facilityName, floorText].filter(Boolean).join(" • ");
+  const climateLabel = isVi ? unit.climateNoteVi || unit.climateNote : unit.climateNote;
+  const detailUrl = `/storage-detail?facilityId=${encodeURIComponent(
+    unit.facilityId
+  )}&unitId=${encodeURIComponent(unit.id)}`;
+  const dimCompact = `${unit.length}×${unit.width}×${unit.heightNum}m`;
+
+  return (
+    <article className="group flex flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white transition-all duration-200 hover:border-zinc-300 hover:shadow-[0_12px_30px_rgba(15,23,42,0.08)] dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-zinc-700 dark:hover:shadow-[0_12px_30px_rgba(0,0,0,0.45)]">
+      {/* 16:10 Media Frame */}
+      <div className="relative aspect-[16/10] w-full overflow-hidden bg-zinc-100 dark:bg-zinc-950">
+        <img
+          src={imgError || !unit.image ? FALLBACK_UNIT_SVG : unit.image}
+          alt={`${isVi ? "Ô kho" : "Storage Unit"} ${unit.unitCode}${
+            unit.facilityName ? ` - ${unit.facilityName}` : ""
+          }`}
+          loading={index < 4 ? "eager" : "lazy"}
+          onError={() => setImgError(true)}
+          className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
+        />
+
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-black/30 to-transparent"
+        />
+
+        {/* Top-left: Semantic Status Badge (Available) */}
+        <div className="absolute left-3 top-3">
+          <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-200 bg-emerald-50/95 px-2 py-1 text-[11px] font-bold text-emerald-700 backdrop-blur-xs dark:border-emerald-800/80 dark:bg-emerald-950/90 dark:text-emerald-300">
+            <span
+              className="h-1.5 w-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400"
+              aria-hidden="true"
+            />
+            {isVi ? "Sẵn sàng" : "Available"}
+          </span>
+        </div>
+
+        {/* Top-right: Preservation Category Badge */}
+        <div className="absolute right-3 top-3 max-w-[58%]">
+          <span
+            className={`inline-flex items-center gap-1 truncate rounded-md border px-2 py-1 text-[11px] font-semibold backdrop-blur-xs ${pillClass}`}
+          >
+            <PreservationIcon className="h-3 w-3 shrink-0" aria-hidden="true" />
+            <span className="truncate">{typeBadgeLabel}</span>
+          </span>
+        </div>
+      </div>
+
+      {/* Card Body */}
+      <div className="flex flex-1 flex-col p-4">
+        <div className="flex items-start justify-between gap-2">
+          <h2 className="text-base font-bold tracking-tight text-zinc-950 tabular-nums dark:text-white">
+            {isVi ? `Ô kho ${unit.unitCode}` : `Unit ${unit.unitCode}`}
+          </h2>
+          {unit.typeCode && (
+            <span className="shrink-0 rounded-md border border-zinc-200 bg-zinc-50 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-zinc-600 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-400">
+              {unit.typeCode}
+            </span>
+          )}
+        </div>
+
+        <p className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-zinc-600 dark:text-zinc-400">
+          <MapPin className="h-3.5 w-3.5 shrink-0 text-zinc-400 dark:text-zinc-500" aria-hidden="true" />
+          <span className="truncate" title={locationLine}>
+            {locationLine || (isVi ? "Cơ sở Three Knight" : "Three Knight Facility")}
+          </span>
+        </p>
+
+        <p className="mt-1 flex items-center gap-1.5 text-[11px] text-zinc-500 dark:text-zinc-400">
+          <PreservationIcon className="h-3.5 w-3.5 shrink-0 text-zinc-400 dark:text-zinc-500" aria-hidden="true" />
+          <span className="truncate">{climateLabel}</span>
+        </p>
+
+        {/* 3-Column Machined Technical Spec Strip */}
+        <div className="mb-4 mt-4 grid grid-cols-3 divide-x divide-zinc-200 rounded-xl border border-zinc-200 bg-zinc-50/80 text-center dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-950/60">
+          <div className="px-2 py-2">
+            <div className="text-[10px] font-semibold text-zinc-500 dark:text-zinc-400">
+              {isVi ? "Diện tích" : "Area"}
+            </div>
+            <div className="mt-0.5 text-xs font-bold text-zinc-950 tabular-nums dark:text-zinc-100">
+              {unit.areaM2} m²
+            </div>
+          </div>
+          <div className="px-1.5 py-2">
+            <div className="text-[10px] font-semibold text-zinc-500 dark:text-zinc-400">
+              {isVi ? "D × R × C" : "L × W × H"}
+            </div>
+            <div
+              className="mt-0.5 truncate text-xs font-bold text-zinc-950 tabular-nums dark:text-zinc-100"
+              title={unit.dimensionFull}
+            >
+              {dimCompact}
+            </div>
+          </div>
+          <div className="px-2 py-2">
+            <div className="text-[10px] font-semibold text-zinc-500 dark:text-zinc-400">
+              {isVi ? "Thể tích" : "Volume"}
+            </div>
+            <div className="mt-0.5 text-xs font-bold text-zinc-950 tabular-nums dark:text-zinc-100">
+              {unit.volume}
+            </div>
+          </div>
+        </div>
+
+        {/* Distinct Card Footer: VND Rate + Standard <Link> CTA */}
+        <div className="mt-auto flex items-end justify-between gap-3 border-t border-zinc-100 pt-3.5 dark:border-zinc-800">
+          <div className="min-w-0">
+            <div className="text-[10px] font-medium text-zinc-500 dark:text-zinc-400">
+              {isVi ? "Giá thuê / tháng" : "Monthly rate"}
+            </div>
+            <div className="mt-0.5 flex items-baseline gap-1 truncate tabular-nums">
+              <span className="text-base font-extrabold tracking-tight text-zinc-950 dark:text-white">
+                {formatCurrency(unit.rentPrice)}
+              </span>
+              <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                /{isVi ? "th" : "mo"}
+              </span>
+            </div>
+          </div>
+
+          <Link
+            to={detailUrl}
+            state={{ unit }}
+            className="inline-flex h-9 shrink-0 items-center justify-center gap-1 rounded-lg bg-zinc-950 px-3.5 text-xs font-semibold text-white transition-colors hover:bg-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-blue-500 dark:hover:text-white dark:focus-visible:ring-offset-zinc-900"
+          >
+            <span>{isVi ? "Đặt kho ngay" : "Book Now"}</span>
+            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function UnitCardSkeleton() {
+  return (
+    <div
+      aria-hidden="true"
+      className="flex flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900"
+    >
+      <div className="aspect-[16/10] w-full animate-pulse bg-zinc-200/80 dark:bg-zinc-800" />
+      <div className="flex flex-1 flex-col p-4">
+        <div className="h-5 w-28 animate-pulse rounded-md bg-zinc-200 dark:bg-zinc-800" />
+        <div className="mt-2 h-3.5 w-44 animate-pulse rounded-md bg-zinc-100 dark:bg-zinc-800/80" />
+        <div className="mt-4 h-12 w-full animate-pulse rounded-xl bg-zinc-100 dark:bg-zinc-800/70" />
+        <div className="mt-4 flex items-center justify-between border-t border-zinc-100 pt-3.5 dark:border-zinc-800">
+          <div className="h-6 w-24 animate-pulse rounded-md bg-zinc-200 dark:bg-zinc-800" />
+          <div className="h-9 w-24 animate-pulse rounded-lg bg-zinc-200 dark:bg-zinc-800" />
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function CustomerHome() {
   const { lang, formatCurrency } = useLanguage();
   const isVi = lang === "vi";
-  const label = (vi, en) => (isVi ? vi : en);
 
   const {
     selectedLocation,
     setSelectedLocation,
     selectedType,
     setSelectedType,
+    selectedSize,
+    setSelectedSize,
     searchKeyword,
     setSearchKeyword,
     resetFilters,
     sortBy,
     setSortBy,
+    activeSizeTab,
+    setActiveSizeTab,
     locations,
     storageTypes,
+    sizeFilters,
+    sizeGuideTabs,
     filteredUnits,
     loading,
     error,
-    handleSelectUnit,
+    refetch,
   } = useHome();
 
-  const isFiltering =
-    selectedLocation !== "all" ||
-    selectedType !== "all" ||
-    Boolean(searchKeyword.trim());
+  const [showSizeGuide, setShowSizeGuide] = useState(false);
 
-  // Convert filteredUnits into CoverflowSlides with clean Category & Area badges (no old MINI-DRY/S-DRY)
-  const slides = useMemo(() => {
-    return filteredUnits.slice(0, 36).map((u) => {
-      const rawCategory = u.categoryName || u.typeName || "Kho hàng khô";
-      // Strip redundant area suffix like " 3 m2", " 3m2", " 3 m²", " 1m²" from category name
-      const cleanCategoryName = rawCategory.replace(/\s*\d+(\.\d+)?\s*(m2|m²)/gi, "").trim() || rawCategory;
-      const areaText = `${u.areaM2 || u.area || 3} m²`;
-      const cleanDimension = (u.dimension || `${u.length || 2}m × ${u.width || 1.5}m`).replace(/\s*\([^)]*m[2²][^)]*\)/gi, "").trim();
+  const activeSizeGuide = useMemo(
+    () =>
+      sizeGuideTabs.find((tab) => tab.id === activeSizeTab) ||
+      sizeGuideTabs[1] ||
+      sizeGuideTabs[0],
+    [sizeGuideTabs, activeSizeTab]
+  );
 
-      return {
-        src: u.image || "https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?w=640&h=640&fit=crop&q=70&auto=format",
-        alt: `Unit ${u.unitCode} - ${u.facilityName}`,
-        title: `${label("Ô kho", "Unit")} ${u.unitCode}`,
-        subtitle: `${u.facilityName} • ${u.floor || label("Tầng 1", "Floor 1")}`,
-        badge: (
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="rounded-lg border border-white/20 bg-black/70 px-2 py-0.5 text-[10px] font-bold text-white backdrop-blur-xs">
-              {cleanCategoryName}
-            </span>
-            <span className="rounded-lg border border-blue-400/40 bg-blue-600 px-2 py-0.5 text-[10px] font-extrabold text-white backdrop-blur-xs shadow-xs">
-              {areaText}
-            </span>
-          </div>
-        ),
-        meta: [
-          {
-            label: label("Giá thuê/tháng", "Rate / Month"),
-            value: `${formatCurrency(u.rentPrice)}/${label("th", "mo")}`,
-          },
-          {
-            label: label("Kích thước", "Specifications"),
-            value: cleanDimension,
-          },
-          {
-            label: label("Loại kho", "Category"),
-            value: cleanCategoryName,
-          },
-        ],
-        unitData: u,
-      };
-    });
-  }, [filteredUnits, isVi, formatCurrency]);
+  const activeFilterChips = useMemo(() => {
+    const chips = [];
+
+    if (searchKeyword.trim()) {
+      chips.push({
+        key: "search",
+        label: `${isVi ? "Từ khóa" : "Search"}: "${searchKeyword.trim()}"`,
+        onRemove: () => setSearchKeyword(""),
+      });
+    }
+
+    if (selectedLocation !== "all") {
+      const loc = locations.find((l) => l.id === selectedLocation);
+      chips.push({
+        key: "location",
+        label: `${isVi ? "Cơ sở" : "Facility"}: ${loc ? loc.name || loc.label : selectedLocation}`,
+        onRemove: () => setSelectedLocation("all"),
+      });
+    }
+
+    if (selectedType !== "all") {
+      const st = storageTypes.find((t) => t.id === selectedType);
+      chips.push({
+        key: "type",
+        label: `${isVi ? "Loại kho" : "Category"}: ${st ? (isVi ? st.desc : st.label) : selectedType}`,
+        onRemove: () => setSelectedType("all"),
+      });
+    }
+
+    if (selectedSize !== "all") {
+      const sz = sizeFilters.find((s) => s.id === selectedSize);
+      chips.push({
+        key: "size",
+        label: `${isVi ? "Kích thước" : "Size"}: ${sz ? (isVi ? sz.labelVi : sz.label) : selectedSize}`,
+        onRemove: () => setSelectedSize("all"),
+      });
+    }
+
+    return chips;
+  }, [
+    searchKeyword,
+    selectedLocation,
+    selectedType,
+    selectedSize,
+    locations,
+    storageTypes,
+    sizeFilters,
+    isVi,
+    setSearchKeyword,
+    setSelectedLocation,
+    setSelectedType,
+    setSelectedSize,
+  ]);
+
+  const isFiltering = activeFilterChips.length > 0;
+
+  const resolvedErrorText =
+    error === "LOAD_ERROR"
+      ? isVi
+        ? "Không thể tải danh sách ô kho. Vui lòng kiểm tra kết nối và thử lại."
+        : "Unable to load available storage units. Please check your connection and try again."
+      : error;
 
   return (
-    <div className="relative flex min-h-screen flex-col text-[#0b1c30]">
+    <div className="relative flex min-h-screen flex-col text-zinc-950 transition-colors dark:text-zinc-100">
       <PageBackground />
-      <Header active="rent" subtitle="Smart Self Storage" />
+      <Header active="rent" />
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 space-y-6">
-        {/* Hero Title & Subtitle */}
-        <div className="max-w-2xl">
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-zinc-100">
-            {label("Tìm & Đặt thuê ô kho thông minh", "Find & Book Your Storage Unit")}
-          </h1>
-          <p className="mt-1.5 text-xs text-slate-500 dark:text-zinc-400 leading-relaxed">
-            {label(
-              "Hệ thống kho bảo quản an toàn, kiểm soát nhiệt độ thông minh và mở khóa bằng mã PIN cá nhân 24/7.",
-              "Secure self storage with smart preservation control and 24/7 keyless personal PIN access."
-            )}
-          </p>
-        </div>
+      <main className="mx-auto w-full max-w-7xl flex-1 space-y-5 px-4 py-6 sm:px-6 sm:py-8">
+        {/* Compact Catalog Header */}
+        <section className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+          <div>
+            <div className="flex flex-wrap items-center gap-3">
+              <h1 className="text-2xl font-extrabold tracking-tight text-zinc-950 sm:text-3xl dark:text-white">
+                {isVi ? "Danh sách ô kho sẵn sàng" : "Available Storage Units"}
+              </h1>
 
-        {/* Unified Search + Filter Bar (Zero Gap to Carousel) */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-zinc-800 dark:bg-zinc-900 space-y-3">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-center">
-            {/* 1. Search Box (lg:col-span-4) */}
-            <div className="lg:col-span-4 relative">
-              <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-slate-400">
-                search
-              </span>
+              {!error && (
+                <div aria-live="polite" aria-atomic="true">
+                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-xs font-semibold text-zinc-900 tabular-nums shadow-xs dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100">
+                    <span
+                      className="h-2 w-2 rounded-full bg-emerald-600 dark:bg-emerald-400"
+                      aria-hidden="true"
+                    />
+                    {loading
+                      ? isVi
+                        ? "Đang tải..."
+                        : "Syncing..."
+                      : isVi
+                      ? `${filteredUnits.length} ô kho trống`
+                      : `${filteredUnits.length} ${
+                          filteredUnits.length === 1 ? "unit" : "units"
+                        }`}
+                  </span>
+                </div>
+              )}
+            </div>
+
+            <p className="mt-1.5 text-sm text-zinc-600 dark:text-zinc-400">
+              {isVi
+                ? "Tìm kiếm, lọc nhanh theo cơ sở, loại bảo quản và diện tích — nhấn vào từng thẻ để đặt kho trực tuyến."
+                : "Filter by facility, preservation tier, and size — select any unit to inspect specs and book online."}
+            </p>
+          </div>
+
+          {/* Compact Secondary Shortcuts: Quick Size Guide + About Three Knight */}
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowSizeGuide((prev) => !prev)}
+              aria-expanded={showSizeGuide}
+              aria-controls="quick-size-guide"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 text-xs font-semibold text-zinc-900 shadow-xs transition-colors hover:border-zinc-300 hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:border-zinc-700 dark:hover:bg-zinc-800 cursor-pointer"
+            >
+              <Ruler className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" aria-hidden="true" />
+              <span>{isVi ? "Gợi ý kích thước" : "Size Guide"}</span>
+            </button>
+
+            <Link
+              to="/"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 text-xs font-semibold text-zinc-700 shadow-xs transition-colors hover:border-zinc-300 hover:bg-zinc-50 hover:text-zinc-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:border-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-white"
+            >
+              <Info className="h-3.5 w-3.5 text-zinc-500 dark:text-zinc-400" aria-hidden="true" />
+              <span>{isVi ? "Giới thiệu Three Knight" : "About Three Knight"}</span>
+              <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+          </div>
+        </section>
+
+        {/* Collapsible Quick Size Guide Panel */}
+        {showSizeGuide && activeSizeGuide && (
+          <section
+            id="quick-size-guide"
+            aria-label={isVi ? "Bảng gợi ý kích thước nhanh" : "Quick size guide"}
+            className="rounded-2xl border border-zinc-200 bg-white p-4 sm:p-5 dark:border-zinc-800 dark:bg-zinc-900"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-100 pb-3 dark:border-zinc-800">
+              <div className="flex items-center gap-2">
+                <Box className="h-4 w-4 text-blue-600 dark:text-blue-400" aria-hidden="true" />
+                <h2 className="text-sm font-bold text-zinc-950 dark:text-white">
+                  {isVi ? "Gợi ý chọn kích thước ô kho" : "Quick Storage Size Guide"}
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowSizeGuide(false)}
+                aria-label={isVi ? "Đóng bảng gợi ý kích thước" : "Close size guide"}
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white cursor-pointer"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="mt-3.5 flex flex-wrap gap-1.5" role="tablist">
+              {sizeGuideTabs.map((tab) => {
+                const isSelected = tab.id === activeSizeGuide.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    onClick={() => setActiveSizeTab(tab.id)}
+                    className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 cursor-pointer ${
+                      isSelected
+                        ? "border-blue-600 bg-blue-600 text-white dark:border-blue-500 dark:bg-blue-500"
+                        : "border-zinc-200 bg-zinc-50 text-zinc-700 hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300 dark:hover:bg-zinc-800"
+                    }`}
+                  >
+                    <span>{tab.area}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="mt-3.5 flex flex-col gap-4 rounded-xl border border-zinc-200 bg-zinc-50/80 p-4 sm:flex-row sm:items-center sm:justify-between dark:border-zinc-800 dark:bg-zinc-950/60">
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-sm font-bold text-zinc-950 dark:text-white">
+                    {isVi ? activeSizeGuide.titleVi : activeSizeGuide.title}
+                  </span>
+                  <span className="rounded-md border border-zinc-200 bg-white px-2 py-0.5 font-mono text-[11px] font-semibold text-zinc-700 tabular-nums dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">
+                    {activeSizeGuide.dimensions}
+                  </span>
+                </div>
+                <p className="max-w-2xl text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
+                  {isVi ? activeSizeGuide.descVi : activeSizeGuide.desc}
+                </p>
+                <p className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">
+                  {isVi ? "Sức chứa tham khảo: " : "Typical fit: "}
+                  <span className="font-medium text-zinc-600 dark:text-zinc-400">
+                    {isVi ? activeSizeGuide.capacityVi : activeSizeGuide.capacityEn}
+                  </span>
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedSize(activeSizeGuide.id);
+                  setShowSizeGuide(false);
+                }}
+                className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-zinc-950 px-3.5 text-xs font-semibold text-white transition-colors hover:bg-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-blue-500 dark:hover:text-white cursor-pointer"
+              >
+                <span>
+                  {isVi
+                    ? `Lọc ô kho cỡ ${activeSizeGuide.area}`
+                    : `Filter ${activeSizeGuide.area} Units`}
+                </span>
+                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
+          </section>
+        )}
+
+        {/* Search, Multi-Filter Toolbar & Active Filter Chips */}
+        <section
+          aria-label={isVi ? "Tìm kiếm và lọc ô kho" : "Search and filter storage units"}
+          className="space-y-3 rounded-2xl border border-zinc-200 bg-white p-4 shadow-xs dark:border-zinc-800 dark:bg-zinc-900"
+        >
+          <div className="grid grid-cols-1 items-center gap-3 sm:grid-cols-2 lg:grid-cols-12">
+            {/* 1. Search Input */}
+            <div className="relative sm:col-span-2 lg:col-span-4">
+              <label htmlFor="search-units-input" className="sr-only">
+                {isVi
+                  ? "Tìm ô kho theo mã kho, cơ sở hoặc loại bảo quản"
+                  : "Search storage units by code, facility, or category"}
+              </label>
+              <Search
+                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400 dark:text-zinc-500"
+                aria-hidden="true"
+              />
               <input
                 id="search-units-input"
                 name="searchUnits"
                 type="search"
                 value={searchKeyword}
                 onChange={(e) => setSearchKeyword(e.target.value)}
-                placeholder={label("Tìm theo mã kho (A-101), cơ sở...", "Search units (A-101), facility...")}
-                className="w-full h-10 rounded-xl border border-slate-200 bg-slate-50/70 pl-9 pr-3 text-xs text-slate-900 placeholder-slate-400 outline-none focus:border-zinc-900 focus:bg-white transition dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
+                placeholder={
+                  isVi
+                    ? "Tìm mã kho (A-101), cơ sở, loại bảo quản..."
+                    : "Search unit code (A-101), facility, climate..."
+                }
+                className="h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50/75 pl-10 pr-9 text-xs font-medium text-zinc-950 placeholder:text-zinc-500 transition-colors focus:border-blue-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder:text-zinc-400 dark:focus:border-blue-500 dark:focus:bg-zinc-900 dark:focus:ring-blue-500/25"
               />
+              {searchKeyword && (
+                <button
+                  type="button"
+                  onClick={() => setSearchKeyword("")}
+                  aria-label={isVi ? "Xóa từ khóa tìm kiếm" : "Clear search"}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-zinc-400 hover:bg-zinc-200/70 hover:text-zinc-800 dark:hover:bg-zinc-800 dark:hover:text-zinc-100 cursor-pointer"
+                >
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              )}
             </div>
 
-            {/* 2. Facility Location (lg:col-span-3) */}
-            <div className="lg:col-span-3">
+            {/* 2. Facility */}
+            <div className="lg:col-span-2">
               <CustomSelect
+                id="filter-facility"
+                ariaLabel={isVi ? "Lọc theo cơ sở kho" : "Filter by facility"}
                 value={selectedLocation}
                 onChange={(e) => setSelectedLocation(e.target.value)}
-                className="w-full text-xs"
               >
-                <option value="all">{label("Tất cả cơ sở kho", "All Facilities")}</option>
+                <option value="all">{isVi ? "Tất cả cơ sở" : "All Facilities"}</option>
                 {locations
                   .filter((l) => l.id !== "all")
                   .map((loc) => (
@@ -135,131 +552,156 @@ export default function CustomerHome() {
               </CustomSelect>
             </div>
 
-            {/* 3. Category / Storage Type (lg:col-span-3) */}
-            <div className="lg:col-span-3">
+            {/* 3. Preservation Category (Deduplicated) */}
+            <div className="lg:col-span-2">
               <CustomSelect
+                id="filter-category"
+                ariaLabel={isVi ? "Lọc theo loại bảo quản" : "Filter by preservation category"}
                 value={selectedType}
                 onChange={(e) => setSelectedType(e.target.value)}
-                className="w-full text-xs"
               >
-                <option value="all">{label("Tất cả loại kho", "All Categories")}</option>
-                {storageTypes
-                  .filter((st) => st.id !== "all")
-                  .map((st) => (
-                    <option key={st.id} value={st.id}>
-                      {isVi ? st.desc || st.label : st.label}
-                    </option>
-                  ))}
+                {storageTypes.map((st) => (
+                  <option key={st.id} value={st.id}>
+                    {isVi ? st.desc : st.label}
+                  </option>
+                ))}
               </CustomSelect>
             </div>
 
-            {/* 4. Sort By (lg:col-span-2) */}
+            {/* 4. Size Filter */}
             <div className="lg:col-span-2">
               <CustomSelect
+                id="filter-size"
+                ariaLabel={isVi ? "Lọc theo kích thước" : "Filter by size"}
+                value={selectedSize}
+                onChange={(e) => setSelectedSize(e.target.value)}
+              >
+                {sizeFilters.map((sz) => (
+                  <option key={sz.id} value={sz.id}>
+                    {isVi ? sz.labelVi : sz.label}
+                  </option>
+                ))}
+              </CustomSelect>
+            </div>
+
+            {/* 5. Sort */}
+            <div className="sm:col-span-2 lg:col-span-2">
+              <CustomSelect
+                id="filter-sort"
+                ariaLabel={isVi ? "Sắp xếp danh sách ô kho" : "Sort storage units"}
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value)}
-                className="w-full text-xs"
               >
-                <option value="recommended">{label("Đề xuất tốt nhất", "Recommended")}</option>
-                <option value="price-asc">{label("Giá: Thấp đến cao", "Price: Low to High")}</option>
-                <option value="price-desc">{label("Giá: Cao đến thấp", "Price: High to Low")}</option>
-                <option value="size">{label("Diện tích: Lớn nhất", "Size: Largest")}</option>
+                <option value="recommended">{isVi ? "Đề xuất tốt nhất" : "Recommended"}</option>
+                <option value="price-asc">{isVi ? "Giá: Thấp → Cao" : "Price: Low → High"}</option>
+                <option value="price-desc">{isVi ? "Giá: Cao → Thấp" : "Price: High → Low"}</option>
+                <option value="size">{isVi ? "Diện tích: Lớn nhất" : "Area: Largest"}</option>
               </CustomSelect>
             </div>
           </div>
 
-          {/* Active Filters row */}
+          {/* Removable Active Filter Chips */}
           {isFiltering && (
-            <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-zinc-800 text-xs">
-              <span className="text-slate-500">
-                {label("Đang áp dụng bộ lọc tùy chỉnh", "Custom filters active")}
-              </span>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 pt-3 dark:border-zinc-800">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {activeFilterChips.map((chip) => (
+                  <span
+                    key={chip.key}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50/80 px-2.5 py-1 text-xs font-medium text-blue-900 dark:border-blue-800/70 dark:bg-blue-950/60 dark:text-blue-200"
+                  >
+                    <span>{chip.label}</span>
+                    <button
+                      type="button"
+                      onClick={chip.onRemove}
+                      aria-label={`${isVi ? "Gỡ bộ lọc" : "Remove filter"} ${chip.label}`}
+                      className="rounded-sm p-0.5 text-blue-700 transition-colors hover:bg-blue-200/70 hover:text-blue-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:text-blue-300 dark:hover:bg-blue-900 dark:hover:text-white cursor-pointer"
+                    >
+                      <X className="h-3 w-3" aria-hidden="true" />
+                    </button>
+                  </span>
+                ))}
+              </div>
+
               <button
                 type="button"
                 onClick={resetFilters}
-                className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-700 hover:text-amber-800 dark:text-amber-400 cursor-pointer"
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white cursor-pointer"
               >
-                <span className="material-symbols-outlined text-[14px]">refresh</span>
-                <span>{label("Đặt lại bộ lọc", "Reset Filters")}</span>
+                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{isVi ? "Đặt lại tất cả" : "Reset all"}</span>
               </button>
             </div>
           )}
-        </div>
+        </section>
 
-        {/* Error Alert */}
+        {/* Error Recovery Banner */}
         {error && (
-          <div className="flex items-center gap-2.5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300">
-            <span className="material-symbols-outlined text-[18px]">error</span>
-            <span>{error}</span>
+          <div
+            role="alert"
+            className="flex flex-col items-start justify-between gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3.5 text-xs text-red-800 sm:flex-row sm:items-center dark:border-red-900/70 dark:bg-red-950/50 dark:text-red-200"
+          >
+            <div className="flex items-center gap-2.5 font-semibold">
+              <AlertCircle className="h-4 w-4 shrink-0 text-red-600 dark:text-red-400" aria-hidden="true" />
+              <span>{resolvedErrorText}</span>
+            </div>
+            <button
+              type="button"
+              onClick={refetch}
+              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-zinc-950 px-3.5 text-xs font-semibold text-white transition-colors hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white cursor-pointer"
+            >
+              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{isVi ? "Thử lại" : "Try Again"}</span>
+            </button>
           </div>
         )}
 
-        {/* Carousel & Results Section */}
+        {/* Responsive Storage Unit Grid (1–4 Columns) */}
         {loading ? (
-          <div className="flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white p-14 shadow-xs dark:border-zinc-800 dark:bg-zinc-900">
-            <span className="material-symbols-outlined animate-spin text-[32px] text-zinc-900 dark:text-zinc-100">
-              progress_activity
-            </span>
-            <span className="mt-3 text-xs font-bold text-slate-800 dark:text-zinc-200">
-              {label("Đang tải danh sách kho khả dụng...", "Loading available storage units...")}
-            </span>
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {Array.from({ length: 8 }).map((_, idx) => (
+              <UnitCardSkeleton key={idx} />
+            ))}
           </div>
-        ) : (
-          <div className="space-y-4">
-            {/* Results Pill Count */}
-            <div className="flex items-center justify-between">
-              <div className="inline-flex items-center gap-2 rounded-xl bg-zinc-900 px-3.5 py-1.5 text-xs font-bold text-white shadow-xs dark:bg-zinc-100 dark:text-zinc-900">
-                <span className="material-symbols-outlined text-[16px]">view_carousel</span>
-                <span>{label("Kho khả dụng", "Available Units")}</span>
-                <span className="rounded-full bg-white/20 dark:bg-zinc-800 px-2 py-0.5 text-[11px]">
-                  {slides.length}
-                </span>
-              </div>
+        ) : !error && filteredUnits.length === 0 ? (
+          <div className="flex flex-col items-center justify-center rounded-2xl border border-zinc-200 bg-white px-6 py-16 text-center dark:border-zinc-800 dark:bg-zinc-900">
+            <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-zinc-200 bg-zinc-50 text-zinc-600 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-400">
+              <Search className="h-5 w-5" aria-hidden="true" />
             </div>
-
-            {/* 3D Coverflow Carousel Section */}
-            {slides.length === 0 ? (
-              <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center shadow-xs dark:border-zinc-800 dark:bg-zinc-900">
-                <span className="material-symbols-outlined text-[44px] text-slate-300 dark:text-zinc-600">
-                  inventory_2
-                </span>
-                <h3 className="mt-2 text-sm font-bold text-slate-900 dark:text-zinc-100">
-                  {label("Không tìm thấy ô kho phù hợp", "No matching units found")}
-                </h3>
-                <p className="mt-1 text-xs text-slate-500 dark:text-zinc-400">
-                  {label(
-                    "Vui lòng thử chọn cơ sở khác hoặc điều chỉnh từ khóa tìm kiếm.",
-                    "Please try adjusting your facility, category, or search keywords."
-                  )}
-                </p>
-                <button
-                  type="button"
-                  onClick={resetFilters}
-                  className="mt-4 rounded-xl bg-zinc-900 px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-zinc-800 transition dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-white"
-                >
-                  {label("Xem tất cả ô kho", "View All Units")}
-                </button>
-              </div>
-            ) : (
-              <div className="rounded-2xl border border-slate-200 bg-gradient-to-b from-white to-slate-50/50 p-2 sm:p-6 shadow-xs dark:border-zinc-800 dark:from-zinc-900 dark:to-zinc-950">
-                <CoverflowCarousel
-                  slides={slides}
-                  bookNowText={label("Đặt thuê ô kho này", "Book this unit now")}
-                  showCaption
-                  showCaptionDetails={false}
-                  showNavigation={true}
-                  showPagination={true}
-                  cardWidth="clamp(220px, 26vw, 320px)"
-                  onSelectSlide={(slide) => {
-                    if (slide.unitData) {
-                      handleSelectUnit(slide.unitData);
-                    }
-                  }}
-                />
-              </div>
+            <h2 className="mt-4 text-base font-bold text-zinc-950 dark:text-white">
+              {isVi ? "Không tìm thấy ô kho phù hợp" : "No matching storage units found"}
+            </h2>
+            <p className="mt-1.5 max-w-md text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
+              {isVi
+                ? "Thử chọn cơ sở khác, mở rộng kích thước hoặc đặt lại bộ lọc để xem toàn bộ danh sách ô kho đang trống."
+                : "Try selecting another facility, widening your size filter, or resetting filters to browse all available units."}
+            </p>
+            {isFiltering && (
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="mt-5 inline-flex h-10 items-center gap-2 rounded-lg bg-zinc-950 px-4 text-xs font-semibold text-white transition-colors hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white cursor-pointer"
+              >
+                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{isVi ? "Xem tất cả ô kho" : "View All Units"}</span>
+              </button>
             )}
           </div>
-        )}
+        ) : !error ? (
+          <section
+            aria-label={isVi ? "Lưới danh sách ô kho khả dụng" : "Available storage units grid"}
+            className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+          >
+            {filteredUnits.map((unit, index) => (
+              <StorageUnitCard
+                key={unit.id ?? `${unit.facilityId}-${unit.unitCode}-${index}`}
+                unit={unit}
+                index={index}
+                isVi={isVi}
+                formatCurrency={formatCurrency}
+              />
+            ))}
+          </section>
+        ) : null}
       </main>
 
       <Footer />
