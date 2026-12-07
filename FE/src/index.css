@@ -831,12 +831,7 @@ html.lenis, html.lenis body { height: auto; }
   color: #a5b4fc !important;
 }
 
-.dark .bg-purple-50,
-.dark .bg-purple-100 {
-  background-color: rgba(88, 28, 135, 0.6) !important;
-  border-color: #6b21a8 !important;
-  color: #d8b4fe !important;
-}
+
 
 /* High Contrast Input & Select Carets and Focus */
 .dark input,
@@ -1244,6 +1239,674 @@ html:not(.dark) .auth-console button[type="submit"] {
   border-color: #968cff !important;
   background: rgba(8, 12, 28, 0.82) !important;
   box-shadow: 0 0 0 4px rgba(150, 140, 255, 0.14) !important;
+}
+
+/* =========================================================================
+   AUTH ART DIRECTION — OBSIDIAN / OFF-WHITE / COMMAND COBALT
+   Inspired by the supplied reference palette; no purple or neon glow.
+   ========================================================================= */
+:root {
+  --auth-obsidian: #0a070a;
+  --auth-off-white: #fdfbfd;
+  --auth-cobalt: #154bce;
+  --auth-cobalt-dark: #0f3aa6;
+  --auth-line: #d8d8de;
+  --auth-muted: #74747d;
+}
+
+.auth-aurora {
+  background: var(--auth-off-white) !important;
+  color: var(--auth-obsidian) !important;
+}
+
+.auth-aurora > div.fixed.inset-0 {
+  display: none !important;
+}
+
+.auth-topbar {
+  border-color: #e5e3e7 !important;
+  background: rgba(253, 251, 253, 0.94) !important;
+  backdrop-filter: none !important;
+}
+
+.auth-topbar .text-blue-600,
+.auth-topbar .text-blue-400 {
+  color: var(--auth-cobalt) !important;
+}
+
+.auth-showcase {
+  border: 1px solid var(--auth-obsidian) !important;
+  border-radius: 1.25rem !important;
+  background: var(--auth-obsidian) !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+
+.auth-showcase::before,
+.auth-showcase::after {
+  display: none !important;
+}
+
+.auth-showcase h2,
+.auth-showcase h2 span {
+  color: var(--auth-off-white) !important;
+}
+
+.auth-showcase h2 span {
+  text-decoration: underline;
+  text-decoration-color: var(--auth-cobalt);
+  text-decoration-thickness: 0.12em;
+  text-underline-offset: 0.08em;
+}
+
+.auth-showcase p,
+.auth-showcase .text-zinc-500,
+.auth-showcase .text-zinc-600,
+.auth-showcase .text-zinc-400 {
+  color: #bdb9c0 !important;
+}
+
+.auth-locker-grid {
+  border-color: #3b373d !important;
+  background: #121015 !important;
+  box-shadow: none !important;
+}
+
+.auth-locker-item {
+  border-color: #454149 !important;
+  background: #fdfbfd !important;
+  box-shadow: none !important;
+}
+
+.auth-locker-item .text-zinc-900,
+.auth-locker-item .text-zinc-100 {
+  color: var(--auth-obsidian) !important;
+}
+
+.auth-locker-item .bg-emerald-500\/12,
+.auth-locker-item .bg-blue-500\/12 {
+  background: #e7efff !important;
+  color: var(--auth-cobalt) !important;
+}
+
+.auth-security {
+  border-color: #3b373d !important;
+  color: #c7c2c9 !important;
+}
+
+.auth-security .text-blue-600,
+.auth-security .text-blue-400,
+.auth-security .text-emerald-600,
+.auth-security .text-emerald-400 {
+  color: #75a0ff !important;
+}
+
+.auth-console {
+  border: 1px solid #dedce2 !important;
+  border-radius: 1.25rem !important;
+  background: var(--auth-off-white) !important;
+  box-shadow: 0 16px 36px rgba(10, 7, 10, 0.08) !important;
+  backdrop-filter: none !important;
+}
+
+.auth-console::before {
+  height: 4px !important;
+  background: var(--auth-cobalt) !important;
+}
+
+.auth-console > span {
+  display: none !important;
+}
+
+.auth-console-content {
+  padding-top: 1.75rem !important;
+}
+
+.auth-tabs {
+  border-color: #e0dee4 !important;
+  background: #f1eff3 !important;
+  border-radius: 0.75rem !important;
+}
+
+.auth-tabs .bg-white,
+.auth-tabs .dark\:bg-zinc-800 {
+  background: var(--auth-off-white) !important;
+  box-shadow: 0 1px 0 rgba(10, 7, 10, 0.1) !important;
+}
+
+.auth-console .auth-input {
+  border-color: var(--auth-line) !important;
+  background: #f7f6f8 !important;
+  border-radius: 0.75rem !important;
+}
+
+.auth-console .auth-input:focus {
+  border-color: var(--auth-cobalt) !important;
+  background: var(--auth-off-white) !important;
+  box-shadow: 0 0 0 3px rgba(21, 75, 206, 0.13) !important;
+}
+
+.auth-console button[type="submit"] {
+  border-radius: 0.75rem !important;
+  background: var(--auth-cobalt) !important;
+  box-shadow: none !important;
+}
+
+.auth-console button[type="submit"]:hover:not(:disabled) {
+  background: var(--auth-cobalt-dark) !important;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+.auth-console .text-violet-600,
+.auth-console .text-violet-700,
+.auth-console .text-violet-400,
+.auth-console .text-blue-600,
+.auth-console .text-blue-700 {
+  color: var(--auth-cobalt) !important;
+}
+
+.auth-console .bg-violet-600,
+.auth-console .bg-violet-500 {
+  background: var(--auth-cobalt) !important;
+}
+
+.auth-console .border-violet-600,
+.auth-console .border-violet-400 {
+  border-color: var(--auth-cobalt) !important;
+}
+
+.auth-console .focus\:ring-violet-500\/20:focus {
+  --tw-ring-color: rgba(21, 75, 206, 0.16) !important;
+}
+
+html.dark .auth-aurora {
+  background: var(--auth-obsidian) !important;
+  color: var(--auth-off-white) !important;
+}
+
+html.dark .auth-topbar {
+  border-color: #2b272d !important;
+  background: rgba(10, 7, 10, 0.98) !important;
+}
+
+html.dark .auth-showcase {
+  border-color: #3a353c !important;
+  background: #0a070a !important;
+}
+
+html.dark .auth-console {
+  border-color: #37323a !important;
+  background: #151116 !important;
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.35) !important;
+}
+
+html.dark .auth-telemetry,
+html.dark .auth-tabs {
+  border-color: #37323a !important;
+  background: #1d1820 !important;
+}
+
+html.dark .auth-tabs .bg-white,
+html.dark .auth-tabs .dark\:bg-zinc-800 {
+  background: #28212b !important;
+}
+
+html.dark .auth-console .auth-input {
+  border-color: #403943 !important;
+  background: #0f0b10 !important;
+  color: var(--auth-off-white) !important;
+}
+
+html.dark .auth-console .auth-input:focus {
+  border-color: #4c7be3 !important;
+  background: #0a070a !important;
+  box-shadow: 0 0 0 3px rgba(21, 75, 206, 0.28) !important;
+}
+
+html.dark .auth-console button[type="submit"],
+html.dark .auth-console .bg-violet-600,
+html.dark .auth-console .bg-violet-500 {
+  background: var(--auth-cobalt) !important;
+}
+
+@media (max-width: 767px) {
+  .auth-console,
+  .auth-showcase {
+    border-radius: 1rem !important;
+  }
+}
+
+/* Final dark palette: graphite surfaces + restrained cobalt, zero purple/neon. */
+html.dark .auth-aurora,
+html.dark .auth-aurora .auth-showcase,
+html.dark .auth-showcase {
+  background: #0a070a !important;
+}
+
+html.dark .auth-topbar,
+html.dark .auth-footer {
+  background: #0a070a !important;
+  border-color: #292c32 !important;
+}
+
+html.dark .auth-console {
+  background: #15181d !important;
+  border-color: #343840 !important;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.3) !important;
+}
+
+html.dark .auth-console::before {
+  background: #154bce !important;
+}
+
+html.dark .auth-telemetry,
+html.dark .auth-tabs {
+  background: #111419 !important;
+  border-color: #30343c !important;
+}
+
+html.dark .auth-tabs .bg-white,
+html.dark .auth-tabs .dark\:bg-zinc-800 {
+  background: #20242d !important;
+  box-shadow: none !important;
+}
+
+html.dark .auth-console .auth-input {
+  background: #20242d !important;
+  border-color: #3b4049 !important;
+  color: #fdfbfd !important;
+}
+
+html.dark .auth-console .auth-input:focus {
+  border-color: #154bce !important;
+  background: #252a33 !important;
+  box-shadow: 0 0 0 3px rgba(21, 75, 206, 0.2) !important;
+}
+
+html.dark .auth-console button[type="submit"],
+html.dark .auth-console .bg-violet-600,
+html.dark .auth-console .bg-violet-500 {
+  background: #154bce !important;
+  color: #fdfbfd !important;
+  box-shadow: none !important;
+}
+
+html.dark .auth-console button[type="submit"]:hover:not(:disabled) {
+  background: #2b63da !important;
+}
+
+html.dark .auth-console .text-violet-400,
+html.dark .auth-console .text-violet-500,
+html.dark .auth-console .text-violet-600,
+html.dark .auth-console .text-purple-400,
+html.dark .auth-console .text-purple-500,
+html.dark .auth-console .text-purple-600 {
+  color: #79a0ff !important;
+}
+
+html.dark .auth-console .border-violet-400,
+html.dark .auth-console .border-violet-500,
+html.dark .auth-console .border-violet-600 {
+  border-color: #154bce !important;
+}
+
+html.dark .auth-locker-grid {
+  background: #111419 !important;
+  border-color: #30343c !important;
+}
+
+html.dark .auth-security {
+  border-color: #30343c !important;
+}
+
+html.dark .auth-console .bg-zinc-950\/60,
+html.dark .auth-console .bg-zinc-950 {
+  background: #20242d !important;
+}
+
+html.dark .auth-console .border-zinc-700,
+html.dark .auth-console .border-zinc-800 {
+  border-color: #3b4049 !important;
+}
+
+/* Hard stop for the remaining auth accents: no purple gradients or neon wash. */
+html.dark .auth-aurora {
+  background: #0a070a !important;
+}
+
+html.dark .auth-aurora > div.fixed.inset-0,
+html.dark .auth-showcase::before,
+html.dark .auth-showcase::after {
+  display: none !important;
+}
+
+html.dark .auth-showcase {
+  background: #111419 !important;
+  border: 1px solid #343840 !important;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28) !important;
+}
+
+html.dark .auth-console button[type="submit"],
+html.dark .auth-console button.bg-blue-600,
+html.dark .auth-console button.dark\:bg-blue-600,
+html.dark .auth-console button[class*="bg-violet-"],
+html.dark .auth-console button[class*="bg-purple-"] {
+  background: #154bce !important;
+  background-image: none !important;
+  color: #fdfbfd !important;
+  box-shadow: none !important;
+}
+
+html.dark .auth-console button[type="submit"]:hover:not(:disabled),
+html.dark .auth-console button.bg-blue-600:hover:not(:disabled),
+html.dark .auth-console button.dark\:bg-blue-600:hover:not(:disabled) {
+  background: #2b63da !important;
+}
+
+/* Light auth mode: neutral paper surfaces, cobalt accents only. */
+html:not(.dark) .auth-aurora,
+html:not(.dark) .auth-showcase {
+  background: #fdfbfd !important;
+  background-image: none !important;
+}
+
+html:not(.dark) .auth-aurora > div.fixed.inset-0,
+html:not(.dark) .auth-showcase::before,
+html:not(.dark) .auth-showcase::after {
+  display: none !important;
+}
+
+html:not(.dark) .auth-showcase {
+  border: 1px solid #d9dde5 !important;
+  box-shadow: 0 18px 40px rgba(18, 24, 33, 0.08) !important;
+}
+
+html:not(.dark) .auth-showcase h2 span,
+html:not(.dark) .auth-showcase .text-violet-600,
+html:not(.dark) .auth-console .text-violet-600,
+html:not(.dark) .auth-console .text-violet-700 {
+  color: #154bce !important;
+}
+
+html:not(.dark) .auth-console button[type="submit"],
+html:not(.dark) .auth-console button.bg-zinc-900,
+html:not(.dark) .auth-console button.bg-blue-600,
+html:not(.dark) .auth-console button[class*="bg-violet-"],
+html:not(.dark) .auth-console button[class*="bg-purple-"] {
+  background: #154bce !important;
+  background-image: none !important;
+  color: #fdfbfd !important;
+  box-shadow: none !important;
+}
+
+html:not(.dark) .auth-console button[type="submit"]:hover:not(:disabled),
+html:not(.dark) .auth-console button.bg-zinc-900:hover:not(:disabled),
+html:not(.dark) .auth-console button.bg-blue-600:hover:not(:disabled) {
+  background: #2b63da !important;
+}
+
+/* Blueprint storage background: quiet technical grid, no gradients or glow. */
+.auth-aurora {
+  background-color: #0a070a !important;
+  background-image: none !important;
+}
+
+.auth-aurora::before {
+  opacity: 1 !important;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px) !important;
+  background-size: 42px 42px !important;
+  mask-image: none !important;
+}
+
+html:not(.dark) .auth-aurora {
+  background-color: #fdfbfd !important;
+}
+
+html:not(.dark) .auth-aurora::before {
+  background-image:
+    linear-gradient(rgba(15, 23, 42, 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(15, 23, 42, 0.055) 1px, transparent 1px) !important;
+}
+
+/* Storage-module pattern: offset unit blocks instead of a generic grid. */
+.auth-aurora {
+  background-color: #0a070a !important;
+  background-image:
+    linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, transparent 0 47px, rgba(21, 75, 206, 0.12) 47px 48px, transparent 48px 96px) !important;
+  background-size: 96px 64px, 96px 64px, 192px 128px !important;
+  background-position: 0 0, 0 0, 24px 32px !important;
+}
+
+.auth-aurora::before {
+  opacity: 1 !important;
+  background-image:
+    linear-gradient(90deg, transparent 0 71px, rgba(21, 75, 206, 0.16) 71px 72px, transparent 72px 144px),
+    linear-gradient(transparent 0 39px, rgba(255, 255, 255, 0.055) 39px 40px, transparent 40px 80px) !important;
+  background-size: 144px 80px !important;
+  background-position: 20px 12px !important;
+  mask-image: none !important;
+}
+
+html:not(.dark) .auth-aurora {
+  background-color: #fdfbfd !important;
+  background-image:
+    linear-gradient(90deg, rgba(15, 23, 42, 0.05) 1px, transparent 1px),
+    linear-gradient(rgba(15, 23, 42, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, transparent 0 47px, rgba(21, 75, 206, 0.12) 47px 48px, transparent 48px 96px) !important;
+}
+
+html:not(.dark) .auth-aurora::before {
+  background-image:
+    linear-gradient(90deg, transparent 0 71px, rgba(21, 75, 206, 0.14) 71px 72px, transparent 72px 144px),
+    linear-gradient(transparent 0 39px, rgba(15, 23, 42, 0.045) 39px 40px, transparent 40px 80px) !important;
+}
+
+/* Editorial depth: sparse unit markers keep the pattern from feeling flat. */
+.auth-aurora::after {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  content: "";
+  opacity: 0.6;
+  background-image:
+    radial-gradient(circle at 2px 2px, rgba(21, 75, 206, 0.34) 0 2px, transparent 2.5px),
+    linear-gradient(90deg, transparent 0 143px, rgba(255, 255, 255, 0.035) 143px 144px, transparent 144px 288px);
+  background-size: 192px 128px, 288px 192px;
+  background-position: 18px 22px, 0 0;
+}
+
+html:not(.dark) .auth-aurora::after {
+  background-image:
+    radial-gradient(circle at 2px 2px, rgba(21, 75, 206, 0.28) 0 2px, transparent 2.5px),
+    linear-gradient(90deg, transparent 0 143px, rgba(15, 23, 42, 0.035) 143px 144px, transparent 144px 288px);
+}
+
+/* Stronger module edges and a more intentional dark-mode hierarchy. */
+.auth-aurora {
+  background-image:
+    linear-gradient(90deg, rgba(255, 255, 255, 0.07) 0 2px, transparent 2px),
+    linear-gradient(rgba(255, 255, 255, 0.07) 0 2px, transparent 2px),
+    linear-gradient(90deg, transparent 0 46px, rgba(21, 75, 206, 0.2) 46px 48px, transparent 48px 96px) !important;
+}
+
+.auth-aurora::before {
+  background-image:
+    linear-gradient(90deg, transparent 0 70px, rgba(21, 75, 206, 0.24) 70px 72px, transparent 72px 144px),
+    linear-gradient(transparent 0 38px, rgba(255, 255, 255, 0.08) 38px 40px, transparent 40px 80px) !important;
+}
+
+html:not(.dark) .auth-aurora {
+  background-image:
+    linear-gradient(90deg, rgba(15, 23, 42, 0.075) 0 2px, transparent 2px),
+    linear-gradient(rgba(15, 23, 42, 0.075) 0 2px, transparent 2px),
+    linear-gradient(90deg, transparent 0 46px, rgba(21, 75, 206, 0.18) 46px 48px, transparent 48px 96px) !important;
+}
+
+html:not(.dark) .auth-aurora::before {
+  background-image:
+    linear-gradient(90deg, transparent 0 70px, rgba(21, 75, 206, 0.2) 70px 72px, transparent 72px 144px),
+    linear-gradient(transparent 0 38px, rgba(15, 23, 42, 0.06) 38px 40px, transparent 40px 80px) !important;
+}
+
+html.dark .auth-showcase {
+  background: #111419 !important;
+  border-color: #48505b !important;
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.38) !important;
+}
+
+html.dark .auth-console {
+  background: #15181d !important;
+  border-color: #48505b !important;
+}
+
+html.dark .auth-tabs,
+html.dark .auth-locker-grid {
+  border-color: #414954 !important;
+  background: #0f1217 !important;
+}
+
+html.dark .auth-locker-item {
+  border-color: #414954 !important;
+  background: #1b2028 !important;
+}
+
+html.dark .auth-console .auth-input {
+  border-color: #4a5360 !important;
+  background: #202630 !important;
+}
+
+/* Statement borders: oversized edges and lifted storage cells. */
+.auth-aurora {
+  background-image:
+    linear-gradient(90deg, rgba(255, 255, 255, 0.13) 0 3px, transparent 3px),
+    linear-gradient(rgba(255, 255, 255, 0.13) 0 3px, transparent 3px),
+    linear-gradient(90deg, transparent 0 45px, rgba(21, 75, 206, 0.34) 45px 48px, transparent 48px 96px) !important;
+}
+
+.auth-aurora::before {
+  background-image:
+    linear-gradient(90deg, transparent 0 69px, rgba(21, 75, 206, 0.4) 69px 72px, transparent 72px 144px),
+    linear-gradient(transparent 0 37px, rgba(255, 255, 255, 0.14) 37px 40px, transparent 40px 80px) !important;
+}
+
+html:not(.dark) .auth-aurora {
+  background-image:
+    linear-gradient(90deg, rgba(15, 23, 42, 0.13) 0 3px, transparent 3px),
+    linear-gradient(rgba(15, 23, 42, 0.13) 0 3px, transparent 3px),
+    linear-gradient(90deg, transparent 0 45px, rgba(21, 75, 206, 0.3) 45px 48px, transparent 48px 96px) !important;
+}
+
+html:not(.dark) .auth-aurora::before {
+  background-image:
+    linear-gradient(90deg, transparent 0 69px, rgba(21, 75, 206, 0.36) 69px 72px, transparent 72px 144px),
+    linear-gradient(transparent 0 37px, rgba(15, 23, 42, 0.11) 37px 40px, transparent 40px 80px) !important;
+}
+
+.auth-showcase,
+.auth-console {
+  border-width: 3px !important;
+}
+
+.auth-locker-grid {
+  border-width: 2px !important;
+}
+
+.auth-locker-item {
+  border-width: 2px !important;
+  box-shadow: 0 4px 0 rgba(15, 23, 42, 0.16) !important;
+}
+
+html.dark .auth-showcase,
+html.dark .auth-console {
+  border-color: #657080 !important;
+}
+
+html.dark .auth-locker-grid,
+html.dark .auth-locker-item {
+  border-color: #596574 !important;
+}
+
+html.dark .auth-locker-item {
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.5) !important;
+}
+
+html:not(.dark) .auth-showcase,
+html:not(.dark) .auth-console {
+  border-color: #172033 !important;
+}
+
+html:not(.dark) .auth-locker-grid,
+html:not(.dark) .auth-locker-item {
+  border-color: #334155 !important;
+}
+
+/* Keep the module lines above the canvas background but below the UI. */
+.auth-aurora::before,
+.auth-aurora::after {
+  z-index: 1 !important;
+}
+
+html.dark .auth-showcase,
+html.dark .auth-console {
+  outline: 1px solid rgba(148, 163, 184, 0.55) !important;
+  box-shadow:
+    0 20px 44px rgba(0, 0, 0, 0.42),
+    inset 0 0 0 1px rgba(203, 213, 225, 0.16) !important;
+}
+
+html.dark .auth-locker-grid,
+html.dark .auth-locker-item,
+html.dark .auth-tabs,
+html.dark .auth-input {
+  box-shadow: inset 0 0 0 1px rgba(148, 163, 184, 0.2) !important;
+}
+
+/* Keep login and registration cards on the same top anchor while their heights change. */
+.auth-main {
+  align-items: flex-start !important;
+  padding-top: 2.5rem !important;
+}
+
+.auth-panel-wrap {
+  margin-top: 0 !important;
+  margin-bottom: 2rem;
+}
+
+/* Opaque selected tab pill for a clearer state during the route transition. */
+html:not(.dark) .auth-tabs .bg-white {
+  background: #ffffff !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.1), inset 0 0 0 1px rgba(15, 23, 42, 0.08) !important;
+}
+
+html.dark .auth-tabs .dark\:bg-zinc-800 {
+  background: #2b313c !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(203, 213, 225, 0.18) !important;
+}
+
+/* Persistent auth views: both forms share one stage, so route changes never resize the card abruptly. */
+.auth-form-stage {
+  position: relative;
+  min-height: 650px;
+}
+
+.auth-form-scene {
+  min-width: 0;
+  opacity: 1;
+  transform: translateX(0);
+  transition: opacity 240ms ease, transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-form-scene {
+    transition: none;
+  }
 }
 
 @media (max-width: 767px) {
