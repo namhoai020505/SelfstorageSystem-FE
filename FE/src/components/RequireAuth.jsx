@@ -1,7 +1,7 @@
 import { Navigate, Outlet, useLocation, useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 import { useLanguage } from "../context/LanguageContext";
-import { ADMIN_ROLES, MANAGER_ROLES, STAFF_ROLES, hasAnyRole } from "../constants/roles";
+import { ADMIN_ROLES, MANAGER_ROLES, OPERATIONS_ROLES, STAFF_ROLES, hasAnyRole } from "../constants/roles";
 
 /**
  * Route protection wrapper for actions & pages that require an authenticated user.
@@ -34,11 +34,17 @@ export function RequireAuth({ allowedRoles, children }) {
   }
 
   if (allowedRoles && allowedRoles.length > 0) {
-    const roles = (user?.roles || []).map((r) => r.toLowerCase());
+    const roles = (user?.roles || []).map((r) => String(r || "").toLowerCase());
     const hasPermission = roles.some((r) => allowedRoles.includes(r.toLowerCase()));
     if (!hasPermission) {
-      const allowsManager = allowedRoles.some((r) => MANAGER_ROLES.includes(r.toLowerCase()));
-      const isTargetingAdmin = !allowsManager && allowedRoles.some((r) => ADMIN_ROLES.includes(r.toLowerCase()));
+      const normalizedAllowed = allowedRoles.map((r) => String(r || "").toLowerCase());
+      const allowsManager = normalizedAllowed.some((r) => MANAGER_ROLES.includes(r));
+      const allowsOperations = normalizedAllowed.some((r) => OPERATIONS_ROLES.includes(r));
+      const isTargetingAdmin = !allowsManager && !allowsOperations && normalizedAllowed.some((r) => ADMIN_ROLES.includes(r));
+      const isTargetingOperations = !allowsManager && allowsOperations && !normalizedAllowed.some((r) => ADMIN_ROLES.includes(r));
+
+      const isAdmin = hasAnyRole(roles, ADMIN_ROLES);
+      const isOperations = hasAnyRole(roles, OPERATIONS_ROLES);
       const isManager = hasAnyRole(roles, MANAGER_ROLES);
       const isStaff = hasAnyRole(roles, STAFF_ROLES);
 
@@ -54,6 +60,8 @@ export function RequireAuth({ allowedRoles, children }) {
             <p className="mt-2 text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
               {isTargetingAdmin
                 ? "Trang này yêu cầu quyền Quản trị viên hệ thống (System Administrator). Tài khoản hiện tại của bạn không có quyền truy cập."
+                : isTargetingOperations
+                ? "Trang này yêu cầu quyền Quản lý Vận hành Kinh doanh (Business Operations Manager). Tài khoản hiện tại của bạn không có quyền truy cập."
                 : "Bạn không có quyền thực hiện hoặc xem nội dung của trang này."}
             </p>
 
@@ -78,6 +86,34 @@ export function RequireAuth({ allowedRoles, children }) {
                 >
                   Đăng nhập bằng tài khoản Quản trị viên (admin@gmail.com)
                 </button>
+              )}
+              {isTargetingOperations && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    logout();
+                    navigate("/login", { state: { email: "operations@gmail.com" } });
+                  }}
+                  className="w-full rounded-xl bg-zinc-900 dark:bg-zinc-100 py-2.5 text-xs font-bold text-white dark:text-zinc-900 shadow-sm hover:opacity-90 transition cursor-pointer"
+                >
+                  Đăng nhập bằng tài khoản Điều hành (operations@gmail.com)
+                </button>
+              )}
+              {isOperations && (
+                <Link
+                  to="/ops-overview"
+                  className="w-full rounded-xl border border-zinc-200 dark:border-zinc-700 py-2.5 text-xs font-bold text-zinc-800 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-800 transition"
+                >
+                  Về Cổng Điều hành Kinh doanh (Operations)
+                </Link>
+              )}
+              {isAdmin && (
+                <Link
+                  to="/admin-users"
+                  className="w-full rounded-xl border border-zinc-200 dark:border-zinc-700 py-2.5 text-xs font-bold text-zinc-800 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-800 transition"
+                >
+                  Về Cổng Quản trị Hệ thống (Users & Roles)
+                </Link>
               )}
               {isManager && (
                 <Link

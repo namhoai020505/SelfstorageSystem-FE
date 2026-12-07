@@ -21,8 +21,9 @@ function ManagementShell() {
   const closeMobileSidebar = useCallback(() => setMobileSidebarOpen(false), []);
   const toggleSidebarCollapsed = useCallback(() => setSidebarCollapsed((prev) => !prev), []);
 
-  // Check if current route is an Admin route or user is Admin
+  // Admin portal uses horizontal topbar reference chrome; Operations & Manager use collapsible left sidebar
   const isAdminView = Boolean(profile?.isAdmin || pathname.startsWith("/admin-"));
+  const isOperationsView = Boolean(profile?.isOperations || pathname.startsWith("/ops-"));
 
   // Khớp item menu đang kích hoạt: chính xác hoặc tiền tố cho các trang chi tiết
   const activeId = sidebarNav
@@ -30,11 +31,13 @@ function ManagementShell() {
     .find(
       (item) =>
         pathname === item.to ||
-        (item.to !== "/admin-overview" && pathname.startsWith(item.to))
+        (item.to !== "/ops-overview" &&
+          item.to !== "/manager-dashboard" &&
+          pathname.startsWith(`${item.to}/`))
     )?.id;
 
-  // Hiển thị thanh FacilitySwitcher khi đang ở các trang Manager để quản lý kho
-  const isManagerRoute = pathname.startsWith("/manager-");
+  // Chỉ hiển thị FacilitySwitcher cho Facility Manager tại các trang /manager-*
+  const showFacilitySwitcher = Boolean(profile?.isManager && pathname.startsWith("/manager-"));
 
   return (
     <div className={`admin-shell ${isAdminView ? "admin-reference" : ""} relative flex min-h-screen bg-white dark:bg-zinc-950 text-[#0b1c30] dark:text-zinc-100`}>
@@ -43,7 +46,8 @@ function ManagementShell() {
         activeId={activeId}
         isOpen={mobileSidebarOpen}
         onClose={closeMobileSidebar}
-        isAdmin={Boolean(isAdminView)}
+        isAdmin={isAdminView}
+        isOperations={isOperationsView}
         collapsed={sidebarCollapsed}
         onToggleCollapse={toggleSidebarCollapsed}
       />
@@ -56,7 +60,7 @@ function ManagementShell() {
           logout={logout}
           onToggleMobileSidebar={() => setMobileSidebarOpen((prev) => !prev)}
         />
-        {isManagerRoute && <FacilitySwitcher />}
+        {showFacilitySwitcher && <FacilitySwitcher />}
         <main id="admin-content" className="admin-content min-w-0 flex-1 w-full px-4 py-6 lg:px-8 lg:py-8">
           <Outlet />
         </main>
@@ -66,9 +70,7 @@ function ManagementShell() {
 }
 
 /**
- * Layout hợp nhất cho toàn bộ giao diện quản trị (Admin & Manager).
- * Đảm bảo dùng chung khung giao diện (Sidebar, Topbar, FacilityProvider)
- * nhưng vẫn phân quyền và tách biệt các chức năng và Dashboard của từng bên.
+ * Layout hợp nhất cho 3 giao diện quản trị độc lập (Admin, Business Operations Manager & Facility Manager).
  */
 export function AdminLayouts() {
   return (

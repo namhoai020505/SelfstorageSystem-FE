@@ -271,7 +271,7 @@ export default function AdminUserDetail() {
                     <strong className="text-slate-800 font-semibold">{user.phoneNumber || "—"}</strong>
                   </div>
 
-                  {isFacilityStaffOrManager && employee && (
+                  {employee && (
                     <>
                       <div className="rounded-lg bg-slate-50 p-2.5 border border-slate-100">
                         <span className="text-[11px] font-semibold text-slate-400 block mb-0.5 flex items-center gap-1">
@@ -289,7 +289,7 @@ export default function AdminUserDetail() {
                     </>
                   )}
 
-                  {!isFacilityStaffOrManager && (
+                  {!employee && (
                     <>
                       <div className="rounded-lg bg-slate-50 p-2.5 border border-slate-100">
                         <span className="text-[11px] font-semibold text-slate-400 block mb-0.5">
