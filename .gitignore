@@ -38,9 +38,12 @@ dist-ssr
 /.oxlintrc.json
 /.env.example
 .vs/slnx.sqlite
-.vs/SelfstorageSystem-FE.slnx/FileContentIndex/e7192f28-4658-480c-98a7-93c2e764eaac.vsidx
-.vs/SelfstorageSystem-FE.slnx/FileContentIndex/ddcab795-bffd-4fb0-bf7b-5b8144004fb1.vsidx
-.vs/SelfstorageSystem-FE.slnx/FileContentIndex/bee66482-6e58-46d5-9a35-719abfb92163.vsidx
-.vs/SelfstorageSystem-FE.slnx/FileContentIndex/2cf7955b-e019-4257-9630-d191b3db40e3.vsidx
-.vs/SelfstorageSystem-FE.slnx/FileContentIndex/025422b3-10b4-43e0-aa0e-4cd657a50e4c.vsidx
+
 .vs/SelfstorageSystem-FE.slnx/config/applicationhost.config
+
+
+.vs/SelfstorageSystem-FE.slnx/FileContentIndex/e7192f28-4658-480c-98a7-93c2e764eaac.vsidx
+.vs/SelfstorageSystem-FE.slnx/FileContentIndex/bee66482-6e58-46d5-9a35-719abfb92163.vsidx
+.vs/SelfstorageSystem-FE.slnx/FileContentIndex/4b2ed999-6b2b-475b-b2d6-553afc38aaca.vsidx
+.vs/SelfstorageSystem-FE.slnx/FileContentIndex/0b28dd78-4fd2-4f57-b690-cd5eff507f41.vsidx
+.vs/SelfstorageSystem-FE.slnx/FileContentIndex/025422b3-10b4-43e0-aa0e-4cd657a50e4c.vsidx
