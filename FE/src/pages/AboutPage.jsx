@@ -1,5 +1,5 @@
-import { useMemo } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useMemo } from "react";
+import { Link, useLocation } from "react-router-dom";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -35,6 +35,18 @@ const SIZE_VISUAL_SCALE = {
 export default function AboutPage() {
   const { lang, formatCurrency } = useLanguage();
   const isVi = lang === "vi";
+  const { hash } = useLocation();
+
+  useEffect(() => {
+    if (hash === "#size-guide") {
+      const target = document.getElementById("size-guide");
+      if (target) {
+        requestAnimationFrame(() => {
+          target.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+      }
+    }
+  }, [hash]);
 
   const {
     activeSizeTab,
