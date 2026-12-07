@@ -380,34 +380,6 @@ html.lenis body {
   outline-offset: 1px;
 }
 
-.auth-aurora {
-  background-color: var(--color-neutral-bg);
-  background-image:
-    radial-gradient(circle at 12% 8%, rgba(37, 99, 235, 0.11), transparent 24rem),
-    radial-gradient(circle at 88% 82%, rgba(16, 185, 129, 0.08), transparent 24rem);
-}
-
-.auth-aurora::before {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  content: "";
-  opacity: 0.72;
-  background-image:
-    linear-gradient(to right, var(--vault-grid-line) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--vault-grid-line) 1px, transparent 1px);
-  background-size: 36px 36px;
-  mask-image: linear-gradient(to bottom, black, transparent 86%);
-}
-
-.dark .auth-aurora {
-  background-color: #09090b;
-  background-image:
-    radial-gradient(circle at 12% 8%, rgba(37, 99, 235, 0.2), transparent 26rem),
-    radial-gradient(circle at 88% 82%, rgba(16, 185, 129, 0.1), transparent 24rem);
-}
-
 .auth-topbar,
 .auth-footer {
   border-color: rgba(228, 228, 231, 0.88);
@@ -420,101 +392,6 @@ html.lenis body {
   border-color: rgba(39, 39, 42, 0.9);
   background: rgba(9, 9, 11, 0.84);
   box-shadow: none;
-}
-
-.auth-main {
-  padding-top: 2rem;
-  padding-bottom: 2rem;
-}
-
-.auth-layout {
-  max-width: 1100px;
-  gap: 1.5rem;
-}
-
-.auth-showcase {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  border-color: rgba(228, 228, 231, 0.95);
-  background:
-    radial-gradient(circle at 88% 6%, rgba(37, 99, 235, 0.14), transparent 14rem),
-    radial-gradient(circle at 10% 96%, rgba(16, 185, 129, 0.11), transparent 15rem),
-    linear-gradient(155deg, #ffffff 0%, #f8fafc 55%, #f4f7fb 100%);
-  box-shadow: 0 24px 60px rgba(24, 24, 27, 0.08);
-}
-
-.auth-showcase::before,
-.auth-showcase::after {
-  position: absolute;
-  z-index: -1;
-  content: "";
-  border-radius: 9999px;
-}
-
-.auth-showcase::before {
-  top: -6rem;
-  right: -5rem;
-  width: 15rem;
-  height: 15rem;
-  border: 1px solid rgba(37, 99, 235, 0.12);
-  box-shadow:
-    0 0 0 26px rgba(37, 99, 235, 0.035),
-    0 0 0 53px rgba(37, 99, 235, 0.02);
-}
-
-.auth-showcase::after {
-  bottom: -8rem;
-  left: -6rem;
-  width: 16rem;
-  height: 16rem;
-  background: rgba(16, 185, 129, 0.1);
-  filter: blur(42px);
-}
-
-.auth-showcase > * {
-  position: relative;
-  z-index: 1;
-}
-
-.dark .auth-showcase {
-  border-color: rgba(39, 39, 42, 0.95);
-  background:
-    radial-gradient(circle at 86% 6%, rgba(37, 99, 235, 0.28), transparent 14rem),
-    radial-gradient(circle at 12% 100%, rgba(16, 185, 129, 0.16), transparent 16rem),
-    linear-gradient(155deg, #111114 0%, #151822 52%, #111319 100%);
-  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.45);
-}
-
-.dark .auth-showcase::before {
-  border-color: rgba(255, 255, 255, 0.08);
-  box-shadow:
-    0 0 0 26px rgba(255, 255, 255, 0.025),
-    0 0 0 53px rgba(255, 255, 255, 0.015);
-}
-
-.auth-locker-grid {
-  border-color: rgba(228, 228, 231, 0.9);
-  background: rgba(244, 244, 245, 0.72);
-  box-shadow: 0 10px 24px rgba(24, 24, 27, 0.04) inset;
-}
-
-.dark .auth-locker-grid {
-  border-color: rgba(63, 63, 70, 0.65);
-  background: rgba(9, 9, 11, 0.56);
-  box-shadow: 0 18px 32px rgba(0, 0, 0, 0.25) inset;
-}
-
-.auth-locker-item {
-  border-color: rgba(228, 228, 231, 0.95);
-  background: rgba(255, 255, 255, 0.92);
-  box-shadow: 0 2px 8px rgba(24, 24, 27, 0.04);
-}
-
-.dark .auth-locker-item {
-  border-color: rgba(63, 63, 70, 0.55);
-  background: rgba(24, 24, 27, 0.82);
-  backdrop-filter: blur(10px);
 }
 
 .auth-console {
@@ -583,10 +460,6 @@ html.lenis body {
 }
 
 @media (max-width: 767px) {
-  .auth-aurora::before {
-    opacity: 0.4;
-  }
-
   .auth-main {
     padding-top: 1.25rem;
     padding-bottom: 1.25rem;
