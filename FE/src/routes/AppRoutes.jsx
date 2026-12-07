@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { Routes, Route, Navigate, useLocation, Link } from "react-router-dom";
+import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import PageTransition from "../components/PageTransition";
 import CustomerLayouts from "../layouts/CustomerLayouts";
 import StaffLayouts from "../layouts/StaffLayouts";
@@ -49,13 +49,19 @@ const ManagerDelinquentCases = lazy(() => import("../pages/ManagerDelinquentCase
 const ManagerFacilityUsersPage = lazy(() => import("../pages/ManagerFacilityUsersPage"));
 const ManagerTicketsPage = lazy(() => import("../pages/ManagerTicketsPage"));
 const ManagerExpiringContractsPage = lazy(() => import("../pages/ManagerExpiringContractsPage"));
-const ManagerPricing = lazy(() => import("../pages/ManagerPricing"));
+const ManagerPricingPage = lazy(() => import("../pages/ManagerPricingPage"));
 
-// Lazy-loaded business operations & admin governance portals
+// Lazy-loaded business operations portal
 const AdminDashboard = lazy(() => import("../pages/AdminDashboard"));
+const AdminCrudPage = lazy(() => import("../pages/AdminCrudPage"));
+const OperationsPoliciesPage = lazy(() => import("../pages/OperationsPoliciesPage"));
+const OperationsPricingPage = lazy(() => import("../pages/OperationsPricingPage"));
+const OperationsPromotionsPage = lazy(() => import("../pages/OperationsPromotionsPage"));
+const OperationsReportsPage = lazy(() => import("../pages/OperationsReportsPage"));
+
+// Lazy-loaded system administrator portal
 const AdminUsers = lazy(() => import("../pages/AdminUsers"));
 const AdminUserDetail = lazy(() => import("../pages/AdminUserDetail"));
-const AdminCrudPage = lazy(() => import("../pages/AdminCrudPage"));
 const AdminAuditLog = lazy(() => import("../pages/AdminAuditLog"));
 
 function RouteSuspenseFallback() {
@@ -68,35 +74,6 @@ function RouteSuspenseFallback() {
         </span>
         <span className="text-[12px] font-semibold text-[#8996a9]">{t("common.loading", "Đang tải dữ liệu...")}</span>
       </div>
-    </div>
-  );
-}
-
-function OperationsModulePlaceholder({ title, description, endpoint }) {
-  return (
-    <div className="reference-dashboard max-w-4xl mx-auto">
-      <section className="reference-card p-8 text-center">
-        <span className="inline-block rounded-full bg-blue-50 px-3 py-1 font-mono text-[11px] font-bold text-blue-700 border border-blue-200 mb-3">
-          SYS-OPS • WAVE 2 READY
-        </span>
-        <h1 className="text-xl font-bold text-slate-900">{title}</h1>
-        <p className="mt-2 text-xs text-slate-500 max-w-lg mx-auto leading-relaxed">
-          {description}
-        </p>
-        {endpoint && (
-          <p className="mt-3 font-mono text-[11px] text-slate-600 bg-slate-50 border border-slate-200 rounded-lg inline-block px-3 py-1.5">
-            API ready: {endpoint}
-          </p>
-        )}
-        <div className="mt-6 flex items-center justify-center gap-3">
-          <Link to="/ops-overview" className="reference-button-primary">
-            Back to Operations Overview
-          </Link>
-          <Link to="/ops-facilities" className="reference-button-secondary">
-            Manage Facilities
-          </Link>
-        </div>
-      </section>
     </div>
   );
 }
@@ -183,7 +160,7 @@ function AppRoutes() {
               <Route path="/manager-tickets" element={<ManagerTicketsPage />} />
               <Route path="/manager-move-outs" element={<ManagerExpiringContractsPage />} />
               <Route path="/manager-expiring-contracts" element={<ManagerExpiringContractsPage />} />
-              <Route path="/manager-pricing" element={<ManagerPricing />} />
+              <Route path="/manager-pricing" element={<ManagerPricingPage />} />
               <Route path="/manager-charge-proposals" element={<ManagerChargeProposals />} />
               <Route path="/manager-refund-approvals" element={<ManagerRefundApprovals />} />
               <Route path="/manager-agreements" element={<ManagerAgreements />} />
@@ -199,37 +176,10 @@ function AppRoutes() {
               <Route path="/ops-overview" element={<AdminDashboard />} />
               <Route path="/ops-facilities" element={<AdminCrudPage key="facilities" resource="facilities" />} />
               <Route path="/ops-facilities/:id" element={<AdminCrudPage key="facility-detail" resource="facilities" />} />
-              <Route path="/ops-pricing" element={<ManagerPricing />} />
-              <Route
-                path="/ops-policies"
-                element={
-                  <OperationsModulePlaceholder
-                    title="Rental Policies & Dynamic Transfer Limits"
-                    description="Publish general rental policy versions and configure dynamic transfer limits across all facilities. Full UI ships in Wave 2."
-                    endpoint="/api/v1/operations/policies & /api/v1/operations/policies/transfer-limits"
-                  />
-                }
-              />
-              <Route
-                path="/ops-promotions"
-                element={
-                  <OperationsModulePlaceholder
-                    title="Promotions & Fee Waivers"
-                    description="Create and manage system-wide discount vouchers and promotional campaigns. Full UI ships in Wave 2."
-                    endpoint="/api/v1/operations/promotions"
-                  />
-                }
-              />
-              <Route
-                path="/ops-reports"
-                element={
-                  <OperationsModulePlaceholder
-                    title="System Reports & CSV Export"
-                    description="Analyze system-wide revenue, occupancy, and agreement status breakdowns with UTF-8 BOM CSV export. Full UI ships in Wave 2."
-                    endpoint="/api/v1/operations/reports/system & /export"
-                  />
-                }
-              />
+              <Route path="/ops-policies" element={<OperationsPoliciesPage />} />
+              <Route path="/ops-pricing" element={<OperationsPricingPage />} />
+              <Route path="/ops-promotions" element={<OperationsPromotionsPage />} />
+              <Route path="/ops-reports" element={<OperationsReportsPage />} />
             </Route>
 
             {/* System Administrator governance portal: IAM, Roles, Data Scope & Audit ONLY */}
