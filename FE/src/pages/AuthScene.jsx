@@ -6,11 +6,9 @@ import {
   BadgeCheck,
   Eye,
   EyeOff,
-  Fingerprint,
   Lock,
   Mail,
   Phone,
-  Shield,
   User,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
@@ -51,13 +49,6 @@ const INPUT_CLASS =
 
 const LABEL_CLASS =
   "mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-300";
-
-const STORAGE_HIGHLIGHTS = [
-  { code: "A-101", labelVi: "Kho hàng khô", labelEn: "Dry Storage", badgeVi: "Sẵn sàng", badgeEn: "Available", accent: "emerald" },
-  { code: "A-102", labelVi: "Kho điều hòa", labelEn: "Climate", badgeVi: "22°C", badgeEn: "22°C", accent: "emerald" },
-  { code: "B-201", labelVi: "Khóa thông minh", labelEn: "Smart Lock", badgeVi: "Mã PIN", badgeEn: "PIN", accent: "blue" },
-  { code: "B-204", labelVi: "Kho lạnh", labelEn: "Cold Unit", badgeVi: "-18°C", badgeEn: "-18°C", accent: "blue" },
-];
 
 function GoogleIcon() {
   return (
@@ -278,11 +269,11 @@ export default function AuthScene() {
   const isMismatch = hasConfirm && registerPassword !== confirmPassword;
 
   return (
-    <div className="auth-aurora relative flex min-h-screen flex-col overflow-x-hidden text-zinc-900 dark:text-zinc-100 transition-colors duration-200">
-      {/* Subtle Command Cobalt & Emerald Ambient Glow */}
+    <div className="vault-architectural-grid relative flex min-h-screen flex-col overflow-x-hidden text-zinc-900 dark:text-zinc-100 transition-colors duration-200">
+      {/* Subtle Command Cobalt Hero Wash */}
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 overflow-hidden">
-        <div className="absolute left-1/4 -top-40 h-[420px] w-[420px] rounded-full bg-blue-500/10 blur-[120px] dark:bg-blue-600/15" />
-        <div className="absolute -bottom-36 right-1/4 h-[360px] w-[360px] rounded-full bg-emerald-500/10 blur-[120px] dark:bg-emerald-500/10" />
+        <div className="absolute inset-0 vault-hero-spotlight" />
+        <div className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-[#FAFAFA] via-[#FAFAFA]/70 to-transparent dark:from-[#09090B] dark:via-[#09090B]/70" />
       </div>
 
       {/* Hidden real GSI container for triggering standard popup */}
@@ -313,92 +304,17 @@ export default function AuthScene() {
         </div>
       </header>
 
-      {/* Main Architectural Split Frame */}
-      <main className="auth-main relative z-10 flex flex-1 items-center justify-center px-4 py-6 sm:px-6">
-        <div className="auth-layout mx-auto grid w-full max-w-[1060px] grid-cols-1 items-stretch gap-6 md:grid-cols-12">
-          {/* LEFT PANEL: Platform Highlights (Visible from md: 768px+) */}
-          <section className="auth-showcase hidden md:col-span-5 md:flex flex-col justify-between rounded-2xl border p-6 backdrop-blur-xl">
-            <div className="space-y-4">
-              <h2 className="text-2xl font-extrabold leading-tight tracking-tight text-zinc-900 dark:text-white lg:text-[28px]">
-                {isVi ? (
-                  <>
-                    Không gian lưu trữ an toàn,{" "}
-                    <span className="text-blue-600 dark:text-blue-400">theo cách hiện đại.</span>
-                  </>
-                ) : (
-                  <>
-                    Smart, secure storage,{" "}
-                    <span className="text-blue-600 dark:text-blue-400">built for modern access.</span>
-                  </>
-                )}
-              </h2>
-
-              <p className="text-[13px] leading-relaxed text-zinc-600 dark:text-zinc-400">
-                {t(
-                  "auth.tech_subtitle",
-                  isVi
-                    ? "Quản lý ô kho thông minh với mã PIN/QR 24/7, theo dõi điều kiện bảo quản và hợp đồng minh bạch ngay trên tài khoản của bạn."
-                    : "Manage smart self-storage units with 24/7 PIN/QR gate access, climate options, and transparent contract tracking."
-                )}
-              </p>
-
-              {/* Storage Unit Options Overview */}
-              <div className="auth-locker-grid rounded-xl border p-3.5">
-                <div className="mb-2.5 text-[11px] font-semibold text-zinc-600 dark:text-zinc-400">
-                  {isVi ? "Các dòng ô kho tại Three Knight" : "Storage options at Three Knight"}
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  {STORAGE_HIGHLIGHTS.map((item) => (
-                    <div
-                      key={item.code}
-                      className="auth-locker-item flex items-center justify-between rounded-lg border px-2.5 py-2"
-                    >
-                      <div>
-                        <div className="font-mono text-[12px] font-bold text-zinc-900 dark:text-zinc-100">
-                          {item.code}
-                        </div>
-                        <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
-                          {isVi ? item.labelVi : item.labelEn}
-                        </div>
-                      </div>
-                      <span
-                        className={cn(
-                          "rounded px-1.5 py-0.5 text-[10px] font-semibold",
-                          item.accent === "emerald"
-                            ? "bg-emerald-500/12 text-emerald-700 dark:text-emerald-400"
-                            : "bg-blue-500/12 text-blue-700 dark:text-blue-300"
-                        )}
-                      >
-                        {isVi ? item.badgeVi : item.badgeEn}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            <div className="auth-security mt-5 flex items-center justify-between border-t border-zinc-200/80 dark:border-zinc-800 pt-3.5 text-[12px] font-medium text-zinc-600 dark:text-zinc-400">
-              <span className="inline-flex items-center gap-1.5">
-                <Shield className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
-                {isVi ? "An ninh 24/7" : "24/7 Security"}
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Fingerprint className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                {isVi ? "Mở khóa PIN & QR" : "PIN & QR Access"}
-              </span>
-            </div>
-          </section>
-
-          {/* RIGHT PANEL: Auth Form Card */}
-          <div className="auth-panel-wrap mx-auto w-full max-w-[480px] md:col-span-7 md:max-w-none">
-            <motion.section
-              layout
-              transition={{
-                layout: { duration: 0.28, ease: [0.22, 1, 0.36, 1] },
-              }}
-              className="auth-console relative rounded-2xl border backdrop-blur-xl"
-            >
-              <div className="auth-console-content p-5 sm:p-7">
+      {/* Centered Single Auth Card */}
+      <main className="auth-main relative z-10 mx-auto flex min-h-[calc(100vh-80px)] w-full flex-1 items-center justify-center px-4 py-8 sm:px-6">
+        <div className="mx-auto w-full max-w-[460px]">
+          <motion.section
+            layout
+            transition={{
+              layout: { duration: 0.28, ease: [0.22, 1, 0.36, 1] },
+            }}
+            className="auth-console relative rounded-2xl border backdrop-blur-xl"
+          >
+            <div className="auth-console-content p-5 sm:p-7">
                 {/* Segmented Tab Switcher */}
                 <div className="auth-tabs mb-5 flex rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-100/90 dark:bg-zinc-950 p-1">
                   <button
@@ -1054,7 +970,6 @@ export default function AuthScene() {
                 </AnimatePresence>
               </div>
             </motion.section>
-          </div>
         </div>
       </main>
 
