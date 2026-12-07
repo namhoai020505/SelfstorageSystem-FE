@@ -1,31 +1,72 @@
-import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import {
+  AlertTriangle,
+  Bell,
+  ChevronDown,
+  Headphones,
+  Info,
+  KeyRound,
+  LayoutDashboard,
+  Lock,
+  LogOut,
+  Menu,
+  ReceiptText,
+  ShieldAlert,
+  User,
+  Warehouse,
+  X,
+} from "lucide-react";
 import { useAuth } from "../hooks/useAuth";
 import { useLanguage } from "../context/LanguageContext";
 import { useSignalR } from "../context/SignalRContext";
 import LanguageSwitcher from "./LanguageSwitcher";
 import ThemeSwitcher from "./ThemeSwitcher";
+import { BrandLogo, BrandMark } from "./BrandLogo";
 import { ADMIN_ROLES, CUSTOMER_ROLES, MANAGER_ROLES, STAFF_ROLES, hasAnyRole } from "../constants/roles";
 
+export { BrandMark as ThreeKnightMark };
+
 const NAV_DEFINITIONS = [
-  { key: "rent", labelKey: "nav.rent", fallback: "Rent a Unit", to: "/home", style: "soft" },
-  { key: "my-units", labelKey: "nav.my_units", fallback: "My Units", to: "/my-units", style: "soft" },
-  { key: "access", labelKey: "nav.pin_code", fallback: "PIN Code", to: "/access-control", style: "hard" },
+  { key: "about", labelKey: "nav.about", fallbackVi: "Giới thiệu", fallbackEn: "About", to: "/", style: "soft", icon: Info, isPublic: true },
+  { key: "rent", labelKey: "nav.rent", fallbackVi: "Thuê ô kho", fallbackEn: "Rent a Unit", to: "/units", style: "soft", icon: Warehouse, isPublic: true },
+  { key: "my-units", labelKey: "nav.my_units", fallbackVi: "Kho của tôi", fallbackEn: "My Units", to: "/my-units", style: "soft", icon: LayoutDashboard, isPublic: false },
+  { key: "access", labelKey: "nav.pin_code", fallbackVi: "Mã PIN mở kho", fallbackEn: "PIN Code", to: "/access-control", style: "hard", icon: KeyRound, isPublic: false },
 ];
 
 const ACTIVE_CLASS = {
-  soft: "bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 font-semibold",
-  hard: "bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 font-semibold",
+  soft: "bg-zinc-100 text-zinc-950 font-semibold dark:bg-zinc-800 dark:text-white",
+  hard: "bg-zinc-950 text-white font-semibold dark:bg-zinc-100 dark:text-zinc-950",
 };
 
 // Shared top navigation bar used by customer and staff portals.
 function Header({ active, showUserBadge = true, hideCustomerNav = false }) {
   const { user, logout, refreshUser } = useAuth();
-  const { t } = useLanguage();
+  const { t, lang, formatCurrency } = useLanguage();
+  const isVi = lang === "vi";
+  const label = (vi, en) => (isVi ? vi : en);
   const { subscribe } = useSignalR();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+
+  const resolvedActive =
+    active ||
+    (pathname === "/"
+      ? "about"
+      : pathname === "/units" || pathname.startsWith("/storage-detail")
+      ? "rent"
+      : pathname.startsWith("/my-units")
+      ? "my-units"
+      : pathname.startsWith("/access-control")
+      ? "access"
+      : pathname.startsWith("/support")
+      ? "support"
+      : undefined);
+
   const [menuOpen, setMenuOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [liveNotice, setLiveNotice] = useState(null);
+  const profileMenuRef = useRef(null);
 
   useEffect(() => {
     if (!user) return undefined;
@@ -33,190 +74,291 @@ function Header({ active, showUserBadge = true, hideCustomerNav = false }) {
       refreshUser?.();
       if (payload?.title || payload?.message) {
         setLiveNotice({
-          title: payload.title || "Thông báo mới",
+          title: payload.title || (isVi ? "Thông báo mới" : "New Notification"),
           message: payload.message || "",
         });
       }
     });
     return () => unsub();
-  }, [user, subscribe, refreshUser]);
+  }, [user, subscribe, refreshUser, isVi]);
+
+  // Close profile menu or mobile drawer on Escape or outside click
+  useEffect(() => {
+    if (!menuOpen && !mobileMenuOpen) return undefined;
+
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") {
+        setMenuOpen(false);
+        setMobileMenuOpen(false);
+      }
+    };
+
+    const handleClickOutside = (event) => {
+      if (menuOpen && profileMenuRef.current && !profileMenuRef.current.contains(event.target)) {
+        setMenuOpen(false);
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [menuOpen, mobileMenuOpen]);
 
   const handleLogout = () => {
+    setMenuOpen(false);
+    setMobileMenuOpen(false);
     logout();
     navigate("/login");
   };
 
   const isStaffRole = hasAnyRole(user?.roles || [], [...ADMIN_ROLES, ...MANAGER_ROLES, ...STAFF_ROLES]);
-  const isCustomerOnly = Boolean(user) &&
+  const isCustomerOnly =
+    Boolean(user) &&
     hasAnyRole(user?.roles || [], CUSTOMER_ROLES) &&
     !hasAnyRole(user?.roles || [], [...ADMIN_ROLES, ...MANAGER_ROLES, ...STAFF_ROLES]);
   const shouldHideCustomerNav = hideCustomerNav || (isStaffRole && (active === "ops" || active === "staff"));
 
-  return (
-    <header className="portal-header relative z-50 border-b border-zinc-200/80 dark:border-zinc-800 bg-white/85 dark:bg-zinc-900/85 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between px-4 lg:px-6">
-        <div className="flex items-center gap-6">
-          <Link to="/home" className="flex items-center gap-2.5 transition hover:opacity-90">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 shadow-xs">
-              <span className="material-symbols-outlined text-[20px]">warehouse</span>
-            </div>
-            <span className="text-[19px] tracking-tight">
-              <span className="font-black text-zinc-900 dark:text-zinc-100">G1</span>
-              <span className="font-bold text-zinc-600 dark:text-zinc-400">SelfStorage</span>
-            </span>
-          </Link>
+  const handleProtectedNav = (e, item) => {
+    setMobileMenuOpen(false);
+    if (!item.isPublic && !user) {
+      e.preventDefault();
+      navigate("/login", { state: { from: { pathname: item.to } } });
+    }
+  };
 
+  return (
+    <header className="sticky top-0 z-50 border-b border-zinc-200/90 bg-white/92 backdrop-blur-md transition-colors dark:border-zinc-800/90 dark:bg-zinc-950/92">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
+        {/* Left: Mobile drawer button + Three Knight Brand */}
+        <div className="flex items-center gap-2.5 sm:gap-3.5">
+          {!shouldHideCustomerNav && (
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              aria-expanded={mobileMenuOpen}
+              aria-controls="mobile-customer-nav"
+              aria-label={
+                mobileMenuOpen
+                  ? label("Đóng menu điều hướng", "Close navigation menu")
+                  : label("Mở menu điều hướng", "Open navigation menu")
+              }
+              className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-900 transition-colors hover:bg-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800 dark:focus-visible:ring-offset-zinc-950 lg:hidden cursor-pointer"
+            >
+              {mobileMenuOpen ? (
+                <X className="h-5 w-5" aria-hidden="true" />
+              ) : (
+                <Menu className="h-5 w-5" aria-hidden="true" />
+              )}
+            </button>
+          )}
+
+          <Link
+            to={shouldHideCustomerNav ? "/staff-dashboard" : "/"}
+            className="group flex items-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-950"
+          >
+            <BrandLogo
+              size="md"
+              subtitle={
+                shouldHideCustomerNav
+                  ? label("Cổng vận hành nhân viên", "Staff Portal")
+                  : label("Kho tự quản thông minh", "Smart Self-Storage")
+              }
+              markClassName="transition-transform duration-200 group-hover:scale-[1.03]"
+            />
+          </Link>
         </div>
 
+        {/* Center: Desktop Customer Navigation */}
         {!shouldHideCustomerNav && (
-          <nav className="hidden items-center gap-1 lg:flex">
+          <nav
+            aria-label={label("Điều hướng chính", "Primary navigation")}
+            className="hidden items-center gap-1 lg:flex"
+          >
             {NAV_DEFINITIONS.map((item) => {
-              const isProtected = item.key !== "rent";
-              const label = t(item.labelKey, item.fallback);
-              const handleItemClick = (e) => {
-                if (isProtected && !user) {
-                  e.preventDefault();
-                  navigate("/login", { state: { from: { pathname: item.to } } });
-                }
-              };
-
-              return item.key === active ? (
-                <button
-                  key={item.key}
-                  className={`rounded-md px-3 py-2 text-[13px] font-bold ${ACTIVE_CLASS[item.style]}`}
-                >
-                  {label}
-                </button>
-              ) : (
+              const navLabel = t(item.labelKey, isVi ? item.fallbackVi : item.fallbackEn);
+              const isActive = item.key === resolvedActive;
+              return (
                 <Link
                   key={item.key}
                   to={item.to}
-                  onClick={handleItemClick}
-                  className="rounded-md px-3 py-2 text-[13px] font-semibold text-[#58657a] hover:text-[#0b1c30] transition"
+                  aria-current={isActive ? "page" : undefined}
+                  onClick={(e) => handleProtectedNav(e, item)}
+                  className={`rounded-lg px-3.5 py-2 text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-950 ${isActive
+                    ? ACTIVE_CLASS[item.style]
+                    : "font-medium text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-white"
+                    }`}
                 >
-                  {label}
+                  {navLabel}
                 </Link>
               );
             })}
           </nav>
         )}
 
-        <div className="flex shrink-0 items-center gap-2 sm:gap-3 text-[12px] font-semibold text-[#3a475a]">
+        {/* Right: Support + Theme + Language + High-Contrast Auth / Profile */}
+        <div className="flex shrink-0 items-center gap-2 sm:gap-2.5 text-xs font-semibold">
           {!shouldHideCustomerNav && (
-            <Link to="/support" aria-current={active === "support" ? "page" : undefined} className="hidden items-center gap-1 text-[#58657a] hover:text-[#0b1c30] lg:flex">
-              <span className="material-symbols-outlined text-[16px]">support_agent</span>
-              {t("nav.support", "Support")}
+            <Link
+              to="/support"
+              aria-current={resolvedActive === "support" ? "page" : undefined}
+              className={`hidden items-center gap-1.5 rounded-lg px-2.5 py-2 text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-950 lg:inline-flex ${resolvedActive === "support"
+                ? "bg-zinc-100 font-semibold text-zinc-950 dark:bg-zinc-800 dark:text-white"
+                : "font-medium text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-white"
+                }`}
+            >
+              <Headphones className="h-4 w-4" aria-hidden="true" />
+              <span>{t("nav.support", "Support")}</span>
             </Link>
           )}
 
-          {/* Central Language Switcher [ VIE | ENG ] */}
           <ThemeSwitcher />
-          <LanguageSwitcher className="mx-1" />
+          <LanguageSwitcher />
 
           {user ? (
-            <div className="relative">
+            <div className="relative" ref={profileMenuRef}>
               <button
                 type="button"
                 onClick={() => setMenuOpen((prev) => !prev)}
-                className="flex items-center gap-2 rounded-full border border-[#dfe7f5] bg-white py-1 pl-1 pr-2.5 transition hover:bg-[#f8faff] cursor-pointer"
+                aria-haspopup="menu"
+                aria-expanded={menuOpen}
+                aria-label={label("Mở menu tài khoản", "Open account menu")}
+                className="flex h-9 items-center gap-2 rounded-full border border-zinc-200 bg-white py-1 pl-1 pr-2.5 text-zinc-900 shadow-xs transition-colors hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800 dark:focus-visible:ring-offset-zinc-950 cursor-pointer"
               >
-                <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[#0b1c30] text-[12px] font-bold text-white overflow-hidden shadow-2xs">
+                <div className="flex h-7 w-7 items-center justify-center overflow-hidden rounded-full bg-zinc-950 text-xs font-bold text-white dark:bg-zinc-100 dark:text-zinc-950">
                   {user.avatarUrl ? (
-                    <img src={user.avatarUrl} alt="Avatar" className="h-full w-full object-cover" />
+                    <img src={user.avatarUrl} alt={user.fullName || "Avatar"} className="h-full w-full object-cover" />
                   ) : (
                     (user.fullName || user.email || "U").charAt(0).toUpperCase()
                   )}
                 </div>
                 {showUserBadge && (
                   <div className="hidden text-left leading-tight lg:block">
-                    <div className="max-w-[130px] truncate text-[12px] font-bold text-[#0b1c30]">
+                    <div className="max-w-[130px] truncate text-xs font-semibold text-zinc-900 dark:text-zinc-100">
                       {user.fullName || user.email?.split("@")[0]}
                     </div>
                   </div>
                 )}
-                <span className="material-symbols-outlined text-[15px] text-[#8996a9]">expand_more</span>
+                <ChevronDown className="h-3.5 w-3.5 text-zinc-500 dark:text-zinc-400" aria-hidden="true" />
               </button>
 
               {menuOpen && (
-                <div className="absolute right-0 top-full mt-2 w-52 rounded-[12px] border border-[#dfe7f5] bg-white p-1.5 shadow-[0_12px_28px_rgba(15,23,42,0.1)] z-50">
-                  <div className="border-b border-[#f0f3f8] px-3 py-2">
-                    <div className="truncate text-[12px] font-bold text-[#0b1c30]">{user.fullName || "Account"}</div>
-                    <div className="truncate text-[11px] text-[#8996a9]">{user.email}</div>
+                <div
+                  role="menu"
+                  className="absolute right-0 top-full z-50 mt-2 w-56 rounded-xl border border-zinc-200 bg-white p-1.5 shadow-[0_12px_28px_rgba(15,23,42,0.12)] dark:border-zinc-800 dark:bg-zinc-900 dark:shadow-[0_12px_28px_rgba(0,0,0,0.65)]"
+                >
+                  <div className="border-b border-zinc-100 px-3 py-2 dark:border-zinc-800">
+                    <div className="truncate text-xs font-bold text-zinc-950 dark:text-white">
+                      {user.fullName || label("Tài khoản", "Account")}
+                    </div>
+                    <div className="truncate text-[11px] font-normal text-zinc-600 dark:text-zinc-400">
+                      {user.email}
+                    </div>
                   </div>
 
-                  <div className="py-1 border-b border-[#f0f3f8]">
+                  <div className="border-b border-zinc-100 py-1 dark:border-zinc-800">
                     <Link
+                      role="menuitem"
                       to="/profile"
                       onClick={() => setMenuOpen(false)}
-                      className="flex w-full items-center gap-2 rounded-[8px] px-3 py-1.5 text-left text-[11px] font-semibold text-[#3a475a] hover:bg-[#f5f7fd] hover:text-zinc-900 dark:text-zinc-100"
+                      className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white"
                     >
-                      <span className="material-symbols-outlined text-[15px] text-zinc-900 dark:text-zinc-100">badge</span>
-                      {t("nav.profile", "Hồ sơ cá nhân")}
+                      <User className="h-4 w-4 text-zinc-500 dark:text-zinc-400" aria-hidden="true" />
+                      <span>{t("nav.profile", label("Hồ sơ cá nhân", "Profile"))}</span>
                     </Link>
+
                     {isCustomerOnly && (
                       <>
                         <Link
+                          role="menuitem"
                           to="/my-units"
                           onClick={() => setMenuOpen(false)}
-                          className="flex w-full items-center gap-2 rounded-[8px] px-3 py-1.5 text-left text-[11px] font-semibold text-[#3a475a] hover:bg-[#f5f7fd] hover:text-zinc-900 dark:text-zinc-100"
+                          className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white"
                         >
-                          <span className="material-symbols-outlined text-[15px] text-zinc-900 dark:text-zinc-100">warehouse</span>
-                          {t("nav.my_units", "My Units")}
+                          <Warehouse className="h-4 w-4 text-zinc-500 dark:text-zinc-400" aria-hidden="true" />
+                          <span>{t("nav.my_units", "My Units")}</span>
                         </Link>
                         <Link
+                          role="menuitem"
+                          to="/access-control"
+                          onClick={() => setMenuOpen(false)}
+                          className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white"
+                        >
+                          <KeyRound className="h-4 w-4 text-zinc-500 dark:text-zinc-400" aria-hidden="true" />
+                          <span>{t("nav.pin_code", "PIN Code")}</span>
+                        </Link>
+                        <Link
+                          role="menuitem"
                           to="/billing"
                           onClick={() => setMenuOpen(false)}
-                          className="flex w-full items-center gap-2 rounded-[8px] px-3 py-1.5 text-left text-[11px] font-semibold text-[#3a475a] hover:bg-[#f5f7fd] hover:text-zinc-900 dark:text-zinc-100"
+                          className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white"
                         >
-                          <span className="material-symbols-outlined text-[15px] text-zinc-900 dark:text-zinc-100">receipt_long</span>
-                          {t("nav.billing", "Invoices & Payments")}
+                          <ReceiptText className="h-4 w-4 text-zinc-500 dark:text-zinc-400" aria-hidden="true" />
+                          <span>{t("nav.billing", "Invoices & Payments")}</span>
+                        </Link>
+                        <Link
+                          role="menuitem"
+                          to="/support"
+                          onClick={() => setMenuOpen(false)}
+                          className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white"
+                        >
+                          <Headphones className="h-4 w-4 text-zinc-500 dark:text-zinc-400" aria-hidden="true" />
+                          <span>{t("nav.support", "Support")}</span>
                         </Link>
                       </>
                     )}
+
                     {hasAnyRole(user?.roles || [], ADMIN_ROLES) && (
                       <Link
+                        role="menuitem"
                         to="/admin-overview"
                         onClick={() => setMenuOpen(false)}
-                        className="flex w-full items-center gap-2 rounded-[8px] px-3 py-1.5 text-left text-[11px] font-semibold text-[#3a475a] hover:bg-[#f5f7fd] hover:text-zinc-900 dark:text-zinc-100"
+                        className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white"
                       >
-                        <span className="material-symbols-outlined text-[15px] text-zinc-900 dark:text-zinc-100">dashboard</span>
-                        {t("nav.admin_dashboard", "Admin Dashboard")}
+                        <LayoutDashboard className="h-4 w-4 text-zinc-500 dark:text-zinc-400" aria-hidden="true" />
+                        <span>{t("nav.admin_dashboard", "Admin Dashboard")}</span>
                       </Link>
                     )}
-                    {!hasAnyRole(user?.roles || [], ADMIN_ROLES) && hasAnyRole(user?.roles || [], MANAGER_ROLES) && (
-                      <Link
-                        to="/manager-units"
-                        onClick={() => setMenuOpen(false)}
-                        className="flex w-full items-center gap-2 rounded-[8px] px-3 py-1.5 text-left text-[11px] font-semibold text-[#3a475a] hover:bg-[#f5f7fd] hover:text-zinc-900 dark:text-zinc-100"
-                      >
-                        <span className="material-symbols-outlined text-[15px] text-zinc-900 dark:text-zinc-100">space_dashboard</span>
-                        {t("nav.manager_ops", "Facility Operations")}
-                      </Link>
-                    )}
+
+                    {!hasAnyRole(user?.roles || [], ADMIN_ROLES) &&
+                      hasAnyRole(user?.roles || [], MANAGER_ROLES) && (
+                        <Link
+                          role="menuitem"
+                          to="/manager-units"
+                          onClick={() => setMenuOpen(false)}
+                          className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white"
+                        >
+                          <LayoutDashboard className="h-4 w-4 text-zinc-500 dark:text-zinc-400" aria-hidden="true" />
+                          <span>{t("nav.manager_ops", "Facility Operations")}</span>
+                        </Link>
+                      )}
                   </div>
 
                   <button
+                    role="menuitem"
                     type="button"
                     onClick={handleLogout}
-                    className="flex w-full items-center gap-2 rounded-[8px] px-3 py-2 text-left text-[12px] font-semibold text-red-600 hover:bg-red-50 cursor-pointer"
+                    className="mt-1 flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-semibold text-red-600 transition-colors hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/50 cursor-pointer"
                   >
-                    <span className="material-symbols-outlined text-[16px]">logout</span>
-                    {t("nav.sign_out", "Sign out")}
+                    <LogOut className="h-4 w-4" aria-hidden="true" />
+                    <span>{t("nav.sign_out", "Sign out")}</span>
                   </button>
                 </div>
               )}
             </div>
           ) : (
-            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <div className="flex shrink-0 items-center gap-2">
               <Link
                 to="/login"
-                className="whitespace-nowrap shrink-0 rounded-[8px] px-2.5 sm:px-3 py-1.5 text-[12px] font-bold text-[#0b1c30] hover:bg-[#f0f4fc] transition-colors"
+                className="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-lg border border-zinc-300 bg-white px-3.5 text-xs font-semibold text-zinc-950 shadow-xs transition-colors hover:border-zinc-400 hover:bg-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:border-zinc-600 dark:hover:bg-zinc-800 dark:focus-visible:ring-offset-zinc-950"
               >
                 {t("nav.sign_in", "Sign in")}
               </Link>
               <Link
                 to="/register"
-                className="whitespace-nowrap shrink-0 rounded-[8px] bg-zinc-900 text-white px-2.5 sm:px-3 py-1.5 text-[12px] font-bold text-white shadow-sm hover:bg-zinc-800 transition-colors"
+                className="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-lg bg-blue-600 px-3.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:bg-blue-500 dark:text-white dark:hover:bg-blue-600 dark:focus-visible:ring-offset-zinc-950"
               >
                 {t("nav.register", "Register")}
               </Link>
@@ -225,100 +367,177 @@ function Header({ active, showUserBadge = true, hideCustomerNav = false }) {
         </div>
       </div>
 
+      {/* Mobile & Tablet Navigation Drawer (< 1024px) */}
+      {!shouldHideCustomerNav && mobileMenuOpen && (
+        <nav
+          id="mobile-customer-nav"
+          aria-label={label("Menu di động", "Mobile navigation")}
+          className="border-t border-zinc-200 bg-white px-4 py-3 shadow-lg dark:border-zinc-800 dark:bg-zinc-950 lg:hidden"
+        >
+          <div className="mx-auto flex max-w-7xl flex-col gap-1">
+            {NAV_DEFINITIONS.map((item) => {
+              const Icon = item.icon;
+              const isActive = item.key === resolvedActive;
+              return (
+                <Link
+                  key={item.key}
+                  to={item.to}
+                  aria-current={isActive ? "page" : undefined}
+                  onClick={(e) => handleProtectedNav(e, item)}
+                  className={`flex min-h-11 items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm transition-colors ${isActive
+                    ? ACTIVE_CLASS[item.style]
+                    : "font-medium text-zinc-700 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-300 dark:hover:bg-zinc-900 dark:hover:text-white"
+                    }`}
+                >
+                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{t(item.labelKey, isVi ? item.fallbackVi : item.fallbackEn)}</span>
+                </Link>
+              );
+            })}
+
+            <Link
+              to="/support"
+              aria-current={resolvedActive === "support" ? "page" : undefined}
+              onClick={() => setMobileMenuOpen(false)}
+              className={`flex min-h-11 items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm transition-colors ${resolvedActive === "support"
+                ? "bg-zinc-100 font-semibold text-zinc-950 dark:bg-zinc-800 dark:text-white"
+                : "font-medium text-zinc-700 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-300 dark:hover:bg-zinc-900 dark:hover:text-white"
+                }`}
+            >
+              <Headphones className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{t("nav.support", "Support")}</span>
+            </Link>
+
+            {isCustomerOnly && (
+              <Link
+                to="/billing"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex min-h-11 items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-300 dark:hover:bg-zinc-900 dark:hover:text-white"
+              >
+                <ReceiptText className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{t("nav.billing", "Invoices & Payments")}</span>
+              </Link>
+            )}
+          </div>
+        </nav>
+      )}
+
+      {/* Bilingual Alert 1: Missing Phone / CCCD for Google OAuth customers */}
       {isCustomerOnly && (!user?.phoneNumber || !user?.identityNumber) && (
         <div
           role="alert"
-          className="border-t border-amber-300 bg-amber-50 px-4 py-2 text-amber-950"
+          className="border-t border-amber-300 bg-amber-50 px-4 py-2.5 text-amber-950 dark:border-amber-800/70 dark:bg-amber-950/60 dark:text-amber-100"
         >
-          <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-2 text-xs font-semibold">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 text-xs font-medium">
             <div className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-[18px] text-amber-600">badge</span>
+              <ShieldAlert className="h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400" aria-hidden="true" />
               <span>
-                Tài khoản Google của bạn chưa có đầy đủ <strong>Số điện thoại</strong> và <strong>Số CCCD</strong>. Vui lòng cập nhật để đặt kho và check-in.
+                {isVi ? (
+                  <>
+                    Tài khoản của bạn chưa cập nhật đầy đủ <strong>Số điện thoại</strong> và{" "}
+                    <strong>Số CCCD</strong>. Vui lòng hoàn tất để đặt kho và check-in.
+                  </>
+                ) : (
+                  <>
+                    Your account is missing a verified <strong>Phone Number</strong> and{" "}
+                    <strong>National ID (CCCD)</strong>. Please update them to book and check in.
+                  </>
+                )}
               </span>
             </div>
             <Link
               to="/profile"
-              className="rounded-md bg-amber-600 px-3 py-1 text-[11px] font-bold text-white transition hover:bg-amber-700"
+              className="rounded-lg bg-amber-700 px-3 py-1.5 text-[11px] font-bold text-white transition-colors hover:bg-amber-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-900 dark:bg-amber-400 dark:text-zinc-950 dark:hover:bg-amber-300"
             >
-              Cập nhật ngay
+              {label("Cập nhật ngay", "Update Now")}
             </Link>
           </div>
         </div>
       )}
 
+      {/* Bilingual Alert 2: Overdue Rent Debt -> PIN Suspended */}
       {isCustomerOnly && user?.hasOverdueRentDebt && (
         <div
           role="alert"
-          className="border-t border-rose-700 bg-rose-600 px-4 py-2 text-white shadow-sm"
+          className="border-t border-rose-700 bg-rose-600 px-4 py-2.5 text-white dark:bg-rose-700"
         >
-          <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-2 text-xs font-semibold">
-            <div className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-[18px]">lock_clock</span>
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 text-xs font-medium">
+            <div className="flex items-center gap-2 tabular-nums">
+              <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>
-                CẢNH BÁO QUÁ HẠN: Bạn có {user.overdueAgreementCount || 1} hợp đồng đang quá hạn thanh toán (
-                <strong>
-                  {new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(
-                    user.totalOverdueRentAmount || 0
-                  )}
-                </strong>
-                ). Mã PIN mở kho đang bị tạm khóa — vui lòng thanh toán hoặc gia hạn ngay để mở lại kho.
+                {isVi ? (
+                  <>
+                    <strong>CẢNH BÁO QUÁ HẠN:</strong> Bạn có {user.overdueAgreementCount || 1} hợp đồng quá hạn (
+                    <strong>{formatCurrency(user.totalOverdueRentAmount || 0)}</strong>). Mã PIN mở kho đang bị tạm khóa — vui lòng thanh toán để mở lại kho.
+                  </>
+                ) : (
+                  <>
+                    <strong>OVERDUE ALERT:</strong> You have {user.overdueAgreementCount || 1} overdue agreement(s) (
+                    <strong>{formatCurrency(user.totalOverdueRentAmount || 0)}</strong>). Unit PIN access is temporarily locked — settle now to restore access.
+                  </>
+                )}
               </span>
             </div>
             <div className="flex items-center gap-2">
               <Link
                 to="/my-units"
-                className="rounded-md bg-white px-3 py-1 text-[11px] font-bold text-rose-700 transition hover:bg-rose-50"
+                className="rounded-lg bg-white px-3 py-1.5 text-[11px] font-bold text-rose-700 transition-colors hover:bg-rose-50"
               >
-                Gia hạn / Thanh toán ngay
+                {label("Gia hạn / Thanh toán ngay", "Pay / Renew Now")}
               </Link>
               <Link
                 to="/billing"
-                className="rounded-md border border-white/40 px-2.5 py-1 text-[11px] font-bold text-white transition hover:bg-rose-700"
+                className="rounded-lg border border-white/50 px-2.5 py-1.5 text-[11px] font-bold text-white transition-colors hover:bg-rose-700"
               >
-                Xem hóa đơn
+                {label("Xem hóa đơn", "View Invoices")}
               </Link>
             </div>
           </div>
         </div>
       )}
 
+      {/* Bilingual Alert 3: Negative Deposit Settlement Debt */}
       {isCustomerOnly && user?.hasNegativeDepositDebt && (
         <div
           role="alert"
-          className="border-t border-red-700 bg-red-600 px-4 py-2 text-white shadow-sm"
+          className="border-t border-red-700 bg-red-600 px-4 py-2.5 text-white dark:bg-red-700"
         >
-          <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-2 text-xs font-semibold">
-            <div className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-[18px]">warning</span>
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 text-xs font-medium">
+            <div className="flex items-center gap-2 tabular-nums">
+              <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>
-                CẢNH BÁO CÔNG NỢ: Tiền cọc sau nghiệm thu trả kho đang bị âm{" "}
-                <strong>
-                  {new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(
-                    user.totalNegativeDebtAmount || 0
-                  )}
-                </strong>
-                . Vui lòng thanh toán ngay để tất toán hợp đồng.
+                {isVi ? (
+                  <>
+                    <strong>CẢNH BÁO CÔNG NỢ:</strong> Tiền cọc sau nghiệm thu trả kho đang bị âm{" "}
+                    <strong>{formatCurrency(user.totalNegativeDebtAmount || 0)}</strong>. Vui lòng thanh toán để tất toán hợp đồng.
+                  </>
+                ) : (
+                  <>
+                    <strong>BALANCE DUE:</strong> Your post-inspection deposit balance is negative by{" "}
+                    <strong>{formatCurrency(user.totalNegativeDebtAmount || 0)}</strong>. Please settle via VietQR to close your agreement.
+                  </>
+                )}
               </span>
             </div>
             <Link
               to="/billing"
-              className="rounded-md bg-white px-3 py-1 text-[11px] font-bold text-red-700 transition hover:bg-red-50"
+              className="rounded-lg bg-white px-3 py-1.5 text-[11px] font-bold text-red-700 transition-colors hover:bg-red-50"
             >
-              Thanh toán VietQR ngay
+              {label("Thanh toán VietQR ngay", "Pay via VietQR")}
             </Link>
           </div>
         </div>
       )}
 
+      {/* Bilingual Alert 4: SignalR Real-Time Notice */}
       {liveNotice && (
         <div
           role="status"
-          className="border-t border-amber-300 bg-amber-50 px-4 py-2 text-amber-950 shadow-sm"
+          className="border-t border-amber-300 bg-amber-50 px-4 py-2.5 text-amber-950 dark:border-amber-800/70 dark:bg-amber-950/60 dark:text-amber-100"
         >
-          <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-2 text-xs font-medium">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 text-xs font-medium">
             <div className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-[18px] text-amber-600">notifications_active</span>
+              <Bell className="h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400" aria-hidden="true" />
               <span>
                 <strong className="font-bold">{liveNotice.title}</strong>
                 {liveNotice.message ? ` — ${liveNotice.message}` : ""}
@@ -328,16 +547,16 @@ function Header({ active, showUserBadge = true, hideCustomerNav = false }) {
               <Link
                 to="/billing"
                 onClick={() => setLiveNotice(null)}
-                className="rounded-md bg-amber-600 px-3 py-1 text-[11px] font-bold text-white transition hover:bg-amber-700"
+                className="rounded-lg bg-amber-700 px-3 py-1.5 text-[11px] font-bold text-white transition-colors hover:bg-amber-800 dark:bg-amber-400 dark:text-zinc-950 dark:hover:bg-amber-300"
               >
-                Xem hóa đơn
+                {label("Xem hóa đơn", "View Invoices")}
               </Link>
               <button
                 type="button"
                 onClick={() => setLiveNotice(null)}
-                className="rounded-md px-2 py-1 text-[11px] font-bold text-amber-800 hover:bg-amber-200/60"
+                className="rounded-lg px-2.5 py-1.5 text-[11px] font-bold text-amber-900 transition-colors hover:bg-amber-200/70 dark:text-amber-200 dark:hover:bg-amber-900/60 cursor-pointer"
               >
-                Đóng
+                {label("Đóng", "Dismiss")}
               </button>
             </div>
           </div>
