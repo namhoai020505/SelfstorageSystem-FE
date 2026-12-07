@@ -19,13 +19,11 @@ import {
   Power,
   Eye,
   Calendar,
-  Trash2,
   ShieldAlert,
   Box,
   Globe,
 } from "lucide-react";
-import adminFacilityService from "../api/adminFacilityService";
-import adminStaffAssignmentService from "../api/adminStaffAssignmentService";
+import operationsApi from "../services/api/operationsApi";
 
 const FACILITY_TIMEZONE = "Asia/Ho_Chi_Minh";
 
@@ -130,9 +128,9 @@ export default function AdminCrudPage() {
     setStatusTogglingId(facility.id);
     setActionError("");
     try {
-      await adminFacilityService.updateStatus(facility.id, {
+      await operationsApi.updateFacilityStatus(facility.id, {
         status: nextStatus,
-        reason: `Status switched to ${nextStatus} by Administrator`,
+        reason: `Status switched to ${nextStatus} by Business Operations Manager`,
       });
       setNotice(`Facility "${facility.name}" is now ${nextStatus.toUpperCase()}.`);
       loadData();
@@ -172,7 +170,7 @@ export default function AdminCrudPage() {
     setFacilityDetail(null);
     setDetailError("");
     if (paramFacilityId) {
-      navigate("/admin-facilities", { replace: true });
+      navigate("/ops-facilities", { replace: true });
     }
   }
 
@@ -183,7 +181,7 @@ export default function AdminCrudPage() {
 
   const loadData = useCallback(() => {
     let active = true;
-    adminFacilityService.getFacilities(query).then(
+    operationsApi.getFacilities(query).then(
       (data) => {
         if (active) setResult({ query, data });
       },
@@ -205,7 +203,7 @@ export default function AdminCrudPage() {
     if (!id) return;
     setDetailError("");
     setFacilityDetail(null);
-    adminFacilityService.getFacility(id).then(
+    operationsApi.getFacilityDetail(id).then(
       (res) => {
         setFacilityDetail(res);
       },
@@ -218,7 +216,7 @@ export default function AdminCrudPage() {
   useEffect(() => {
     if (!selectedFacilityId) return;
     let active = true;
-    adminFacilityService.getFacility(selectedFacilityId).then(
+    operationsApi.getFacilityDetail(selectedFacilityId).then(
       (res) => {
         if (active) {
           setFacilityDetail(res);
@@ -283,7 +281,7 @@ export default function AdminCrudPage() {
     // Fetch full facility details to ensure ward, coordinates and timezone are strictly accurate
     if (facility.id) {
       try {
-        const full = await adminFacilityService.getFacility(facility.id);
+        const full = await operationsApi.getFacilityDetail(facility.id);
         if (full) {
           setEditingFacility(full);
           setFormData({
@@ -329,13 +327,13 @@ export default function AdminCrudPage() {
 
     try {
       if (editingFacility) {
-        const updated = await adminFacilityService.updateFacility(editingFacility.id, payload);
+        const updated = await operationsApi.updateFacility(editingFacility.id, payload);
         setNotice(`Facility "${payload.name}" updated successfully.`);
         if (selectedFacilityId === editingFacility.id && updated) {
           setFacilityDetail(updated);
         }
       } else {
-        await adminFacilityService.createFacility(payload);
+        await operationsApi.createFacility(payload);
         setNotice(`Facility "${payload.name}" created successfully.`);
       }
       setIsFormOpen(false);
@@ -374,7 +372,7 @@ export default function AdminCrudPage() {
     setActionError("");
 
     try {
-      const updated = await adminFacilityService.updateStatus(statusModalFacility.id, {
+      const updated = await operationsApi.updateFacilityStatus(statusModalFacility.id, {
         status: targetStatus,
         reason: statusReason.trim() || undefined,
       });
@@ -393,20 +391,7 @@ export default function AdminCrudPage() {
     }
   }
 
-  async function handleRemoveStaffAssignment(assignmentId) {
-    if (!window.confirm("Are you sure you want to remove this staff assignment?")) return;
-    try {
-      await adminStaffAssignmentService.remove(assignmentId);
-      setNotice("Staff assignment removed successfully.");
-      if (selectedFacilityId) {
-        fetchFacilityDetail(selectedFacilityId);
-      }
-      loadData();
-      setTimeout(() => setNotice(""), 4000);
-    } catch (err) {
-      setDetailError(err.message || "Failed to remove staff assignment.");
-    }
-  }
+  // Staff facility assignments are managed exclusively by System Administrator under /admin-users/:id.
 
   return (
     <div className="reference-dashboard">
@@ -1177,14 +1162,6 @@ export default function AdminCrudPage() {
                             <span className="text-[11px] text-[#767679] hidden sm:inline">
                               Since {formatDate(staff.startsAt)}
                             </span>
-                            <button
-                              type="button"
-                              onClick={() => handleRemoveStaffAssignment(staff.id)}
-                              className="reference-button-danger !p-1.5"
-                              title="Remove staff assignment"
-                            >
-                              <Trash2 size={13} />
-                            </button>
                           </div>
                         </div>
                       ))}

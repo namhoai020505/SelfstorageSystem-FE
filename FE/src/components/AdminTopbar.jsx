@@ -1,17 +1,14 @@
 import { useState, useRef, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Menu, ChevronDown, Box, Boxes, Users, History, CircleDollarSign } from "lucide-react";
+import { Menu, ChevronDown, Box, Users, History } from "lucide-react";
 import { useLanguage } from "../context/LanguageContext";
 import LanguageSwitcher from "./LanguageSwitcher";
 import ThemeSwitcher from "./ThemeSwitcher";
 import { BrandLogo } from "./BrandLogo";
 
 const adminNavigation = {
-  "admin-overview": ["Dashboard", Box],
-  "admin-facilities": ["Facilities", Boxes],
   "admin-users": ["Users & Roles", Users],
-  "admin-audit-log": ["Audit & Logs", History],
-  "admin-pricing": ["Pricing", CircleDollarSign],
+  "admin-audit-log": ["Audit & Login Logs", History],
 };
 
 export default function AdminTopbar({
@@ -44,6 +41,7 @@ export default function AdminTopbar({
   }, [profileOpen]);
 
   const initial = (profile?.name || "U").charAt(0).toUpperCase();
+  const defaultTitle = profile?.isOperations ? "Business Operations Console" : "Management Console";
 
   return (
     <header className="admin-topbar">
@@ -57,14 +55,19 @@ export default function AdminTopbar({
           <Menu size={21} />
         </button>
         {profile?.isAdmin ? (
-          <Link to="/admin-overview" className="reference-brand no-underline">
+          <Link to="/admin-users" className="reference-brand no-underline">
             <BrandLogo size="sm" subtitle={t("admin.console", "Admin Console")} />
           </Link>
         ) : (
-          <div className="flex min-w-0 items-center">
-            <h1 className="truncate text-sm font-bold text-slate-800">
-              {pageTitle || "Management Console"}
+          <div className="flex min-w-0 items-center gap-2">
+            <h1 className="truncate text-sm font-bold text-slate-800 dark:text-zinc-100">
+              {pageTitle || defaultTitle}
             </h1>
+            {profile?.isOperations && (
+              <span className="hidden rounded bg-blue-50 px-2 py-0.5 font-mono text-[10px] font-bold tracking-wider text-blue-700 border border-blue-200 sm:inline-block">
+                SYS-OPS
+              </span>
+            )}
           </div>
         )}
       </div>

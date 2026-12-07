@@ -23,8 +23,10 @@ export default function AdminUserRolesForm({
   const mounted = useRef(true);
   const changed = selectedRole !== original[0] || original.length !== 1;
   const options = [
-    ...roleOptions.filter(([value]) => value !== "business_operations_manager"),
-    ...original.filter((code) => !roleOptions.some(([value]) => value === code) && code !== "business_operations_manager").map((code) => [code, code]),
+    ...roleOptions,
+    ...original
+      .filter((code) => !roleOptions.some(([value]) => value === code))
+      .map((code) => [code, code]),
   ];
 
   useEffect(() => {
@@ -89,7 +91,7 @@ export default function AdminUserRolesForm({
       )}
 
       <form onSubmit={submit} aria-busy={saving}>
-        <fieldset disabled={saving || disabled} className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
+        <fieldset disabled={saving || disabled} className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-5">
           <legend className="sr-only">User Roles</legend>
           {options.map(([code, label]) => {
             const isSelected = selectedRole === code;

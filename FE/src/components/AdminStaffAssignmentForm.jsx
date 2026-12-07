@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Plus, AlertTriangle, X } from "lucide-react";
 import adminStaffAssignmentService from "../api/adminStaffAssignmentService";
 import adminFacilityService from "../api/adminFacilityService";
-import { USER_ROLES } from "../constants/roles";
+import { MANAGER_ROLES, USER_ROLES } from "../constants/roles";
 
 export default function AdminStaffAssignmentForm({
   employee, userRoles, user, disabled, onSavingChange, onCreated, onClose }) {
@@ -55,7 +55,7 @@ export default function AdminStaffAssignmentForm({
     // Auto-resolve role based on existing employee roles (default to Staff or Manager)
     const roleList = userRoles || user?.roles || employee?.roles || [];
     const isManager = roleList.some((r) =>
-      String(r?.code || r?.name || r || "").toLowerCase().includes("manager")
+      MANAGER_ROLES.includes(String(r?.code || r?.name || r || "").toLowerCase())
     );
     const targetRole = isManager ? USER_ROLES.FACILITY_MANAGER : USER_ROLES.FACILITY_STAFF;
     const targetEmployeeId = employee?.userId || user?.id;

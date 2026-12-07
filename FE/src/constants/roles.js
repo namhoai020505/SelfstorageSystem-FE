@@ -20,6 +20,7 @@ export const ROLE_OPTIONS = Object.freeze([
   [USER_ROLES.CUSTOMER, "Customer"],
   [USER_ROLES.FACILITY_STAFF, "Facility Staff"],
   [USER_ROLES.FACILITY_MANAGER, "Facility Manager"],
+  [USER_ROLES.BUSINESS_OPERATIONS_MANAGER, "Business Operations Manager"],
   [USER_ROLES.SYSTEM_ADMINISTRATOR, "System Administrator"],
 ]);
 
@@ -41,11 +42,18 @@ export const ADMIN_ROLES = Object.freeze([
   USER_ROLES.SYSTEM_ADMIN,
 ]);
 
+export const OPERATIONS_ROLES = Object.freeze([
+  USER_ROLES.BUSINESS_OPERATIONS_MANAGER,
+  "businessoperationsmanager",
+  "operations",
+]);
+
 export const MANAGER_ROLES = Object.freeze([
   USER_ROLES.FACILITY_MANAGER,
-  USER_ROLES.BUSINESS_OPERATIONS_MANAGER,
   USER_ROLES.MANAGER,
 ]);
+
+export const FACILITY_MANAGER_ROLES = MANAGER_ROLES;
 
 export const STAFF_ROLES = Object.freeze([
   USER_ROLES.FACILITY_STAFF,
@@ -58,14 +66,15 @@ export const CUSTOMER_ROLES = Object.freeze([
 ]);
 
 export function hasAnyRole(userRoles = [], targetRoles = []) {
-  return userRoles.some((role) => targetRoles.includes(role.toLowerCase()));
+  return userRoles.some((role) => targetRoles.includes(String(role || "").toLowerCase()));
 }
 
 export function getDefaultRouteForUser(user) {
-  const roles = (user?.roles || []).map((r) => r.toLowerCase());
+  const roles = (user?.roles || []).map((r) => String(r || "").toLowerCase());
+  if (hasAnyRole(roles, OPERATIONS_ROLES)) return "/ops-overview";
+  if (hasAnyRole(roles, ADMIN_ROLES)) return "/admin-users";
   if (hasAnyRole(roles, MANAGER_ROLES)) return "/manager-dashboard";
   if (hasAnyRole(roles, STAFF_ROLES)) return "/staff-dashboard";
-  if (hasAnyRole(roles, ADMIN_ROLES)) return "/admin-overview";
   return "/";
 }
 
@@ -94,10 +103,33 @@ export const CAPABILITIES = Object.freeze({
   FACILITY_DASHBOARD: "facility:dashboard",
   FACILITY_RENTALS: "facility:rentals",
   FACILITY_UNITS: "facility:units",
+  FACILITY_UNIT_STATUS: "facility:unit_status",
+  FACILITY_MAP_LAYOUT: "facility:map_layout",
+  FACILITY_TRANSFER_REQUESTS: "facility:transfer_requests",
+  FACILITY_STAFF_LIST: "facility:staff_list",
   FACILITY_STAFF_TASKS: "facility:staff_tasks",
   FACILITY_REFUND_APPROVALS: "facility:refund_approvals",
   FACILITY_CHARGE_PROPOSALS: "facility:charge_proposals",
   FACILITY_DEBTS: "facility:debts",
+  OPERATIONS_DASHBOARD: "operations:dashboard",
+  OPERATIONS_FACILITIES_MANAGE: "operations:facilities_manage",
+  OPERATIONS_POLICIES_MANAGE: "operations:policies_manage",
+  PRICING_RANGES_MANAGE: "pricing:ranges_manage",
+  PRICING_RANGES_VIEW: "pricing:ranges_view",
+  PRICING_RATES_MANAGE: "pricing:rates_manage",
+  PRICING_FEES_MANAGE: "pricing:fees_manage",
+  PRICING_FEES_VIEW: "pricing:fees_view",
+  POLICIES_VIEW: "policies:view",
+  PROMOTIONS_MANAGE: "promotions:manage",
+  REPORTS_SYSTEM_VIEW: "reports:system_view",
+  REPORTS_SYSTEM_EXPORT: "reports:system_export",
+  ADMIN_USERS_MANAGE: "admin:users_manage",
+  ADMIN_ROLES_MANAGE: "admin:roles_manage",
+  ADMIN_STAFF_ASSIGNMENTS: "admin:staff_assignments",
+  ADMIN_AUDIT_LOGS: "admin:audit_logs",
+  ADMIN_LOGIN_HISTORIES: "admin:login_histories",
+  FACILITIES_VIEW: "facilities:view",
+  // Legacy capability keys retained for backward compatibility
   USERS_MANAGE: "users:manage",
   FACILITIES_MANAGE: "facilities:manage",
   STAFF_ASSIGNMENT_MANAGE: "staff_assignment:manage",
@@ -105,13 +137,32 @@ export const CAPABILITIES = Object.freeze({
 });
 
 export function hasCapability(user, capability) {
-  if (!user) return false;
+  if (!user || !capability) return false;
+  const normalizedCap = String(capability).toLowerCase();
   const permissions = (user?.permissions || []).map((p) => String(p).toLowerCase());
-  if (permissions.includes("*") || permissions.includes(capability.toLowerCase())) {
+  if (permissions.includes("*") || permissions.includes(normalizedCap)) {
     return true;
   }
   const roles = (user?.roles || []).map((r) => String(r).toLowerCase());
-  if (hasAnyRole(roles, ADMIN_ROLES)) return true;
+  if (
+    hasAnyRole(roles, ADMIN_ROLES) &&
+    (normalizedCap.startsWith("admin:") ||
+      normalizedCap === CAPABILITIES.FACILITIES_VIEW ||
+      normalizedCap === CAPABILITIES.USERS_MANAGE ||
+      normalizedCap === CAPABILITIES.STAFF_ASSIGNMENT_MANAGE)
+  ) {
+    return true;
+  }
+  if (
+    hasAnyRole(roles, OPERATIONS_ROLES) &&
+    (normalizedCap.startsWith("operations:") ||
+      normalizedCap.startsWith("pricing:") ||
+      normalizedCap.startsWith("reports:") ||
+      normalizedCap === CAPABILITIES.PROMOTIONS_MANAGE ||
+      normalizedCap === CAPABILITIES.POLICIES_VIEW)
+  ) {
+    return true;
+  }
   if (capability === CAPABILITIES.SHIFT_VIEW && (hasAnyRole(roles, STAFF_ROLES) || hasAnyRole(roles, MANAGER_ROLES))) {
     return true;
   }
