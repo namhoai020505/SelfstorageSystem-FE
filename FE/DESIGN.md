@@ -1,5 +1,5 @@
 ---
-name: G1 SelfStorage
+name: Three Knight
 description: Architectural monochrome surfaces, brushed-metal calm, and high-contrast operational precision for smart self-storage in Vietnam.
 colors:
   vault-obsidian: "#18181B"
@@ -157,13 +157,13 @@ components:
     padding: "8px 12px"
 ---
 
-# Design System: G1 SelfStorage
+# Design System: Three Knight
 
 ## Overview
 
 **Creative North Star: "The Architectural Vault"**
 
-G1 SelfStorage looks and behaves like a modern, climate-controlled storage facility translated into software: engineered monochrome planes, crisp hairline tolerances, and unmistakable operational signals. Across both customer self-service and multi-facility staff, manager, and administrator consoles, the interface stays clinical, calm, and high-contrast so physical-world tasks—verifying a QR Gate Pass, reading a 6-digit PIN, reconciling a security deposit, or auditing an inspection—never compete with visual noise.
+Three Knight looks and behaves like a modern, climate-controlled storage facility translated into software: engineered monochrome planes, crisp hairline tolerances, and unmistakable operational signals. Across both customer self-service and multi-facility staff, manager, and administrator consoles, the interface stays clinical, calm, and high-contrast so physical-world tasks—verifying a QR Gate Pass, reading a 6-digit PIN, reconciling a security deposit, or auditing an inspection—never compete with visual noise.
 
 Customer discovery and authentication routes introduce a quiet brushed-metal WebGL atmosphere behind frosted translucent surfaces, grounding the brand in physical steel and security without sacrificing legibility. Operational routes (Staff, Manager, Admin, Billing, and Access Control) strip that atmosphere away completely into solid neutral canvases and a high-contrast Night Shift dark mode (`#09090B` / `#18181B`) built for on-site lighting and long shifts. Loud promotional banners, neon gradients, and playful cartoon illustrations are explicitly rejected across the entire product.
 
