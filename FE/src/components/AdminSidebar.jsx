@@ -34,6 +34,7 @@ const NAV_ICON_MAP = {
   "ops-pricing": CircleDollarSign,
   "ops-promotions": Tag,
   "ops-reports": BarChart3,
+  "ops-shifts": CalendarClock,
   "manager-dashboard": LayoutDashboard,
   "manager-units": Boxes,
   "manager-transfer-requests": ArrowLeftRight,

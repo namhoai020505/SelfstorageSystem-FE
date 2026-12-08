@@ -36,8 +36,11 @@ function ManagementShell() {
           pathname.startsWith(`${item.to}/`))
     )?.id;
 
-  // Chỉ hiển thị FacilitySwitcher cho Facility Manager tại các trang /manager-*
-  const showFacilitySwitcher = Boolean(profile?.isManager && pathname.startsWith("/manager-"));
+  // Hiển thị FacilitySwitcher cho Facility Manager tại /manager-* và cho Business Operations Manager khi vào /manager-shifts
+  const showFacilitySwitcher = Boolean(
+    (profile?.isManager && pathname.startsWith("/manager-")) ||
+      (profile?.isOperations && pathname.startsWith("/manager-shifts"))
+  );
 
   return (
     <div className={`admin-shell ${isAdminView ? "admin-reference" : ""} relative flex min-h-screen bg-white dark:bg-zinc-950 text-[#0b1c30] dark:text-zinc-100`}>

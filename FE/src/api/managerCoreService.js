@@ -243,6 +243,33 @@ export const managerCoreService = {
     return res?.data ?? null;
   },
 
+  // --- Group 5: 1-1 Shift Swaps (Facility Manager only) ---
+  async getFacilityShiftSwaps(facilityId, status) {
+    const params = status ? { status } : {};
+    const res = await apiClient.get(
+      `/manager/facilities/${encodeURIComponent(facilityId)}/shift-swaps`,
+      { params }
+    );
+    return Array.isArray(res?.data) ? res.data : [];
+  },
+  /** @param {{ decision: "approved" | "rejected", note?: string }} payload */
+  async decideShiftSwap(swapRequestId, payload) {
+    const res = await apiClient.post(
+      `/manager/shift-swaps/${encodeURIComponent(swapRequestId)}/decide`,
+      payload
+    );
+    return res?.data ?? null;
+  },
+
+  // --- Group 7: Peak Access Hours Analytics (Operations & Facility Manager) ---
+  async getPeakAccessHours(params = {}) {
+    const clean = Object.fromEntries(
+      Object.entries(params).filter(([, value]) => value !== "" && value != null)
+    );
+    const res = await apiClient.get("/operations/analytics/peak-access-hours", { params: clean });
+    return res?.data ?? null;
+  },
+
   // --- Delinquent cases (V1 Flow 6) ---
   async getDelinquentCases(facilityId, status) {
     return managerDelinquencyApi.getDelinquencyCases(facilityId, status);

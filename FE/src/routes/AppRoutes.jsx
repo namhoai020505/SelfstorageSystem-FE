@@ -156,7 +156,6 @@ function AppRoutes() {
               <Route path="/manager-dashboard" element={<ManagerDashboard />} />
               <Route path="/manager-units" element={<ManagerUnits />} />
               <Route path="/manager-transfer-requests" element={<ManagerTransferRequests />} />
-              <Route path="/manager-shifts" element={<ManagerShifts />} />
               <Route path="/manager-tickets" element={<ManagerTicketsPage />} />
               <Route path="/manager-move-outs" element={<ManagerExpiringContractsPage />} />
               <Route path="/manager-expiring-contracts" element={<ManagerExpiringContractsPage />} />
@@ -168,6 +167,11 @@ function AppRoutes() {
               <Route path="/manager-delinquent-cases" element={<ManagerDelinquentCases />} />
               <Route path="/manager-users" element={<ManagerFacilityUsersPage />} />
               <Route path="/manager-facility-users" element={<ManagerFacilityUsersPage />} />
+            </Route>
+
+            {/* Shared shift scheduling: accessible to BOTH Business Operations Manager & Facility Manager (NOT Admin) */}
+            <Route element={<RequireAuth allowedRoles={[...OPERATIONS_ROLES, ...MANAGER_ROLES]} />}>
+              <Route path="/manager-shifts" element={<ManagerShifts />} />
             </Route>
 
             {/* Business Operations Manager console: strictly restricted to Operations */}
