@@ -15,6 +15,7 @@ import {
   ChartNoAxesCombined,
 } from "lucide-react";
 import operationsApi from "../services/api/operationsApi";
+import PeakAccessHoursPanel from "../components/PeakAccessHoursPanel";
 
 const number = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
 const money = new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND", maximumFractionDigits: 0 });
@@ -455,6 +456,16 @@ export default function AdminDashboard() {
                 <span className="font-semibold text-slate-700">{format(users.activeRentals)} active rental agreements</span>
               </div>
             </section>
+          </div>
+
+          {/* Group 7: System-Wide Peak Access Hours & Staffing Analytics */}
+          <div className="mt-6">
+            <PeakAccessHoursPanel
+              mode="operations"
+              defaultFacilityId=""
+              showShiftCta={true}
+              title="Giờ cao điểm toàn chuỗi & Đối chiếu nhân sự trực"
+            />
           </div>
         </>
       )}

@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import managerService from "../api/managerCoreService";
 import { useManagerFacility } from "../context/ManagerFacilityContext";
 import { FacilityBarActions } from "../components/FacilitySwitcher";
+import PeakAccessHoursPanel from "../components/PeakAccessHoursPanel";
 import { formatVnd } from "../lib/utils";
 
 export default function ManagerDashboard() {
@@ -254,6 +255,14 @@ export default function ManagerDashboard() {
               </div>
             </div>
           </div>
+
+          {/* Row 3: Group 7 Peak Access Hours & Staffing Coverage */}
+          <PeakAccessHoursPanel
+            mode="manager"
+            defaultFacilityId={facilityId}
+            showShiftCta={true}
+            title="Giờ cao điểm truy cập & Đối chiếu nhân sự trực"
+          />
         </>
       )}
     </div>

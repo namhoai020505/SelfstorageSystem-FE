@@ -76,6 +76,7 @@ export function useManagementShell() {
       { id: "ops-pricing", label: t("nav.ops_pricing", "Price Ranges, Rates & Fees"), to: "/ops-pricing" },
       { id: "ops-promotions", label: t("nav.promotions", "Promotions & Fee Waivers"), to: "/ops-promotions" },
       { id: "ops-reports", label: t("nav.system_reports", "System Reports & Export"), to: "/ops-reports" },
+      { id: "ops-shifts", label: t("nav.shifts", "Shift Scheduling"), to: "/manager-shifts" },
     ],
   };
 
