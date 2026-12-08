@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Menu, ChevronDown, Box, Users, History } from "lucide-react";
+import { Menu, ChevronDown, Box, Users, History, Scale } from "lucide-react";
 import { useLanguage } from "../context/LanguageContext";
 import LanguageSwitcher from "./LanguageSwitcher";
 import ThemeSwitcher from "./ThemeSwitcher";
@@ -9,6 +9,7 @@ import { BrandLogo } from "./BrandLogo";
 const adminNavigation = {
   "admin-users": ["Users & Roles", Users],
   "admin-audit-log": ["Audit & Login Logs", History],
+  "admin-compensation-claims": ["Compensation Audit", Scale],
 };
 
 export default function AdminTopbar({

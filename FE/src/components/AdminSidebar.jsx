@@ -16,6 +16,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   ReceiptText,
+  Scale,
   ScrollText,
   Tag,
   UserCog,
@@ -28,6 +29,7 @@ import { BrandLogo } from "./BrandLogo";
 const NAV_ICON_MAP = {
   "admin-users": Users,
   "admin-audit-log": History,
+  "admin-compensation-claims": Scale,
   "ops-overview": LayoutDashboard,
   "ops-facilities": Building2,
   "ops-policies": ScrollText,
@@ -35,6 +37,7 @@ const NAV_ICON_MAP = {
   "ops-promotions": Tag,
   "ops-reports": BarChart3,
   "ops-shifts": CalendarClock,
+  "ops-compensation-claims": Scale,
   "manager-dashboard": LayoutDashboard,
   "manager-units": Boxes,
   "manager-transfer-requests": ArrowLeftRight,
@@ -45,6 +48,7 @@ const NAV_ICON_MAP = {
   "manager-pricing": CircleDollarSign,
   "manager-charge-proposals": ReceiptText,
   "manager-refund-approvals": CircleDollarSign,
+  "manager-compensation-claims": Scale,
   "manager-agreements": FileText,
   "manager-delinquent-cases": AlertTriangle,
 };
