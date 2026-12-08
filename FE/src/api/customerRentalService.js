@@ -13,6 +13,10 @@ export const customerRentalService = {
     return rentalApi.requestUnitTransfer(agreementId, payload);
   },
 
+  async acceptTransferFees(transferId, accepted = true) {
+    return rentalApi.acceptTransferFees(transferId, accepted);
+  },
+
   async renewAgreement(agreementId, renewalMonths, promotionCode) {
     return rentalApi.renewAgreement(agreementId, renewalMonths, promotionCode);
   },
@@ -108,6 +112,10 @@ export const customerRentalService = {
 
   async deleteStoredItem(agreementId, itemId) {
     return rentalApi.deleteStoredItem(agreementId, itemId);
+  },
+
+  async getStoredItemHistory(agreementId, itemId) {
+    return rentalApi.getStoredItemHistory(agreementId, itemId);
   },
 };
 

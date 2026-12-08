@@ -4,6 +4,7 @@ import { Menu, ChevronDown, Box, Boxes, Users, History, CircleDollarSign } from 
 import { useLanguage } from "../context/LanguageContext";
 import LanguageSwitcher from "./LanguageSwitcher";
 import ThemeSwitcher from "./ThemeSwitcher";
+import NotificationBell from "./NotificationBell";
 import { BrandLogo } from "./BrandLogo";
 
 const adminNavigation = {
@@ -94,6 +95,7 @@ export default function AdminTopbar({
         {/* Central Language Switcher [ VIE | ENG ] */}
         <ThemeSwitcher />
         <LanguageSwitcher className="mx-1" />
+        <NotificationBell />
 
         <div
           className="relative"

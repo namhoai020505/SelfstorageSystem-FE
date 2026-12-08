@@ -233,7 +233,58 @@ export default function UnitTransferRequest({ agreementId, unitId, facilityId, c
   const [paymentNotice, setPaymentNotice] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [confirmCancelOpen, setConfirmCancelOpen] = useState(false);
+  const [acceptFeeQuote, setAcceptFeeQuote] = useState(true);
+  const [acceptingFees, setAcceptingFees] = useState(false);
+  const [acceptFeesError, setAcceptFeesError] = useState("");
   const previousPaymentStatus = useRef(null);
+
+  const mapTransferError = (err, fallback) => {
+    const code = err?.code || err?.errorCode || "";
+    const msg = err?.message || "";
+    const lower = `${code} ${msg}`.toLowerCase();
+    if (lower.includes("transferprocessingfeenotconfigured")) {
+      return t("transfer.err_processing_fee", "Hệ thống chưa cấu hình biểu phí xử lý chuyển cơ sở hiệu lực. Vui lòng liên hệ quản trị viên.");
+    }
+    if (lower.includes("cleaningpolicynotconfigured")) {
+      return t("transfer.err_cleaning_policy", "Hợp đồng chưa cấu hình chính sách phí vệ sinh kho cũ.");
+    }
+    if (lower.includes("cleaningfeenotconfigured")) {
+      return t("transfer.err_cleaning_fee", "Chưa có biểu phí vệ sinh cho loại kho cũ này.");
+    }
+    if (lower.includes("targetfacilityratenotfound")) {
+      return t("transfer.err_target_rate", "Cơ sở đích chưa cấu hình bảng giá cho loại kho đã chọn.");
+    }
+    if (lower.includes("debt") || lower.includes("overdue")) {
+      return t("billing.overdue_notice", "Outstanding debt must be settled first");
+    }
+    return msg || fallback;
+  };
+
+  const getDisplayFeeLines = (source) => {
+    if (!source) return [];
+    if (Array.isArray(source.feeLines) && source.feeLines.length > 0) {
+      return source.feeLines;
+    }
+    const lines = [];
+    if (Number(source.diffRentAmount) > 0) {
+      lines.push({ code: "DIFF_RENT", label: t("transfer.diff_rent", "Chênh lệch tiền thuê"), amount: Number(source.diffRentAmount) });
+    }
+    if (Number(source.diffDepositAmount) > 0) {
+      lines.push({ code: "DIFF_DEPOSIT", label: t("transfer.diff_deposit", "Chênh lệch tiền cọc"), amount: Number(source.diffDepositAmount) });
+    }
+    if (Number(source.processingFee) > 0) {
+      lines.push({ code: "CROSS_FACILITY_PROCESSING_FEE", label: t("transfer.processing_fee", "Phí xử lý chuyển cơ sở"), amount: Number(source.processingFee) });
+    }
+    if (Number(source.cleaningFee) > 0) {
+      lines.push({ code: "OLD_UNIT_CLEANING", label: t("transfer.cleaning_fee", "Phí dọn dẹp vệ sinh kho cũ"), amount: Number(source.cleaningFee) });
+    }
+    lines.push({
+      code: "CUSTOMER_SELF_TRANSPORT",
+      label: t("transfer.shipping_fee", "Phí vận chuyển (Khách tự vận chuyển)"),
+      amount: Number(source.shippingFee || 0),
+    });
+    return lines;
+  };
 
   useEffect(() => {
     if (previousPaymentStatus.current === "pending_payment" && TRANSFER_PAID_STATUSES.includes(result?.status)) setPaymentNotice(true);
@@ -353,7 +404,7 @@ export default function UnitTransferRequest({ agreementId, unitId, facilityId, c
       .catch((err) => {
         if (active) {
           setPreview(null);
-          setError(err?.message || t("common.error", "Unable to load transfer preview"));
+          setError(mapTransferError(err, t("common.error", "Unable to load transfer preview")));
         }
       })
       .finally(() => {
@@ -401,16 +452,28 @@ export default function UnitTransferRequest({ agreementId, unitId, facilityId, c
         moveOutDate: requestedEffectiveDate,
         moveInDate: requestedEffectiveDate,
         reason: reason.trim() || t("transfer.title", "Transfer Request"),
+        acceptFeeQuote,
       });
       setResult(data);
     } catch (err) {
-      const msg = err.message || "";
-      setError(msg.toLowerCase().includes("debt") || msg.toLowerCase().includes("overdue")
-        ? t("billing.overdue_notice", "Outstanding debt must be settled first")
-        : (msg || t("common.error", "Failed to submit request")));
+      setError(mapTransferError(err, t("common.error", "Failed to submit request")));
     } finally {
       lock.current = false;
       setLoading(false);
+    }
+  }
+
+  async function handleAcceptTransferFees() {
+    if (!result?.id || acceptingFees) return;
+    setAcceptingFees(true);
+    setAcceptFeesError("");
+    try {
+      const updated = await rentalService.acceptTransferFees(result.id, true);
+      setResult(updated);
+    } catch (err) {
+      setAcceptFeesError(err?.message || t("common.error", "Không thể chấp thuận báo giá phí."));
+    } finally {
+      setAcceptingFees(false);
     }
   }
 
@@ -510,7 +573,11 @@ export default function UnitTransferRequest({ agreementId, unitId, facilityId, c
     const paid = TRANSFER_PAID_STATUSES.includes(result.status);
     const closed = TRANSFER_CLOSED_STATUSES.includes(result.status);
     const qrUrl = transferQrUrl(result);
-    const requiresPayment = result.status === "pending_payment" && Number(result.amountDue ?? result.totalPaidAmount) > 0;
+    const totalAmount = Number(result.amountDue ?? result.totalPaidAmount ?? 0);
+    const needsFeeAcceptance = result.status === "pending" && totalAmount > 0 && !result.customerAcceptedAt;
+    const waitingManagerApproval = result.status === "pending" && !needsFeeAcceptance;
+    const requiresPayment = result.status === "pending_payment" && totalAmount > 0;
+    const resultFeeLines = getDisplayFeeLines(result);
 
     return (
       <>
@@ -641,22 +708,18 @@ export default function UnitTransferRequest({ agreementId, unitId, facilityId, c
                 )}
 
                 <div className="space-y-1 text-[11px] text-slate-500">
-                  {result.diffRentAmount > 0 && (
-                    <div className="flex justify-between">
-                      <span>{t("transfer.diff_rent", "Tiền thuê chênh lệch:")}</span>
-                      <span>+{Number(result.diffRentAmount).toLocaleString()} đ</span>
+                  {resultFeeLines.map((line, idx) => (
+                    <div key={`${line.code || "fee"}-${idx}`} className="flex justify-between gap-2">
+                      <span>{line.label || line.code}:</span>
+                      <span className="font-medium text-slate-700 dark:text-zinc-300">
+                        {Number(line.amount) > 0 ? `+${Number(line.amount).toLocaleString()} đ` : "0 đ"}
+                      </span>
                     </div>
-                  )}
-                  {result.diffDepositAmount > 0 && (
-                    <div className="flex justify-between">
-                      <span>{t("transfer.diff_deposit", "Tiền cọc chênh lệch:")}</span>
-                      <span>+{Number(result.diffDepositAmount).toLocaleString()} đ</span>
-                    </div>
-                  )}
-                  {result.cleaningFee > 0 && (
-                    <div className="flex justify-between">
-                      <span>{t("transfer.cleaning_fee", "Phí dọn dẹp vệ sinh kho cũ:")}</span>
-                      <span>+{Number(result.cleaningFee).toLocaleString()} đ</span>
+                  ))}
+                  {result.holdUntil && (
+                    <div className="flex justify-between gap-2 pt-1 text-amber-700 dark:text-amber-300 font-semibold">
+                      <span>{t("transfer.hold_until", "Giữ chỗ đến:")}</span>
+                      <span>{new Date(result.holdUntil).toLocaleString("vi-VN")}</span>
                     </div>
                   )}
                 </div>
@@ -684,26 +747,92 @@ export default function UnitTransferRequest({ agreementId, unitId, facilityId, c
             </div>
             {paymentCheckError && <p role="alert" className="text-xs text-red-700">{paymentCheckError}</p>}
           </div>
+        ) : needsFeeAcceptance ? (
+          <div className="rounded-xl border border-amber-300 bg-amber-50/90 dark:bg-amber-950/30 dark:border-amber-800 p-3.5 text-amber-950 dark:text-amber-100 text-xs space-y-2.5">
+            <div className="flex items-center gap-1.5 font-bold">
+              <span className="material-symbols-outlined text-[18px] text-amber-600">receipt_long</span>
+              <span>{t("transfer.needs_fee_acceptance", "Cần khách hàng chấp thuận mức phí chuyển kho")}</span>
+            </div>
+            <p className="text-[11px] leading-relaxed text-amber-900/90 dark:text-amber-200">
+              {t("transfer.needs_fee_acceptance_desc", "Vui lòng xác nhận đồng ý báo giá các khoản phí bên dưới để Quản lý cơ sở nguồn xem xét phê duyệt và giữ ô kho mới.")}
+            </p>
+            <div className="rounded-lg bg-white/80 dark:bg-zinc-900/80 border border-amber-200/80 dark:border-zinc-800 p-2.5 space-y-1 text-[11px]">
+              {resultFeeLines.map((line, idx) => (
+                <div key={`${line.code || "fee"}-${idx}`} className="flex justify-between gap-2 text-slate-700 dark:text-zinc-300">
+                  <span>{line.label || line.code}</span>
+                  <span className="font-semibold">{Number(line.amount).toLocaleString()} đ</span>
+                </div>
+              ))}
+              <div className="flex justify-between pt-1.5 border-t border-amber-200 dark:border-zinc-700 font-bold text-slate-900 dark:text-zinc-100">
+                <span>{t("transfer.total_payment", "Tổng thanh toán bổ sung:")}</span>
+                <span className="text-amber-700 dark:text-amber-400">{totalAmount.toLocaleString("vi-VN")} đ</span>
+              </div>
+            </div>
+            {acceptFeesError && <p role="alert" className="text-xs text-red-700 font-medium">{acceptFeesError}</p>}
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <button
+                type="button"
+                disabled={cancelling}
+                onClick={handleCancelTransfer}
+                className="rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-50 disabled:opacity-50 transition-colors flex items-center gap-1 cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[14px]">close</span>
+                {cancelling ? t("common.processing", "Đang hủy…") : t("common.cancel", "Hủy")}
+              </button>
+              <button
+                type="button"
+                disabled={acceptingFees}
+                onClick={handleAcceptTransferFees}
+                className="rounded-lg bg-amber-600 hover:bg-amber-700 text-white px-3.5 py-1.5 text-xs font-bold disabled:opacity-50 transition-colors flex items-center gap-1.5 cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[15px]">check_circle</span>
+                {acceptingFees ? t("common.processing", "Đang xác nhận…") : t("transfer.accept_fees_btn", "Chấp thuận báo giá")}
+              </button>
+            </div>
+          </div>
+        ) : waitingManagerApproval ? (
+          <div className="rounded-xl border border-blue-200 bg-blue-50/70 dark:bg-blue-950/25 dark:border-blue-900/50 p-3.5 text-blue-950 dark:text-blue-100 text-xs space-y-2.5">
+            <div className="flex items-center gap-1.5 font-bold">
+              <span className="material-symbols-outlined text-[18px] text-blue-600">hourglass_top</span>
+              <span>
+                {totalAmount <= 0
+                  ? t("transfer.fee_notice", "Yêu cầu chuyển kho miễn phí đã được tiếp nhận — Đang chờ Quản lý cơ sở nguồn phê duyệt.")
+                  : t("transfer.waiting_source_manager", "Đã đồng ý mức phí — Đang chờ Quản lý cơ sở nguồn phê duyệt & gán ô kho mới.")}
+              </span>
+            </div>
+            <div className="rounded-lg bg-white/80 dark:bg-zinc-900/80 border border-blue-200/70 dark:border-zinc-800 p-2.5 space-y-1 text-[11px]">
+              {resultFeeLines.map((line, idx) => (
+                <div key={`${line.code || "fee"}-${idx}`} className="flex justify-between gap-2 text-slate-700 dark:text-zinc-300">
+                  <span>{line.label || line.code}</span>
+                  <span className="font-semibold">{Number(line.amount).toLocaleString()} đ</span>
+                </div>
+              ))}
+              {totalAmount > 0 && (
+                <div className="flex justify-between pt-1 border-t border-blue-100 dark:border-zinc-700 font-bold text-slate-900 dark:text-zinc-100">
+                  <span>{t("transfer.total_payment", "Tổng thanh toán bổ sung:")}</span>
+                  <span>{totalAmount.toLocaleString("vi-VN")} đ</span>
+                </div>
+              )}
+            </div>
+            <div className="flex justify-end">
+              <button
+                type="button"
+                disabled={cancelling}
+                onClick={handleCancelTransfer}
+                className="rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-50 disabled:opacity-50 transition-colors flex items-center gap-1 cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[14px]">close</span>
+                {cancelling ? t("common.processing", "Đang hủy…") : t("common.cancel", "Hủy")}
+              </button>
+            </div>
+          </div>
         ) : (
           <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-emerald-800 text-xs">
             <p>
-              {Number(result.totalPaidAmount) <= 0
+              {totalAmount <= 0
                 ? t("transfer.fee_notice", "Yêu cầu chuyển kho miễn phí đã được tiếp nhận và nhân viên sẽ xử lý.")
                 : t("transfer.payment_updating", "Đang cập nhật trạng thái yêu cầu chuyển kho. Vui lòng kiểm tra Hóa đơn & Thanh toán trước khi chuyển thêm tiền.")}
             </p>
-            {result.status === "pending" && (
-              <div className="mt-2.5 flex justify-end">
-                <button
-                  type="button"
-                  disabled={cancelling}
-                  onClick={handleCancelTransfer}
-                  className="rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-50 disabled:opacity-50 transition-colors flex items-center gap-1"
-                >
-                  <span className="material-symbols-outlined text-[14px]">close</span>
-                  {cancelling ? t("common.processing", "Đang hủy…") : t("common.cancel", "Hủy")}
-                </button>
-              </div>
-            )}
           </div>
         )}
       </div>
@@ -915,25 +1044,24 @@ return (
               </div>
             </div>
 
-            <div className="space-y-1 pt-1.5 border-t border-blue-100 dark:border-blue-900/40">
-              {preview.diffRentAmount > 0 && (
-                <div className="flex justify-between text-slate-600 dark:text-zinc-400">
-                  <span>{t("transfer.diff_rent", "Chênh lệch tiền thuê:")}</span>
-                  <span className="font-semibold text-slate-800 dark:text-zinc-200">+{Number(preview.diffRentAmount).toLocaleString()} đ</span>
+            <div className="space-y-1.5 pt-1.5 border-t border-blue-100 dark:border-blue-900/40">
+              {preview.cleaningFeePolicyStatus === "included_in_contract" && (
+                <div className="inline-flex items-center gap-1 rounded-full bg-emerald-100 dark:bg-emerald-950/60 px-2.5 py-0.5 text-[10px] font-bold text-emerald-800 dark:text-emerald-300">
+                  <span className="material-symbols-outlined text-[13px]">verified</span>
+                  {t("transfer.cleaning_included", "Đã bao gồm vệ sinh cơ bản trong hợp đồng (0 đ)")}
                 </div>
               )}
-              {preview.diffDepositAmount > 0 && (
-                <div className="flex justify-between text-slate-600 dark:text-zinc-400">
-                  <span>{t("transfer.diff_deposit", "Chênh lệch tiền cọc:")}</span>
-                  <span className="font-semibold text-slate-800 dark:text-zinc-200">+{Number(preview.diffDepositAmount).toLocaleString()} đ</span>
+              {getDisplayFeeLines(preview).map((line, idx) => (
+                <div key={`${line.code || "preview-fee"}-${idx}`} className="flex justify-between gap-2 text-slate-600 dark:text-zinc-400">
+                  <span>{line.label || line.code}:</span>
+                  <span className="font-semibold text-slate-800 dark:text-zinc-200">
+                    {Number(line.amount) > 0 ? `+${Number(line.amount).toLocaleString()} đ` : "0 đ"}
+                  </span>
                 </div>
-              )}
-              {preview.cleaningFee > 0 && (
-                <div className="flex justify-between text-slate-600 dark:text-zinc-400">
-                  <span>{t("transfer.cleaning_fee", "Phí dọn dẹp kho cũ (chuyển cơ sở):")}</span>
-                  <span className="font-semibold text-slate-800 dark:text-zinc-200">+{Number(preview.cleaningFee).toLocaleString()} đ</span>
-                </div>
-              )}
+              ))}
+              <p className="text-[10px] text-slate-500 dark:text-zinc-400">
+                {t("transfer.self_transport_note", "Phí vận chuyển: 0 đ (Khách hàng tự vận chuyển đồ đạc).")}
+              </p>
               <div className="flex justify-between font-bold text-sm text-slate-900 dark:text-zinc-100 pt-1.5 border-t border-blue-200 dark:border-blue-900">
                 <span>{t("transfer.total_payment", "Tổng thanh toán bổ sung:")}</span>
                 <span className={preview.totalRequiredPayment > 0 ? "text-amber-600 dark:text-amber-400 font-extrabold" : "text-emerald-600 dark:text-emerald-400"}>
@@ -962,6 +1090,19 @@ return (
             className="mt-1 block w-full rounded-lg border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-2 text-xs text-[#0b1c30] dark:text-zinc-100 focus:border-blue-500 focus:outline-none"
             placeholder={t("common.notes", "Notes...")}
           />
+        </label>
+
+        <label className="flex items-start gap-2 rounded-lg border border-slate-200 dark:border-zinc-700 bg-slate-50/80 dark:bg-zinc-900/60 p-2.5 text-[11px] text-slate-700 dark:text-zinc-300 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={acceptFeeQuote}
+            onChange={(event) => setAcceptFeeQuote(event.target.checked)}
+            disabled={preview && !preview.canTransfer}
+            className="mt-0.5 h-3.5 w-3.5 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+          />
+          <span>
+            {t("transfer.accept_fee_quote_label", "Tôi đã xem chi tiết các khoản phí chuyển kho và đồng ý áp dụng báo giá này (có thể bỏ chọn để lưu nháp và xác nhận sau).")}
+          </span>
         </label>
 
         {error && <p role="alert" className="rounded-lg bg-red-50 dark:bg-red-950/40 p-2 text-xs font-medium text-red-700 dark:text-red-400 border border-red-200 dark:border-red-900/50">{error}</p>}

@@ -34,6 +34,13 @@ const catalogApi = {
     const res = await apiClient.post("/v1/pricing/quote", data);
     return unwrapRequired(res, "Unable to calculate the pricing quote.");
   },
+
+  async getFacilityShiftCoverage(facilityId, date) {
+    const res = await apiClient.get(`/v1/facilities/${enc(facilityId)}/shift-coverage`, {
+      params: date ? { date } : {},
+    });
+    return unwrap(res, "Unable to load facility shift coverage.");
+  },
 };
 
 export default catalogApi;

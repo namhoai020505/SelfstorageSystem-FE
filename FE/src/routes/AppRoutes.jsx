@@ -24,6 +24,8 @@ const CustomerAccessControl = lazy(() => import("../pages/CustomerAccessControl"
 const CustomerStoragePass = lazy(() => import("../pages/CustomerStoragePass"));
 const CustomerSupport = lazy(() => import("../pages/CustomerSupport"));
 const CustomerMyUnits = lazy(() => import("../pages/CustomerMyUnits"));
+const NotificationsPage = lazy(() => import("../pages/NotificationsPage"));
+const CustomerCompensationClaims = lazy(() => import("../pages/CustomerCompensationClaims"));
 
 // Lazy-loaded staff portal
 const StaffDashboard = lazy(() => import("../pages/StaffDashboard"));
@@ -112,12 +114,14 @@ function AppRoutes() {
               <Route path="/access-ccontrol" element={<Navigate to="/access-control" replace />} />
               <Route path="/storage-pass" element={<CustomerStoragePass />} />
               <Route path="/storage-management" element={<CustomerStoragePass />} />
+              <Route path="/notifications" element={<NotificationsPage />} />
             </Route>
             <Route element={<RequireAuth allowedRoles={CUSTOMER_ROLES} />}>
               <Route path="/checkout" element={<CustomerPaymentCheckout />} />
               <Route path="/reservations/:id" element={<CustomerReservationDetail />} />
               <Route path="/payment" element={<CustomerPaymentCheckout />} />
               <Route path="/billing" element={<CustomerBilling />} />
+              <Route path="/compensation-claims" element={<CustomerCompensationClaims />} />
             </Route>
           </Route>
 

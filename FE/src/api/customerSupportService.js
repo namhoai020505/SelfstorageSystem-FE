@@ -37,4 +37,7 @@ export default {
     if (!Array.isArray(tickets)) throw new Error("The server returned an invalid ticket list.");
     return tickets;
   },
+  async requestUrgentCheckInAssistance(payload) {
+    return unwrap(await apiClient.post("/customer/support-tickets/urgent-check-in", payload));
+  },
 };

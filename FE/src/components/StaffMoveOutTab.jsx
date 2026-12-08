@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import staffMoveOutService from "../api/staffMoveOutService";
 import MoveOutInspection from "./MoveOutInspection";
+import StaffAgreementStoredItemsModal from "./StaffAgreementStoredItemsModal";
 
 function today() {
   const parts = new Intl.DateTimeFormat("en-US", {
@@ -78,6 +79,7 @@ export default function StaffMoveOutTab({ facilityId = "1" }) {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [storedItemsModal, setStoredItemsModal] = useState(null);
   const requestId = useRef(0);
 
   const loadMoveOuts = async () => {
@@ -322,7 +324,22 @@ export default function StaffMoveOutTab({ facilityId = "1" }) {
                 </div>
 
                 {/* Khối hành động hoặc trạng thái hoàn cọc duy nhất */}
-                <div className="pt-2 border-t border-slate-100">
+                <div className="pt-2 border-t border-slate-100 space-y-2.5">
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setStoredItemsModal({
+                          agreementId: item.agreementId,
+                          agreementNo: item.agreementNo,
+                        })
+                      }
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                    >
+                      <span className="material-symbols-outlined text-[15px]">inventory_2</span>
+                      {t("staff.view_stored_items", "Hàng lưu kho & Xác minh")}
+                    </button>
+                  </div>
                   <MoveOutInspection
                     moveOut={item}
                     onCompleted={(id, extra) =>
@@ -339,6 +356,13 @@ export default function StaffMoveOutTab({ facilityId = "1" }) {
           })}
         </div>
       )}
+
+      <StaffAgreementStoredItemsModal
+        open={Boolean(storedItemsModal)}
+        agreementId={storedItemsModal?.agreementId}
+        agreementNo={storedItemsModal?.agreementNo}
+        onClose={() => setStoredItemsModal(null)}
+      />
     </section>
   );
 }

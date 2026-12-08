@@ -12,6 +12,7 @@ import StaffReservationLookup from "../components/StaffReservationLookup";
 
 import StaffMoveOutTab from "../components/StaffMoveOutTab";
 import StaffAccessEventsPanel from "../components/StaffAccessEventsPanel";
+import StaffCompensationClaimsPanel from "../components/StaffCompensationClaimsPanel";
 
 import StaffFacilityUnits from "../components/StaffFacilityUnits";
 
@@ -926,6 +927,18 @@ export default function StaffDashboard({ initialTab = "checkin" }) {
                 >
                   {t("staff.access_logs_tab", "Nhật ký ra vào")}
                 </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("compensation")}
+                  className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all ${
+                    activeTab === "compensation"
+                      ? "bg-zinc-900 text-white shadow-xs"
+                      : "text-slate-600 hover:bg-slate-100"
+                  }`}
+                >
+                  {t("staff.compensation_tab", "Bồi thường hàng hóa")}
+                </button>
               </div>
 
 
@@ -963,6 +976,10 @@ export default function StaffDashboard({ initialTab = "checkin" }) {
 
                 {activeTab === "access" && (
                   <StaffAccessEventsPanel facilityId={selectedFacilityId} />
+                )}
+
+                {activeTab === "compensation" && (
+                  <StaffCompensationClaimsPanel />
                 )}
 
 
@@ -1067,12 +1084,16 @@ export default function StaffDashboard({ initialTab = "checkin" }) {
                             <div className="flex justify-between items-start gap-2">
 
                               <div>
-
-                                <strong className="text-xs font-bold text-slate-900">
-
-                                  {task.title || `Task #${task.id}`}
-
-                                </strong>
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  {(linkedTicket?.priority === "urgent" || String(task.title || "").includes("[URGENT CHECK-IN]")) && (
+                                    <span className="inline-flex items-center rounded-full bg-rose-600 px-2 py-0.5 text-[10px] font-extrabold text-white">
+                                      KHẨN • CHECK-IN
+                                    </span>
+                                  )}
+                                  <strong className="text-xs font-bold text-slate-900">
+                                    {task.title || `Task #${task.id}`}
+                                  </strong>
+                                </div>
 
                                 <div className="flex items-center gap-1.5 text-[11px] text-slate-500 mt-0.5">
 
