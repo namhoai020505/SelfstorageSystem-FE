@@ -61,6 +61,11 @@ export function useRegister() {
       return;
     }
 
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setErrorMessage("Địa chỉ email không đúng định dạng.");
+      return;
+    }
+
     if (!/^\d{9,12}$/.test(cleanCccd)) {
       setErrorMessage("Số CCCD phải gồm 9–12 chữ số.");
       return;
