@@ -30,10 +30,7 @@ function normalizeFacilityList(items = []) {
 export function ManagerFacilityProvider({ children }) {
   const { user } = useAuth();
   const [facilities, setFacilities] = useState([]);
-  const [facilityId, setFacilityIdState] = useState(() => {
-    const stored = Number(localStorage.getItem(STORAGE_KEYS.MANAGER_ACTIVE_FACILITY_ID));
-    return Number.isFinite(stored) && stored > 0 ? stored : null;
-  });
+  const [facilityId, setFacilityIdState] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -63,6 +60,7 @@ export function ManagerFacilityProvider({ children }) {
 
       setLoading(true);
       setError("");
+      setFacilityIdState(null);
       try {
         let list = [];
         if (isManager) {
@@ -88,10 +86,16 @@ export function ManagerFacilityProvider({ children }) {
         }
 
         setFacilityIdState((current) => {
-          if (current && validList.some((facility) => facility.id === current)) return current;
-          const fallback = validList[0]?.id ?? null;
-          if (fallback) localStorage.setItem(STORAGE_KEYS.MANAGER_ACTIVE_FACILITY_ID, String(fallback));
-          return fallback;
+          const stored = Number(localStorage.getItem(STORAGE_KEYS.MANAGER_ACTIVE_FACILITY_ID));
+          const preferred =
+            current && validList.some((facility) => facility.id === current)
+              ? current
+              : Number.isFinite(stored) && stored > 0 && validList.some((facility) => facility.id === stored)
+              ? stored
+              : null;
+          const nextId = preferred ?? validList[0]?.id ?? null;
+          if (nextId) localStorage.setItem(STORAGE_KEYS.MANAGER_ACTIVE_FACILITY_ID, String(nextId));
+          return nextId;
         });
       } catch (err) {
         if (!cancelled) setError(err?.message || "Failed to load facilities list.");

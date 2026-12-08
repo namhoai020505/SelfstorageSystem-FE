@@ -926,6 +926,18 @@ export default function StaffDashboard({ initialTab = "checkin" }) {
                 >
                   {t("staff.access_logs_tab", "Nhật ký ra vào")}
                 </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("shifts")}
+                  className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all ${
+                    activeTab === "shifts"
+                      ? "bg-zinc-900 text-white shadow-xs"
+                      : "text-slate-600 hover:bg-slate-100"
+                  }`}
+                >
+                  {t("staff.shifts_tab", "Ca trực & Đổi ca")}
+                </button>
               </div>
 
 
@@ -963,6 +975,10 @@ export default function StaffDashboard({ initialTab = "checkin" }) {
 
                 {activeTab === "access" && (
                   <StaffAccessEventsPanel facilityId={selectedFacilityId} />
+                )}
+
+                {activeTab === "shifts" && (
+                  <StaffShiftSchedule facilityId={selectedFacilityId} />
                 )}
 
 
@@ -1369,7 +1385,7 @@ export default function StaffDashboard({ initialTab = "checkin" }) {
 
             </div>
 
-            <StaffShiftSchedule facilityId={selectedFacilityId} timetable />
+            {activeTab !== "shifts" && <StaffShiftSchedule facilityId={selectedFacilityId} timetable />}
 
           </div>
 
