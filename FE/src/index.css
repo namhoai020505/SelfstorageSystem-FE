@@ -17,11 +17,29 @@
     }
   }
 
+  @keyframes knight-bubble-bob {
+    0%, 100% {
+      transform: translateY(0px) rotate(-0.8deg) scale(1);
+    }
+    50% {
+      transform: translateY(-5px) rotate(0.9deg) scale(1.015);
+    }
+  }
+
   .knight-float-btn {
     animation: knight-float 3.4s ease-in-out infinite;
   }
 
   .knight-float-btn:hover {
+    animation-play-state: paused;
+  }
+
+  .knight-speech-bubble {
+    animation: knight-bubble-bob 3.1s ease-in-out infinite;
+    transform-origin: bottom right;
+  }
+
+  .knight-speech-bubble:hover {
     animation-play-state: paused;
   }
 }

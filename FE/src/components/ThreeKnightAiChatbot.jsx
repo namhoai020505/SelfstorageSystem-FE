@@ -27,6 +27,61 @@ const DEFAULT_LIMITS = {
 
 const SESSION_STORAGE_KEY = "tk_ai_support_session_v1";
 const MAX_STORED_MESSAGES = 20;
+const MAX_TEXTAREA_HEIGHT = 184;
+
+function KnightSpeechBubble({ isVi, onOpen, onDismiss }) {
+  return (
+    <div className="knight-speech-bubble pointer-events-auto absolute right-0 bottom-full mb-1.5 h-[108px] w-[240px] sm:right-full sm:bottom-2 sm:mr-2 sm:mb-0 sm:h-[116px] sm:w-[258px]">
+      <button
+        type="button"
+        onClick={onOpen}
+        aria-label={
+          isVi
+            ? "Mở khung trò chuyện với Kỵ sĩ hỗ trợ AI"
+            : "Open chat with AI Support Knight"
+        }
+        className="group/bubble relative flex h-full w-full cursor-pointer items-center justify-center px-9 pt-4 pb-5 text-center transition-transform duration-200 hover:scale-[1.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 active:scale-[0.98]"
+      >
+        {/* Manga-style spiky comic speech bubble */}
+        <svg
+          viewBox="0 0 254 114"
+          fill="none"
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 h-full w-full drop-shadow-[0_8px_18px_rgba(37,99,235,0.2)] dark:drop-shadow-[0_8px_22px_rgba(37,99,235,0.36)]"
+        >
+          <path
+            d="M 122 5 Q 148 20, 174 8 Q 192 25, 222 17 Q 214 38, 240 46 Q 219 60, 228 76 Q 236 90, 250 102 Q 227 96, 211 88 Q 198 89, 192 106 Q 168 92, 144 108 Q 118 93, 92 106 Q 68 90, 40 99 Q 36 78, 12 75 Q 27 58, 9 42 Q 34 36, 30 16 Q 57 25, 74 9 Q 98 21, 122 5 Z"
+            className="fill-white stroke-zinc-900 transition-colors group-hover/bubble:stroke-blue-600 dark:fill-zinc-900 dark:stroke-blue-400 dark:group-hover/bubble:stroke-blue-300"
+            strokeWidth="2.4"
+            strokeLinejoin="round"
+          />
+        </svg>
+
+        <div className="relative z-[1] flex flex-col items-center gap-0.5">
+          <span className="inline-flex items-center gap-1 text-[10px] font-bold tracking-wide text-blue-600 uppercase dark:text-blue-400">
+            <Sparkles className="h-2.5 w-2.5" />
+            {isVi ? "Kỵ sĩ hỗ trợ AI" : "AI Support Knight"}
+          </span>
+          <p className="m-0 text-[11.5px] leading-snug font-semibold text-zinc-900 dark:text-zinc-100">
+            {isVi
+              ? "Chào bạn! Có gì thắc mắc cứ hỏi mình nhé!"
+              : "Hi there! Have any questions? Just ask me!"}
+          </p>
+        </div>
+      </button>
+
+      <button
+        type="button"
+        onClick={onDismiss}
+        title={isVi ? "Ẩn lời chào" : "Hide greeting"}
+        aria-label={isVi ? "Ẩn lời chào" : "Hide greeting"}
+        className="absolute top-0.5 right-2 z-[2] inline-flex h-5 w-5 items-center justify-center rounded-full border border-zinc-300 bg-white/95 text-zinc-500 shadow-xs transition hover:border-zinc-400 hover:bg-zinc-100 hover:text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900/95 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white"
+      >
+        <X className="h-3 w-3" />
+      </button>
+    </div>
+  );
+}
 
 function createMsgId() {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -180,6 +235,7 @@ export default function ThreeKnightAiChatbot() {
   const isVi = lang === "vi";
 
   const [isOpen, setIsOpen] = useState(() => loadSavedSession(user?.id ?? null).isOpen);
+  const [calloutDismissed, setCalloutDismissed] = useState(false);
   const [greetingData, setGreetingData] = useState(null);
   const [greetingLoading, setGreetingLoading] = useState(false);
   const [greetingError, setGreetingError] = useState(null);
@@ -282,6 +338,16 @@ export default function ThreeKnightAiChatbot() {
       messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
     }
   }, [messages, sending, lastError, isOpen]);
+
+  // Auto-expand textarea height to fit multi-line input so users can read everything they type
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    const nextHeight = Math.min(el.scrollHeight, MAX_TEXTAREA_HEIGHT);
+    el.style.height = `${Math.max(36, nextHeight)}px`;
+    el.style.overflowY = el.scrollHeight > MAX_TEXTAREA_HEIGHT ? "auto" : "hidden";
+  }, [input, isOpen]);
 
   const handleClose = () => {
     setIsOpen(false);
@@ -464,7 +530,7 @@ export default function ThreeKnightAiChatbot() {
       {isOpen && (
         <section
           aria-label={assistantTitle}
-          className="pointer-events-auto fixed bottom-4 right-3 left-3 flex h-[min(560px,calc(100vh-96px))] flex-col overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/97 shadow-[0_20px_56px_rgba(15,23,42,0.24)] backdrop-blur-xl transition-all sm:left-auto sm:right-[84px] sm:bottom-24 sm:w-[392px] dark:border-zinc-800 dark:bg-zinc-950/97 dark:shadow-[0_24px_64px_rgba(0,0,0,0.68)]"
+          className="pointer-events-auto fixed bottom-4 right-3 left-3 flex h-[min(600px,calc(100vh-96px))] flex-col overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/97 shadow-[0_20px_56px_rgba(15,23,42,0.24)] backdrop-blur-xl transition-all sm:left-auto sm:right-[84px] sm:bottom-24 sm:w-[392px] dark:border-zinc-800 dark:bg-zinc-950/97 dark:shadow-[0_24px_64px_rgba(0,0,0,0.68)]"
         >
           {/* Header */}
           <header className="relative flex items-center justify-between gap-2.5 border-b border-zinc-200/80 bg-gradient-to-r from-[#18181B] via-[#1e2436] to-[#1d4ed8] px-3.5 py-3 text-white dark:border-zinc-800">
@@ -729,7 +795,7 @@ export default function ThreeKnightAiChatbot() {
                     ? "Hỏi Kỵ sĩ về giá kho, cách thuê, check-in, chuyển cơ sở..."
                     : "Ask Support Knight about rates, renting, check-in, transfers..."
                 }
-                className="max-h-24 min-h-[36px] flex-1 resize-none bg-transparent px-2 py-1.5 text-[12.5px] text-zinc-900 outline-none placeholder:text-zinc-400 disabled:cursor-not-allowed dark:text-zinc-100 dark:placeholder:text-zinc-500"
+                className="max-h-[184px] min-h-[36px] flex-1 resize-none bg-transparent px-2 py-1.5 text-[12.5px] leading-relaxed text-zinc-900 outline-none placeholder:text-zinc-400 disabled:cursor-not-allowed dark:text-zinc-100 dark:placeholder:text-zinc-500"
               />
               <button
                 type="submit"
@@ -760,8 +826,17 @@ export default function ThreeKnightAiChatbot() {
       {/* Floating Chibi Knight Launcher (positioned cleanly beside FloatingContactDock) */}
       <div className="pointer-events-auto fixed right-[76px] bottom-6 flex items-center sm:right-[84px]">
         <div className="group relative flex items-center">
-          {/* Desktop hover tooltip when closed */}
-          {!isOpen && (
+          {/* Comic-style animated greeting bubble when closed */}
+          {!isOpen && !calloutDismissed && (
+            <KnightSpeechBubble
+              isVi={isVi}
+              onOpen={() => setIsOpen(true)}
+              onDismiss={() => setCalloutDismissed(true)}
+            />
+          )}
+
+          {/* Fallback desktop hover tooltip if greeting bubble was dismissed */}
+          {!isOpen && calloutDismissed && (
             <span
               role="tooltip"
               className="pointer-events-none absolute right-full mr-3 hidden whitespace-nowrap rounded-xl border border-zinc-200 bg-zinc-950 px-3 py-1.5 text-xs font-semibold text-white opacity-0 shadow-lg transition-all duration-150 translate-x-1 group-hover:translate-x-0 group-hover:opacity-100 group-focus-within:translate-x-0 group-focus-within:opacity-100 dark:border-zinc-700 dark:bg-zinc-100 dark:text-zinc-950 lg:inline-flex"
