@@ -1,7 +1,7 @@
 import { useAuth } from "../context/AuthContext";
 import { useManagerFacility } from "../context/ManagerFacilityContext";
 import { useLanguage } from "../context/LanguageContext";
-import { ADMIN_ROLES, MANAGER_ROLES, OPERATIONS_ROLES, hasAnyRole } from "../constants/roles";
+import { ADMIN_ROLES, MANAGER_ROLES, OPERATIONS_ROLES, STAFF_ROLES, hasAnyRole } from "../constants/roles";
 
 /**
  * Hook thống nhất shell dữ liệu cho 3 cổng Quản trị độc lập:
@@ -18,6 +18,7 @@ export function useManagementShell() {
   const isAdmin = hasAnyRole(userRoles, ADMIN_ROLES);
   const isOperations = hasAnyRole(userRoles, OPERATIONS_ROLES);
   const isManager = hasAnyRole(userRoles, MANAGER_ROLES);
+  const isStaff = hasAnyRole(userRoles, STAFF_ROLES);
 
   const roleLabel = isAdmin
     ? t("nav.system_admin_group", "System Administrator")
@@ -25,7 +26,9 @@ export function useManagementShell() {
     ? t("nav.business_operations_manager", "Business Operations Manager")
     : isManager
     ? t("nav.manager_ops", "Facility Manager")
-    : "System Operations";
+    : isStaff
+    ? t("nav.facility_staff", "Facility Staff")
+    : t("nav.customer", "Customer");
 
   const profile = {
     name: user?.fullName || user?.email?.split("@")[0] || "Administrator",
