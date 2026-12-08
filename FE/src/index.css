@@ -7,6 +7,23 @@
   html {
     scroll-behavior: smooth;
   }
+
+  @keyframes knight-float {
+    0%, 100% {
+      transform: translateY(0px);
+    }
+    50% {
+      transform: translateY(-4px);
+    }
+  }
+
+  .knight-float-btn {
+    animation: knight-float 3.4s ease-in-out infinite;
+  }
+
+  .knight-float-btn:hover {
+    animation-play-state: paused;
+  }
 }
 
 :root {

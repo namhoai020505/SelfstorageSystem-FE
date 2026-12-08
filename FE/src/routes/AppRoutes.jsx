@@ -1,6 +1,7 @@
 import { lazy, Suspense } from "react";
 import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import PageTransition from "../components/PageTransition";
+import ThreeKnightAiChatbot from "../components/ThreeKnightAiChatbot";
 import CustomerLayouts from "../layouts/CustomerLayouts";
 import StaffLayouts from "../layouts/StaffLayouts";
 import AdminLayouts from "../layouts/AdminLayouts";
@@ -92,12 +93,26 @@ function RoleAwareLanding() {
   return <AboutPage />;
 }
 
+const NON_CUSTOMER_CHATBOT_PREFIXES = [
+  "/login",
+  "/register",
+  "/staff-",
+  "/walk-in",
+  "/manager-",
+  "/ops",
+  "/admin",
+];
+
 // Central route table: public guest exploration (/ & /units) plus protected routes.
 function AppRoutes() {
   const location = useLocation();
+  const showCustomerAiChatbot = !NON_CUSTOMER_CHATBOT_PREFIXES.some((prefix) =>
+    location.pathname.startsWith(prefix)
+  );
 
   return (
-    <PageTransition>
+    <>
+      <PageTransition>
       <Suspense fallback={<RouteSuspenseFallback />}>
         <Routes location={location} key={location.pathname}>
           <Route path="/login" element={<AuthScene />} />
@@ -196,7 +211,9 @@ function AppRoutes() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>
-    </PageTransition>
+      </PageTransition>
+      {showCustomerAiChatbot && <ThreeKnightAiChatbot />}
+    </>
   );
 }
 
