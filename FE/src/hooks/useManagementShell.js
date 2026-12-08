@@ -61,6 +61,7 @@ export function useManagementShell() {
     items: [
       { id: "admin-users", label: t("nav.users_roles", "Users & Roles"), icon: "manage_accounts", to: "/admin-users" },
       { id: "admin-audit-log", label: t("nav.audit_login_logs", "Audit & Login Logs"), icon: "history", to: "/admin-audit-log" },
+      { id: "admin-compensation-claims", label: t("nav.compensation_audit", "Compensation Audit"), icon: "gavel", to: "/admin-compensation-claims" },
     ],
   };
 
@@ -77,6 +78,7 @@ export function useManagementShell() {
       { id: "ops-promotions", label: t("nav.promotions", "Promotions & Fee Waivers"), to: "/ops-promotions" },
       { id: "ops-reports", label: t("nav.system_reports", "System Reports & Export"), to: "/ops-reports" },
       { id: "ops-shifts", label: t("nav.shifts", "Shift Scheduling"), to: "/manager-shifts" },
+      { id: "ops-compensation-claims", label: t("nav.compensation_claims", "Compensation Claims"), to: "/ops-compensation-claims" },
     ],
   };
 
@@ -110,6 +112,7 @@ export function useManagementShell() {
       { id: "manager-pricing", label: t("nav.facility_pricing", "Facility Pricing"), to: "/manager-pricing" },
       { id: "manager-charge-proposals", label: t("nav.fee_approvals", "Fee Approvals"), to: "/manager-charge-proposals" },
       { id: "manager-refund-approvals", label: t("nav.refund_approvals", "Refund Approvals"), to: "/manager-refund-approvals" },
+      { id: "manager-compensation-claims", label: t("nav.compensation_claims", "Compensation Claims"), to: "/manager-compensation-claims" },
       { id: "manager-agreements", label: t("nav.agreements", "Agreements"), to: "/manager-agreements" },
       { id: "manager-delinquent-cases", label: t("nav.overdue", "Overdue"), to: "/manager-delinquent-cases" },
     ],
