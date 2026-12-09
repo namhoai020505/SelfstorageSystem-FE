@@ -1,5 +1,5 @@
 import DatePicker from "@/components/ui/date-picker";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate, useLocation, Link } from "react-router-dom";
 import { useStorageDetail } from "../hooks/useStorageDetail";
 import { useAuth } from "../hooks/useAuth";
@@ -8,6 +8,7 @@ import Header from "../components/Header";
 import Footer from "../components/Footer";
 import PageBackground from "../components/PageBackground";
 import ShiftCoverageNotice from "../components/ShiftCoverageNotice";
+import LegalPolicyModal, { LEGAL_DOC_IDS } from "../components/LegalPolicyModal";
 
 export default function CustomerStorageDetail() {
   const { t, lang, formatCurrency } = useLanguage();
@@ -58,6 +59,7 @@ export default function CustomerStorageDetail() {
   const navigate = useNavigate();
   const location = useLocation();
   const { user } = useAuth();
+  const [policyModalDoc, setPolicyModalDoc] = useState(null);
   const firstPaymentDueToday = pricing?.firstPaymentAmount ?? 0;
 
   const handleConfirmClick = () => {
@@ -481,7 +483,20 @@ export default function CustomerStorageDetail() {
                   onChange={() => setAgreeTerms((v) => !v)}
                   className="mt-0.5 h-3.5 w-3.5 rounded border-slate-300 text-blue-600"
                 />
-                <span>{label("Tôi đồng ý với các điều khoản thuê kho", "I agree to the rental terms")}</span>
+                <span>
+                  {label("Tôi đồng ý với các ", "I agree to the ")}
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setPolicyModalDoc(LEGAL_DOC_IDS.RENTAL_TERMS);
+                    }}
+                    className="font-semibold text-blue-600 underline underline-offset-2 hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded-xs dark:text-blue-400 dark:hover:text-blue-300 cursor-pointer"
+                  >
+                    {label("điều khoản thuê kho", "rental terms")}
+                  </button>
+                </span>
               </label>
 
               <label className="flex items-start gap-2 cursor-pointer">
@@ -491,7 +506,20 @@ export default function CustomerStorageDetail() {
                   onChange={() => setAgreeLock((v) => !v)}
                   className="mt-0.5 h-3.5 w-3.5 rounded border-slate-300 text-blue-600"
                 />
-                <span>{label("Tôi xác nhận đã hiểu hướng dẫn nhận kho & mở khóa bằng mã PIN", "I confirm keyless PIN opening instructions")}</span>
+                <span>
+                  {label("Tôi xác nhận đã hiểu ", "I confirm I understand the ")}
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setPolicyModalDoc(LEGAL_DOC_IDS.PIN_GUIDE);
+                    }}
+                    className="font-semibold text-blue-600 underline underline-offset-2 hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded-xs dark:text-blue-400 dark:hover:text-blue-300 cursor-pointer"
+                  >
+                    {label("hướng dẫn nhận kho & mở khóa bằng mã PIN", "check-in & keyless PIN opening instructions")}
+                  </button>
+                </span>
               </label>
             </div>
 
@@ -514,6 +542,14 @@ export default function CustomerStorageDetail() {
           </aside>
         </div>
       </main>
+
+      <LegalPolicyModal
+        open={Boolean(policyModalDoc)}
+        activeDocId={policyModalDoc}
+        docIds={[LEGAL_DOC_IDS.RENTAL_TERMS, LEGAL_DOC_IDS.PIN_GUIDE]}
+        onSelectDoc={setPolicyModalDoc}
+        onClose={() => setPolicyModalDoc(null)}
+      />
 
       <Footer />
     </div>
