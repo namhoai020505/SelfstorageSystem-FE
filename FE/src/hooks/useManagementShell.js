@@ -1,28 +1,34 @@
 import { useAuth } from "../context/AuthContext";
 import { useManagerFacility } from "../context/ManagerFacilityContext";
 import { useLanguage } from "../context/LanguageContext";
-import { ADMIN_ROLES, MANAGER_ROLES, hasAnyRole } from "../constants/roles";
+import { ADMIN_ROLES, MANAGER_ROLES, OPERATIONS_ROLES, STAFF_ROLES, hasAnyRole } from "../constants/roles";
 
 /**
- * Hook thống nhất shell dữ liệu cho giao diện Quản trị (Admin & Manager).
- * - Hỗ trợ đa ngôn ngữ (VIE & ENG) đồng bộ tự động.
- * - Tự động nhận diện quyền của người dùng (Admin / Manager).
- * - Cập nhật số lượng thông báo (badge) cho các mục cần duyệt.
+ * Hook thống nhất shell dữ liệu cho 3 cổng Quản trị độc lập:
+ * - System Administrator (SYS-ADMIN): Users, 5 Roles, Data Scope, Audit & Login Logs.
+ * - Business Operations Manager (SYS-OPS): Overview, Facilities, Policies, Pricing, Promotions, Reports.
+ * - Facility Manager (FACILITY): Vận hành điểm kho được gán & Facility Pricing trong khung giá.
  */
 export function useManagementShell() {
   const { user, logout } = useAuth();
   const { activeFacility, loading: facilityLoading, pendingTransferCount, pendingTransfers } = useManagerFacility();
   const { t } = useLanguage();
 
-  const userRoles = (user?.roles || []).map((r) => r.toLowerCase());
+  const userRoles = (user?.roles || []).map((r) => String(r || "").toLowerCase());
   const isAdmin = hasAnyRole(userRoles, ADMIN_ROLES);
+  const isOperations = hasAnyRole(userRoles, OPERATIONS_ROLES);
   const isManager = hasAnyRole(userRoles, MANAGER_ROLES);
+  const isStaff = hasAnyRole(userRoles, STAFF_ROLES);
 
   const roleLabel = isAdmin
-    ? t("nav.system_admin_group", "System Administrator (Admin)")
+    ? t("nav.system_admin_group", "System Administrator")
+    : isOperations
+    ? t("nav.business_operations_manager", "Business Operations Manager")
     : isManager
     ? t("nav.manager_ops", "Facility Manager")
-    : "System Operations";
+    : isStaff
+    ? t("nav.facility_staff", "Facility Staff")
+    : t("nav.customer", "Customer");
 
   const profile = {
     name: user?.fullName || user?.email?.split("@")[0] || "Administrator",
@@ -31,37 +37,55 @@ export function useManagementShell() {
     role: roleLabel,
     roles: user?.roles || [],
     isAdmin,
+    isOperations,
     isManager,
   };
 
   const activeHub = facilityLoading
     ? t("common.loading", "Loading facility...")
     : isAdmin
-    ? "Central System"
+    ? "Identity & Access (IAM)"
+    : isOperations
+    ? "All Facilities (System-Wide)"
     : activeFacility
     ? `${activeFacility.code} — ${activeFacility.name}`
     : "All Facilities";
 
   const statusBanner = {
-    label: isAdmin ? "System Active" : "Manager Console",
+    label: isAdmin ? "System Admin" : isOperations ? "Operations Console" : "Manager Console",
     detail: "TLS 1.3 • Online",
   };
 
-  // Admin System Governance Group
-  const adminGroupOperations = {
-    id: "admin-operations",
-    label: t("nav.system_admin_group", "System Administration (Admin)"),
-    badge: "SYS-ROOT",
+  // 1. System Administrator Governance Group (IAM & Security ONLY)
+  const adminGroupGovernance = {
+    id: "admin-governance",
+    label: t("nav.system_admin_group", "System Administration"),
+    badge: "SYS-ADMIN",
     items: [
-      { id: "admin-overview", label: t("nav.admin_dashboard", "Admin Dashboard"), icon: "dashboard", to: "/admin-overview" },
-      { id: "admin-facilities", label: t("nav.facilities", "Facilities Management"), icon: "warehouse", to: "/admin-facilities" },
-      { id: "admin-users", label: t("nav.users_permissions", "Users & Permissions"), icon: "manage_accounts", to: "/admin-users" },
-      { id: "admin-audit-log", label: t("nav.audit_logs", "Audit & Logs"), icon: "history", to: "/admin-audit-log" },
-      { id: "admin-pricing", label: t("nav.pricing", "Pricing Table"), icon: "payments", to: "/admin-pricing" },
+      { id: "admin-users", label: t("nav.users_roles", "Users & Roles"), icon: "manage_accounts", to: "/admin-users" },
+      { id: "admin-audit-log", label: t("nav.audit_login_logs", "Audit & Login Logs"), icon: "history", to: "/admin-audit-log" },
+      { id: "admin-compensation-claims", label: t("nav.compensation_audit", "Compensation Audit"), icon: "gavel", to: "/admin-compensation-claims" },
     ],
   };
 
-  // Manager Facility Operations Group
+  // 2. Business Operations Manager Console Group (System-Wide Operations)
+  const operationsGroupConsole = {
+    id: "operations-console",
+    label: t("nav.operations_console", "BUSINESS OPERATIONS"),
+    badge: "SYS-OPS",
+    items: [
+      { id: "ops-overview", label: t("nav.ops_overview", "Operations Overview"), to: "/ops-overview" },
+      { id: "ops-facilities", label: t("nav.facilities", "Facilities Management"), to: "/ops-facilities" },
+      { id: "ops-policies", label: t("nav.rental_policies", "Rental Policies"), to: "/ops-policies" },
+      { id: "ops-pricing", label: t("nav.ops_pricing", "Price Ranges, Rates & Fees"), to: "/ops-pricing" },
+      { id: "ops-promotions", label: t("nav.promotions", "Promotions & Fee Waivers"), to: "/ops-promotions" },
+      { id: "ops-reports", label: t("nav.system_reports", "System Reports & Export"), to: "/ops-reports" },
+      { id: "ops-shifts", label: t("nav.shifts", "Shift Scheduling"), to: "/manager-shifts" },
+      { id: "ops-compensation-claims", label: t("nav.compensation_claims", "Compensation Claims"), to: "/ops-compensation-claims" },
+    ],
+  };
+
+  // 3. Facility Manager Operations Group
   const managerGroupOperations = {
     id: "manager-operations",
     label: t("nav.operations_group", "OPERATIONS"),
@@ -82,14 +106,16 @@ export function useManagementShell() {
     ],
   };
 
-  // Manager Finance Group
+  // 4. Facility Manager Finance Group
   const managerGroupFinance = {
     id: "manager-finance",
     label: t("nav.finance_group", "FINANCE"),
-    badge: "OPERATIONS",
+    badge: "FACILITY",
     items: [
+      { id: "manager-pricing", label: t("nav.facility_pricing", "Facility Pricing"), to: "/manager-pricing" },
       { id: "manager-charge-proposals", label: t("nav.fee_approvals", "Fee Approvals"), to: "/manager-charge-proposals" },
       { id: "manager-refund-approvals", label: t("nav.refund_approvals", "Refund Approvals"), to: "/manager-refund-approvals" },
+      { id: "manager-compensation-claims", label: t("nav.compensation_claims", "Compensation Claims"), to: "/manager-compensation-claims" },
       { id: "manager-agreements", label: t("nav.agreements", "Agreements"), to: "/manager-agreements" },
       { id: "manager-delinquent-cases", label: t("nav.overdue", "Overdue"), to: "/manager-delinquent-cases" },
     ],
@@ -97,14 +123,18 @@ export function useManagementShell() {
 
   let sidebarNav = [];
   if (isAdmin) {
-    sidebarNav = [adminGroupOperations];
+    sidebarNav = [adminGroupGovernance];
+  } else if (isOperations) {
+    sidebarNav = [operationsGroupConsole];
   } else {
     sidebarNav = [managerGroupOperations, managerGroupFinance];
   }
 
-  const sidebarFooter = { version: "v2.0-UNIFIED" };
+  const sidebarFooter = { version: "v2.5-RBAC" };
   const sidebarSectionBadge = isAdmin
-    ? { label: "Admin Console", tag: "SYS-ROOT" }
+    ? { label: "Admin Console", tag: "SYS-ADMIN" }
+    : isOperations
+    ? { label: "Business Operations", tag: "SYS-OPS" }
     : { label: "Manager Console", tag: "FACILITY" };
   const sidebarNetworkStatus = { label: "System Security", detail: "TLS 1.3 • AES-256" };
 
@@ -112,6 +142,7 @@ export function useManagementShell() {
     user,
     logout,
     isAdmin,
+    isOperations,
     isManager,
     profile,
     activeHub,

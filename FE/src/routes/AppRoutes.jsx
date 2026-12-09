@@ -5,7 +5,14 @@ import CustomerLayouts from "../layouts/CustomerLayouts";
 import StaffLayouts from "../layouts/StaffLayouts";
 import AdminLayouts from "../layouts/AdminLayouts";
 import RequireAuth from "../components/RequireAuth";
-import { STAFF_ROLES, MANAGER_ROLES, ADMIN_ROLES, CUSTOMER_ROLES, getDefaultRouteForUser } from "../constants/roles";
+import {
+  STAFF_ROLES,
+  MANAGER_ROLES,
+  OPERATIONS_ROLES,
+  ADMIN_ROLES,
+  CUSTOMER_ROLES,
+  getDefaultRouteForUser,
+} from "../constants/roles";
 import { useLanguage } from "../context/LanguageContext";
 import { useAuth } from "../hooks/useAuth";
 
@@ -29,11 +36,9 @@ const CustomerCompensationClaims = lazy(() => import("../pages/CustomerCompensat
 
 // Lazy-loaded staff portal
 const StaffDashboard = lazy(() => import("../pages/StaffDashboard"));
-const StaffSupportTickets = lazy(() => import("../pages/StaffSupportTickets"));
-const StaffMoveOuts = lazy(() => import("../pages/StaffMoveOuts"));
 const StaffInspectionsPage = lazy(() => import("../pages/StaffInspectionsPage"));
 
-// Lazy-loaded management & operations portal
+// Lazy-loaded facility manager portal
 const ManagerUnits = lazy(() => import("../pages/ManagerUnits"));
 const ManagerDashboard = lazy(() => import("../pages/ManagerDashboard"));
 const ManagerTransferRequests = lazy(() => import("../pages/ManagerTransferRequests"));
@@ -46,14 +51,23 @@ const ManagerDelinquentCases = lazy(() => import("../pages/ManagerDelinquentCase
 const ManagerFacilityUsersPage = lazy(() => import("../pages/ManagerFacilityUsersPage"));
 const ManagerTicketsPage = lazy(() => import("../pages/ManagerTicketsPage"));
 const ManagerExpiringContractsPage = lazy(() => import("../pages/ManagerExpiringContractsPage"));
+const ManagerPricingPage = lazy(() => import("../pages/ManagerPricingPage"));
+const ManagerCompensationClaims = lazy(() => import("../pages/ManagerCompensationClaims"));
 
-// Lazy-loaded admin governance portal
+// Lazy-loaded business operations portal
 const AdminDashboard = lazy(() => import("../pages/AdminDashboard"));
+const AdminCrudPage = lazy(() => import("../pages/AdminCrudPage"));
+const OperationsPoliciesPage = lazy(() => import("../pages/OperationsPoliciesPage"));
+const OperationsPricingPage = lazy(() => import("../pages/OperationsPricingPage"));
+const OperationsPromotionsPage = lazy(() => import("../pages/OperationsPromotionsPage"));
+const OperationsReportsPage = lazy(() => import("../pages/OperationsReportsPage"));
+const OperationsCompensationClaims = lazy(() => import("../pages/OperationsCompensationClaims"));
+
+// Lazy-loaded system administrator portal
 const AdminUsers = lazy(() => import("../pages/AdminUsers"));
 const AdminUserDetail = lazy(() => import("../pages/AdminUserDetail"));
-const AdminCrudPage = lazy(() => import("../pages/AdminCrudPage"));
 const AdminAuditLog = lazy(() => import("../pages/AdminAuditLog"));
-const ManagerPricing = lazy(() => import("../pages/ManagerPricing"));
+const AdminCompensationAudit = lazy(() => import("../pages/AdminCompensationAudit"));
 
 function RouteSuspenseFallback() {
   const { t } = useLanguage();
@@ -69,7 +83,7 @@ function RouteSuspenseFallback() {
   );
 }
 
-// Nhân viên/Quản lý/Admin đã đăng nhập không xem giao diện khách hàng ở "/";
+// Nhân viên/Quản lý/Điều hành/Admin đã đăng nhập không xem giao diện khách hàng ở "/";
 // tự động điều hướng về đúng dashboard theo role. Khách/Customer xem trang Giới thiệu tại "/".
 function RoleAwareLanding() {
   const { user, loading } = useAuth();
@@ -105,7 +119,7 @@ function AppRoutes() {
             <Route path="/storage-detail" element={<CustomerStorageDetail />} />
             <Route path="/support" element={<CustomerSupport />} />
 
-            {/* Protected routes: require login (all roles: Customer, Staff, Manager, Admin) */}
+            {/* Protected routes: require login (all roles: Customer, Staff, Manager, Operations, Admin) */}
             <Route element={<RequireAuth />}>
               <Route path="/profile" element={<Profile />} />
               <Route path="/my-units" element={<CustomerMyUnits />} />
@@ -142,19 +156,20 @@ function AppRoutes() {
             </Route>
           </Route>
 
-          {/* Protected management portal: shared layout chrome for Manager & Admin */}
+          {/* Protected management portals: 3 strictly separated role groups sharing shell chrome */}
           <Route element={<AdminLayouts />}>
-            {/* Manager operations console: accessible to Facility Managers & System Administrators */}
-            <Route element={<RequireAuth allowedRoles={[...MANAGER_ROLES, ...ADMIN_ROLES]} />}>
+            {/* Facility Manager console: strictly restricted to Facility Managers */}
+            <Route element={<RequireAuth allowedRoles={MANAGER_ROLES} />}>
               <Route path="/manager-dashboard" element={<ManagerDashboard />} />
               <Route path="/manager-units" element={<ManagerUnits />} />
               <Route path="/manager-transfer-requests" element={<ManagerTransferRequests />} />
-              <Route path="/manager-shifts" element={<ManagerShifts />} />
               <Route path="/manager-tickets" element={<ManagerTicketsPage />} />
               <Route path="/manager-move-outs" element={<ManagerExpiringContractsPage />} />
               <Route path="/manager-expiring-contracts" element={<ManagerExpiringContractsPage />} />
+              <Route path="/manager-pricing" element={<ManagerPricingPage />} />
               <Route path="/manager-charge-proposals" element={<ManagerChargeProposals />} />
               <Route path="/manager-refund-approvals" element={<ManagerRefundApprovals />} />
+              <Route path="/manager-compensation-claims" element={<ManagerCompensationClaims />} />
               <Route path="/manager-agreements" element={<ManagerAgreements />} />
               <Route path="/manager-agreements/:id" element={<ManagerAgreementDetailPage />} />
               <Route path="/manager-delinquent-cases" element={<ManagerDelinquentCases />} />
@@ -162,16 +177,32 @@ function AppRoutes() {
               <Route path="/manager-facility-users" element={<ManagerFacilityUsersPage />} />
             </Route>
 
-            {/* Admin governance portal: strictly restricted to System Administrators */}
+            {/* Shared shift scheduling: accessible to BOTH Business Operations Manager & Facility Manager (NOT Admin) */}
+            <Route element={<RequireAuth allowedRoles={[...OPERATIONS_ROLES, ...MANAGER_ROLES]} />}>
+              <Route path="/manager-shifts" element={<ManagerShifts />} />
+            </Route>
+
+            {/* Business Operations Manager console: strictly restricted to Operations */}
+            <Route element={<RequireAuth allowedRoles={OPERATIONS_ROLES} />}>
+              <Route path="/ops" element={<Navigate to="/ops-overview" replace />} />
+              <Route path="/ops-overview" element={<AdminDashboard />} />
+              <Route path="/ops-facilities" element={<AdminCrudPage key="facilities" resource="facilities" />} />
+              <Route path="/ops-facilities/:id" element={<AdminCrudPage key="facility-detail" resource="facilities" />} />
+              <Route path="/ops-policies" element={<OperationsPoliciesPage />} />
+              <Route path="/ops-pricing" element={<OperationsPricingPage />} />
+              <Route path="/ops-promotions" element={<OperationsPromotionsPage />} />
+              <Route path="/ops-reports" element={<OperationsReportsPage />} />
+              <Route path="/ops-compensation-claims" element={<OperationsCompensationClaims />} />
+            </Route>
+
+            {/* System Administrator governance portal: IAM, Roles, Data Scope & Audit ONLY */}
             <Route element={<RequireAuth allowedRoles={ADMIN_ROLES} />}>
-              <Route path="/admin" element={<Navigate to="/admin-overview" replace />} />
-              <Route path="/admin-overview" element={<AdminDashboard />} />
-              <Route path="/admin-facilities" element={<AdminCrudPage key="facilities" resource="facilities" />} />
-              <Route path="/admin-facilities/:id" element={<AdminCrudPage key="facility-detail" resource="facilities" />} />
+              <Route path="/admin" element={<Navigate to="/admin-users" replace />} />
+              <Route path="/admin-overview" element={<Navigate to="/admin-users" replace />} />
               <Route path="/admin-users" element={<AdminUsers />} />
               <Route path="/admin-users/:id" element={<AdminUserDetail />} />
               <Route path="/admin-audit-log" element={<AdminAuditLog />} />
-              <Route path="/admin-pricing" element={<ManagerPricing />} />
+              <Route path="/admin-compensation-claims" element={<AdminCompensationAudit />} />
             </Route>
           </Route>
 

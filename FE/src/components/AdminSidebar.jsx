@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import {
   AlertTriangle,
   ArrowLeftRight,
+  BarChart3,
   Boxes,
   Building2,
   CalendarClock,
@@ -15,6 +16,9 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   ReceiptText,
+  Scale,
+  ScrollText,
+  Tag,
   UserCog,
   Users,
   X,
@@ -23,11 +27,17 @@ import { useLanguage } from "../context/LanguageContext";
 import { BrandLogo } from "./BrandLogo";
 
 const NAV_ICON_MAP = {
-  "admin-overview": LayoutDashboard,
-  "admin-facilities": Building2,
   "admin-users": Users,
   "admin-audit-log": History,
-  "admin-pricing": CircleDollarSign,
+  "admin-compensation-claims": Scale,
+  "ops-overview": LayoutDashboard,
+  "ops-facilities": Building2,
+  "ops-policies": ScrollText,
+  "ops-pricing": CircleDollarSign,
+  "ops-promotions": Tag,
+  "ops-reports": BarChart3,
+  "ops-shifts": CalendarClock,
+  "ops-compensation-claims": Scale,
   "manager-dashboard": LayoutDashboard,
   "manager-units": Boxes,
   "manager-transfer-requests": ArrowLeftRight,
@@ -35,8 +45,10 @@ const NAV_ICON_MAP = {
   "manager-tickets": LifeBuoy,
   "manager-expiring-contracts": Clock,
   "manager-users": Users,
+  "manager-pricing": CircleDollarSign,
   "manager-charge-proposals": ReceiptText,
   "manager-refund-approvals": CircleDollarSign,
+  "manager-compensation-claims": Scale,
   "manager-agreements": FileText,
   "manager-delinquent-cases": AlertTriangle,
 };
@@ -47,6 +59,7 @@ export default function AdminSidebar({
   isOpen = false,
   onClose,
   isAdmin = false,
+  isOperations = false,
   collapsed = false,
   onToggleCollapse,
 }) {
@@ -83,11 +96,23 @@ export default function AdminSidebar({
     };
   }, [isOpen, onClose]);
 
+  const homePath = isAdmin
+    ? "/admin-users"
+    : isOperations
+    ? "/ops-overview"
+    : "/manager-dashboard";
+
   const roleSubtitle = isAdmin
     ? t("admin.console", "Admin Console")
+    : isOperations
+    ? isVi
+      ? "Điều hành chuỗi kho"
+      : "Business Operations"
     : isVi
     ? "Vận hành cơ sở"
-    : "Operations Portal";
+    : "Facility Console";
+
+  const roleTag = isAdmin ? "SYS-ADMIN" : isOperations ? "SYS-OPS" : "FACILITY";
 
   const renderAside = (isCollapsed = false) => (
     <aside className="flex h-screen w-full flex-col border-r border-zinc-800/80 bg-[#09090B] text-zinc-300">
@@ -98,7 +123,7 @@ export default function AdminSidebar({
         }`}
       >
         <Link
-          to={isAdmin ? "/admin-overview" : "/manager-dashboard"}
+          to={homePath}
           onClick={onClose}
           title="Three Knight"
           className="group flex min-w-0 items-center rounded-lg no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
@@ -146,7 +171,7 @@ export default function AdminSidebar({
         <div className="mx-3 mt-3 flex shrink-0 items-center justify-between rounded-lg border border-zinc-800 bg-zinc-900/90 px-3 py-2 text-[11px] font-semibold text-zinc-300">
           <span className="truncate">{roleSubtitle}</span>
           <span className="ml-2 shrink-0 rounded bg-blue-600/20 px-1.5 py-0.5 font-mono text-[9px] font-bold tracking-wider text-blue-400">
-            {isAdmin ? "ADMIN" : "OPS"}
+            {roleTag}
           </span>
         </div>
       )}

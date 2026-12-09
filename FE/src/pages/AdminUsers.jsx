@@ -22,6 +22,9 @@ import {
   ROLE_OPTIONS as roles,
   USER_STATUS_OPTIONS as statuses,
   USER_ROLES,
+  MANAGER_ROLES,
+  STAFF_ROLES,
+  hasAnyRole,
 } from "../constants/roles";
 import PAGINATION from "../constants/pagination";
 
@@ -44,6 +47,7 @@ const formatDate = (value) => {
 const ROLE_PILLS = [
   { id: "", label: "All Accounts" },
   { id: USER_ROLES.SYSTEM_ADMINISTRATOR, label: "Admin" },
+  { id: USER_ROLES.BUSINESS_OPERATIONS_MANAGER, label: "Business Operations" },
   { id: USER_ROLES.FACILITY_MANAGER, label: "Facility Manager" },
   { id: USER_ROLES.FACILITY_STAFF, label: "Facility Staff" },
   { id: USER_ROLES.CUSTOMER, label: "Customer" },
@@ -136,7 +140,7 @@ export default function AdminUsers() {
     setReassigningUserId(user.id);
     setActionError("");
     try {
-      const isManager = user.roles?.some((r) => r.toLowerCase().includes("manager"));
+      const isManager = hasAnyRole(user.roles || [], MANAGER_ROLES);
       const assignmentRole = isManager ? USER_ROLES.FACILITY_MANAGER : USER_ROLES.FACILITY_STAFF;
       await adminStaffAssignmentService.create({
         employeeId: user.id,
@@ -212,6 +216,7 @@ export default function AdminUsers() {
       {/* Form: Create User */}
       <AdminCreateUserForm
         roles={roles}
+        facilities={facilities}
         open={createOpen}
         setOpen={setCreateOpen}
         onCreated={() => {
@@ -401,9 +406,7 @@ export default function AdminUsers() {
                 </tr>
               ) : (
                 data.items.map((user) => {
-                  const isStaffOrManager = user.roles?.some(
-                    (r) => r.toLowerCase().includes("staff") || r.toLowerCase().includes("manager")
-                  );
+                  const isStaffOrManager = hasAnyRole(user.roles || [], [...STAFF_ROLES, ...MANAGER_ROLES]);
                   return (
                     <tr key={user.id}>
                       <td>

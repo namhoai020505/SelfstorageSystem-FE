@@ -14,7 +14,8 @@ import {
   TriangleAlert,
   ChartNoAxesCombined,
 } from "lucide-react";
-import adminDashboardService from "../api/adminDashboardService";
+import operationsApi from "../services/api/operationsApi";
+import PeakAccessHoursPanel from "../components/PeakAccessHoursPanel";
 
 const number = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
 const money = new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND", maximumFractionDigits: 0 });
@@ -158,8 +159,8 @@ export default function AdminDashboard() {
 
   useEffect(() => {
     let active = true;
-    adminDashboardService
-      .getOverview()
+    operationsApi
+      .getDashboardOverview()
       .then((data) => {
         if (active) setOverview(data);
       })
@@ -200,7 +201,7 @@ export default function AdminDashboard() {
       {/* Top Toolbar */}
       <div className="reference-toolbar">
         <div>
-          <h1>{t("nav.admin_dashboard", "Admin Dashboard")}</h1>
+          <h1>{t("nav.ops_overview", "Operations Overview")}</h1>
           <p className="reference-muted mt-0.5">
             System overview, revenue trends, and facility capacity across the enterprise.
           </p>
@@ -279,15 +280,15 @@ export default function AdminDashboard() {
                 value={users.totalCustomers}
                 detail={`${format(users.totalUsers)} accounts · ${format(users.totalStaff)} staff`}
                 icon={Users}
-                to="/admin-users"
-                linkLabel="Manage Accounts"
+                to="/ops-reports"
+                linkLabel="View System Reports"
               />
               <SummaryCard
                 label="Total Storage Units"
                 value={occupancy.totalStorageUnits}
                 detail={`${format(occupancy.totalFacilities)} facilities network-wide`}
                 icon={Building2}
-                to="/admin-facilities"
+                to="/ops-facilities"
                 linkLabel="View All Facilities"
                 badge={`${format(occupancy.availableUnits)} available`}
               />
@@ -366,7 +367,7 @@ export default function AdminDashboard() {
                   <h2>Facility Overview</h2>
                   <p className="reference-muted">Monitor facility capacity, real-time occupancy rates, and operational status.</p>
                 </div>
-                <Link className="reference-pill reference-view-all hover:bg-slate-100 transition" to="/admin-facilities">
+                <Link className="reference-pill reference-view-all hover:bg-slate-100 transition" to="/ops-facilities">
                   Manage Facilities <ArrowRight size={14} />
                 </Link>
               </div>
@@ -455,6 +456,16 @@ export default function AdminDashboard() {
                 <span className="font-semibold text-slate-700">{format(users.activeRentals)} active rental agreements</span>
               </div>
             </section>
+          </div>
+
+          {/* Group 7: System-Wide Peak Access Hours & Staffing Analytics */}
+          <div className="mt-6">
+            <PeakAccessHoursPanel
+              mode="operations"
+              defaultFacilityId=""
+              showShiftCta={true}
+              title="Giờ cao điểm toàn chuỗi & Đối chiếu nhân sự trực"
+            />
           </div>
         </>
       )}

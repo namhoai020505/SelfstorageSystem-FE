@@ -6,7 +6,7 @@ import { useLanguage } from "../context/LanguageContext";
 import authApi from "../services/api/authApi";
 import mediaService from "../api/mediaService";
 import { DEFAULT_STAFF_AVATARS } from "../constants/assets";
-import { ADMIN_ROLES, MANAGER_ROLES, STAFF_ROLES, hasAnyRole } from "../constants/roles";
+import { ADMIN_ROLES, MANAGER_ROLES, OPERATIONS_ROLES, STAFF_ROLES, hasAnyRole } from "../constants/roles";
 import {
   Lock,
   ShieldCheck,
@@ -68,14 +68,20 @@ export default function Profile() {
 
   const userRoles = (user?.roles || []).map((r) => String(r).toLowerCase());
   const isAdmin = hasAnyRole(userRoles, ADMIN_ROLES);
+  const isOperations = hasAnyRole(userRoles, OPERATIONS_ROLES);
   const isManager = hasAnyRole(userRoles, MANAGER_ROLES);
   const isStaff = hasAnyRole(userRoles, STAFF_ROLES);
-  const isEmployee = isAdmin || isManager || isStaff;
+  const isEmployee = isAdmin || isOperations || isManager || isStaff;
 
   const roleBadge = isAdmin
     ? {
         label: isVi ? "Quản trị viên hệ thống (Admin)" : "System Administrator (Admin)",
         bg: "bg-purple-100 text-purple-800 border-purple-200",
+      }
+    : isOperations
+    ? {
+        label: isVi ? "Quản lý vận hành kinh doanh (Operations)" : "Business Operations Manager",
+        bg: "bg-indigo-100 text-indigo-800 border-indigo-200",
       }
     : isManager
     ? {
@@ -93,7 +99,9 @@ export default function Profile() {
       };
 
   const backLink = isAdmin
-    ? { to: "/admin-overview", label: isVi ? "← Về Bảng điều khiển Admin" : "← Back to Admin Console" }
+    ? { to: "/admin-users", label: isVi ? "← Về Cổng Quản trị Admin" : "← Back to Admin Console" }
+    : isOperations
+    ? { to: "/ops-overview", label: isVi ? "← Về Cổng Điều hành Operations" : "← Back to Operations Console" }
     : isManager
     ? { to: "/manager-dashboard", label: isVi ? "← Về Trang quản lý cơ sở" : "← Back to Manager Console" }
     : isStaff

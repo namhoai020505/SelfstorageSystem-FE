@@ -24,7 +24,7 @@ import LanguageSwitcher from "./LanguageSwitcher";
 import ThemeSwitcher from "./ThemeSwitcher";
 import { BrandLogo, BrandMark } from "./BrandLogo";
 import NotificationBell from "./NotificationBell";
-import { ADMIN_ROLES, CUSTOMER_ROLES, MANAGER_ROLES, STAFF_ROLES, hasAnyRole } from "../constants/roles";
+import { ADMIN_ROLES, CUSTOMER_ROLES, MANAGER_ROLES, OPERATIONS_ROLES, STAFF_ROLES, hasAnyRole } from "../constants/roles";
 
 export { BrandMark as ThreeKnightMark };
 
@@ -115,11 +115,11 @@ function Header({ active, showUserBadge = true, hideCustomerNav = false }) {
     navigate("/login");
   };
 
-  const isStaffRole = hasAnyRole(user?.roles || [], [...ADMIN_ROLES, ...MANAGER_ROLES, ...STAFF_ROLES]);
+  const isStaffRole = hasAnyRole(user?.roles || [], [...ADMIN_ROLES, ...OPERATIONS_ROLES, ...MANAGER_ROLES, ...STAFF_ROLES]);
   const isCustomerOnly =
     Boolean(user) &&
     hasAnyRole(user?.roles || [], CUSTOMER_ROLES) &&
-    !hasAnyRole(user?.roles || [], [...ADMIN_ROLES, ...MANAGER_ROLES, ...STAFF_ROLES]);
+    !hasAnyRole(user?.roles || [], [...ADMIN_ROLES, ...OPERATIONS_ROLES, ...MANAGER_ROLES, ...STAFF_ROLES]);
   const shouldHideCustomerNav = hideCustomerNav || (isStaffRole && (active === "ops" || active === "staff"));
 
   const handleProtectedNav = (e, item) => {
@@ -315,27 +315,38 @@ function Header({ active, showUserBadge = true, hideCustomerNav = false }) {
                     {hasAnyRole(user?.roles || [], ADMIN_ROLES) && (
                       <Link
                         role="menuitem"
-                        to="/admin-overview"
+                        to="/admin-users"
                         onClick={() => setMenuOpen(false)}
                         className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white"
                       >
                         <LayoutDashboard className="h-4 w-4 text-zinc-500 dark:text-zinc-400" aria-hidden="true" />
-                        <span>{t("nav.admin_dashboard", "Admin Dashboard")}</span>
+                        <span>{t("nav.admin_console", "System Admin")}</span>
                       </Link>
                     )}
 
-                    {!hasAnyRole(user?.roles || [], ADMIN_ROLES) &&
-                      hasAnyRole(user?.roles || [], MANAGER_ROLES) && (
-                        <Link
-                          role="menuitem"
-                          to="/manager-units"
-                          onClick={() => setMenuOpen(false)}
-                          className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white"
-                        >
-                          <LayoutDashboard className="h-4 w-4 text-zinc-500 dark:text-zinc-400" aria-hidden="true" />
-                          <span>{t("nav.manager_ops", "Facility Operations")}</span>
-                        </Link>
-                      )}
+                    {hasAnyRole(user?.roles || [], OPERATIONS_ROLES) && (
+                      <Link
+                        role="menuitem"
+                        to="/ops-overview"
+                        onClick={() => setMenuOpen(false)}
+                        className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white"
+                      >
+                        <LayoutDashboard className="h-4 w-4 text-zinc-500 dark:text-zinc-400" aria-hidden="true" />
+                        <span>{t("nav.business_operations", "Business Operations")}</span>
+                      </Link>
+                    )}
+
+                    {hasAnyRole(user?.roles || [], MANAGER_ROLES) && (
+                      <Link
+                        role="menuitem"
+                        to="/manager-dashboard"
+                        onClick={() => setMenuOpen(false)}
+                        className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white"
+                      >
+                        <LayoutDashboard className="h-4 w-4 text-zinc-500 dark:text-zinc-400" aria-hidden="true" />
+                        <span>{t("nav.manager_ops", "Facility Operations")}</span>
+                      </Link>
+                    )}
                   </div>
 
                   <button
