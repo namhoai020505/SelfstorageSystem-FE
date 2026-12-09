@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Bell, CheckCheck } from "lucide-react";
 import Header from "../components/Header";
 import Footer from "../components/Footer";
@@ -8,6 +8,15 @@ import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../context/LanguageContext";
 import { useNotifications } from "../context/NotificationContext";
 import notificationApi from "../services/api/notificationApi";
+import {
+  ADMIN_ROLES,
+  CUSTOMER_ROLES,
+  MANAGER_ROLES,
+  OPERATIONS_ROLES,
+  STAFF_ROLES,
+  getDefaultRouteForUser,
+  hasAnyRole,
+} from "../constants/roles";
 import {
   NOTIFICATION_CATEGORIES,
   NOTIFICATION_CATEGORY_META,
@@ -30,6 +39,12 @@ export default function NotificationsPage() {
   const { lang, t } = useLanguage();
   const { unreadCount, markAsRead, markAllAsRead } = useNotifications();
   const navigate = useNavigate();
+
+  const userRoles = user?.roles || [];
+  const isInternalEmployee =
+    hasAnyRole(userRoles, [...ADMIN_ROLES, ...OPERATIONS_ROLES, ...MANAGER_ROLES, ...STAFF_ROLES]) &&
+    !hasAnyRole(userRoles, CUSTOMER_ROLES);
+  const defaultHomeRoute = user ? getDefaultRouteForUser(user) : "/";
 
   const [unreadOnly, setUnreadOnly] = useState(false);
   const [category, setCategory] = useState(NOTIFICATION_CATEGORIES.ALL);
@@ -89,9 +104,19 @@ export default function NotificationsPage() {
   return (
     <div className="relative flex min-h-screen flex-col text-zinc-900 dark:text-zinc-100">
       <PageBackground />
-      <Header />
+      <Header active="notifications" hideCustomerNav={isInternalEmployee} />
 
       <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-8 sm:px-6 space-y-6">
+        {isInternalEmployee && (
+          <div>
+            <Link
+              to={defaultHomeRoute}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3.5 py-2 text-xs font-bold text-zinc-700 shadow-2xs hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800 transition"
+            >
+              {lang === "vi" ? "← Quay về bảng điều khiển" : "← Back to Dashboard"}
+            </Link>
+          </div>
+        )}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900">
@@ -232,7 +257,7 @@ export default function NotificationsPage() {
         )}
       </main>
 
-      <Footer />
+      {!isInternalEmployee && <Footer />}
     </div>
   );
 }
