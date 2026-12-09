@@ -21,7 +21,11 @@ const aiSupportApi = {
       params: { language },
       signal,
     });
-    return unwrapRequired(res, "Không thể tải lời chào trợ lý AI.");
+    const fallbackMsg =
+      language === "en"
+        ? "Unable to load assistant greeting."
+        : "Không thể tải lời chào từ trợ lý Three Knight.";
+    return unwrapRequired(res, fallbackMsg);
   },
 
   async chat({ message, history, facilityId, language = "vi" }, { signal } = {}) {
@@ -42,7 +46,11 @@ const aiSupportApi = {
       signal,
       timeout: AI_CHAT_TIMEOUT_MS,
     });
-    return unwrapRequired(res, "Không thể nhận phản hồi từ trợ lý AI.");
+    const fallbackMsg =
+      language === "en"
+        ? "Unable to receive a reply from the Three Knight Assistant."
+        : "Không thể nhận phản hồi từ trợ lý Three Knight.";
+    return unwrapRequired(res, fallbackMsg);
   },
 };
 

@@ -8,39 +8,34 @@
     scroll-behavior: smooth;
   }
 
-  @keyframes knight-float {
-    0%, 100% {
-      transform: translateY(0px);
+  @keyframes tk-typing-dot {
+    0%, 80%, 100% {
+      opacity: 0.3;
+      transform: scale(0.85);
     }
-    50% {
-      transform: translateY(-4px);
-    }
-  }
-
-  @keyframes knight-bubble-bob {
-    0%, 100% {
-      transform: translateY(0px) rotate(-0.8deg) scale(1);
-    }
-    50% {
-      transform: translateY(-5px) rotate(0.9deg) scale(1.015);
+    40% {
+      opacity: 1;
+      transform: scale(1);
     }
   }
 
-  .knight-float-btn {
-    animation: knight-float 3.4s ease-in-out infinite;
+  @keyframes tk-drawer-enter {
+    from {
+      opacity: 0;
+      transform: translateY(8px) scale(0.985);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
   }
 
-  .knight-float-btn:hover {
-    animation-play-state: paused;
+  .tk-typing-dot {
+    animation: tk-typing-dot 1.2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
   }
 
-  .knight-speech-bubble {
-    animation: knight-bubble-bob 3.1s ease-in-out infinite;
-    transform-origin: bottom right;
-  }
-
-  .knight-speech-bubble:hover {
-    animation-play-state: paused;
+  .tk-drawer-enter {
+    animation: tk-drawer-enter 180ms cubic-bezier(0.16, 1, 0.3, 1);
   }
 }
 
