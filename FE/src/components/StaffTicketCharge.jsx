@@ -107,7 +107,7 @@ export default function StaffTicketCharge({ ticketId, onChargeProposed }) {
                 placeholder="Ví dụ: 200000"
                 value={amount}
                 onChange={(event) => setAmount(event.target.value)}
-                className="w-full rounded-lg border border-slate-200 bg-white p-2 text-xs font-bold text-slate-900 focus:border-zinc-900 dark:border-zinc-100 focus:outline-none"
+                className="w-full rounded-lg border border-slate-200 bg-white p-2 text-xs font-bold text-slate-900 focus:border-blue-600 dark:focus:border-blue-500 focus:outline-none"
               />
             </div>
 
@@ -122,7 +122,7 @@ export default function StaffTicketCharge({ ticketId, onChargeProposed }) {
                 placeholder="Ví dụ: Hỏng ổ khóa cửa cuốn, xả rác tồn..."
                 value={reason}
                 onChange={(event) => setReason(event.target.value)}
-                className="w-full rounded-lg border border-slate-200 bg-white p-2 text-xs text-slate-800 focus:border-zinc-900 dark:border-zinc-100 focus:outline-none"
+                className="w-full rounded-lg border border-slate-200 bg-white p-2 text-xs text-slate-800 focus:border-blue-600 dark:focus:border-blue-500 focus:outline-none"
               />
             </div>
           </div>
@@ -138,7 +138,7 @@ export default function StaffTicketCharge({ ticketId, onChargeProposed }) {
               placeholder="Ghi rõ chi tiết hư hại do khách hàng gây ra và căn cứ tính phí..."
               value={description}
               onChange={(event) => setDescription(event.target.value)}
-              className="w-full rounded-lg border border-slate-200 bg-white p-2 text-xs text-slate-800 focus:border-zinc-900 dark:border-zinc-100 focus:outline-none resize-none"
+              className="w-full rounded-lg border border-slate-200 bg-white p-2 text-xs text-slate-800 focus:border-blue-600 dark:focus:border-blue-500 focus:outline-none resize-none"
             />
           </div>
 

@@ -1117,3 +1117,168 @@
   background: #18181b !important;
   color: #93c5fd !important;
 }
+
+/* Complete Night Shift coverage for Admin & Operations Reference UI */
+.dark .reference-nav a {
+  color: #a1a1aa !important;
+}
+
+.dark .reference-nav a:hover {
+  color: #f4f4f5 !important;
+}
+
+.dark .reference-nav a[aria-current="page"] {
+  color: #60a5fa !important;
+}
+
+.dark .reference-nav a[aria-current="page"]::after {
+  background: #3b82f6 !important;
+}
+
+.dark .admin-icon-button {
+  background: #18181b !important;
+  border-color: #27272a !important;
+  color: #e4e4e7 !important;
+}
+
+.dark .admin-icon-button:hover {
+  background: #27272a !important;
+}
+
+.dark .admin-avatar,
+.dark .admin-reference .admin-avatar {
+  background: rgba(30, 58, 138, 0.45) !important;
+  border-color: #1e40af !important;
+  color: #93c5fd !important;
+}
+
+.dark .admin-profile-trigger small,
+.dark .admin-reference .admin-profile-trigger small {
+  color: #a1a1aa !important;
+}
+
+.dark .admin-profile-menu > a {
+  color: #e4e4e7 !important;
+}
+
+.dark .admin-profile-menu > a:hover {
+  background: #27272a !important;
+  color: #ffffff !important;
+}
+
+.dark .reference-card-label,
+.dark .reference-chart-legend,
+.dark .reference-chart-axis,
+.dark .reference-ring-legend > div,
+.dark .reference-ring-total,
+.dark .reference-facility-name small,
+.dark .reference-revenue-foot,
+.dark .reference-table-footer,
+.dark .reference-pagination {
+  color: #a1a1aa !important;
+}
+
+.dark .reference-summary-value > strong,
+.dark .reference-revenue-value,
+.dark .reference-ring-center > strong,
+.dark .reference-ring-legend strong,
+.dark .reference-ring-total strong,
+.dark .reference-card-heading h2,
+.dark .reference-revenue-foot strong,
+.dark .reference-table td strong {
+  color: #f4f4f5 !important;
+}
+
+.dark .reference-summary-icon,
+.dark .reference-chart-icon,
+.dark .reference-facility-thumb {
+  background: rgba(30, 58, 138, 0.35) !important;
+  border-color: #1e40af !important;
+  color: #60a5fa !important;
+}
+
+.dark .reference-lime,
+.dark .reference-status.active,
+.dark .reference-badge.lime {
+  background: rgba(6, 78, 59, 0.55) !important;
+  border-color: #065f46 !important;
+  color: #6ee7b7 !important;
+}
+
+.dark .reference-negative,
+.dark .reference-status.maintenance,
+.dark .reference-badge.red,
+.dark .reference-error {
+  background: rgba(136, 19, 55, 0.55) !important;
+  border-color: #9f1239 !important;
+  color: #fda4af !important;
+}
+
+.dark .reference-status,
+.dark .reference-status.inactive,
+.dark .reference-badge.gray {
+  background: #27272a !important;
+  border-color: #3f3f46 !important;
+  color: #d4d4d8 !important;
+}
+
+.dark .reference-badge.blue {
+  background: rgba(30, 58, 138, 0.5) !important;
+  border-color: #1e40af !important;
+  color: #93c5fd !important;
+}
+
+.dark .reference-badge.amber {
+  background: rgba(120, 53, 15, 0.55) !important;
+  border-color: #92400e !important;
+  color: #fcd34d !important;
+}
+
+.dark .reference-chart-columns {
+  background: repeating-linear-gradient(to top, transparent 0 calc(25% - 1px), #27272a calc(25% - 1px) 25%) !important;
+  background-size: 100% calc(100% - 26px) !important;
+  background-repeat: no-repeat !important;
+}
+
+.dark .reference-vertical-bar > span {
+  color: #d4d4d8 !important;
+}
+
+.dark .reference-month-label {
+  background: #27272a !important;
+  color: #e4e4e7 !important;
+}
+
+.dark .reference-revenue-foot,
+.dark .reference-table-footer,
+.dark .reference-pagination {
+  border-top-color: #27272a !important;
+}
+
+.dark .reference-button-secondary,
+.dark .reference-select {
+  background: #18181b !important;
+  border-color: #27272a !important;
+  color: #e4e4e7 !important;
+}
+
+.dark .reference-button-secondary:hover:not(:disabled) {
+  background: #27272a !important;
+  border-color: #3f3f46 !important;
+  color: #ffffff !important;
+}
+
+.dark .reference-button-danger {
+  background: rgba(136, 19, 55, 0.55) !important;
+  border-color: #9f1239 !important;
+  color: #fda4af !important;
+}
+
+.dark .reference-button-danger:hover {
+  background: rgba(159, 18, 57, 0.72) !important;
+  color: #fecdd3 !important;
+}
+
+.dark .reference-table-scroll {
+  scrollbar-color: #3f3f46 transparent;
+}

@@ -216,3 +216,89 @@
   font-size: 0.6875rem;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
+
+/* Night Shift Dark Mode for AuditChangeDetails */
+.dark .audit-detail {
+  background-color: #121215;
+  border-color: #27272a;
+}
+
+.dark .audit-detail-header,
+.dark .audit-change-head {
+  border-bottom-color: #27272a;
+}
+
+.dark .audit-detail-icon {
+  background-color: rgba(30, 58, 138, 0.45);
+  color: #93c5fd;
+}
+
+.dark .audit-detail-title h3,
+.dark .audit-field-name strong,
+.dark .audit-after {
+  color: #f4f4f5;
+}
+
+.dark .audit-detail-title p,
+.dark .audit-request,
+.dark .audit-detail-toolbar,
+.dark .audit-field-name small,
+.dark .audit-before,
+.dark .audit-no-changes {
+  color: #a1a1aa;
+}
+
+.dark .audit-request code {
+  background-color: #27272a;
+  color: #e4e4e7;
+}
+
+.dark .audit-request button {
+  color: #a1a1aa;
+}
+
+.dark .audit-request button:hover {
+  color: #ffffff;
+}
+
+.dark .audit-detail-notice {
+  background-color: rgba(120, 53, 15, 0.55);
+  color: #fcd34d;
+}
+
+.dark .audit-change-row {
+  border-bottom-color: #27272a;
+}
+
+.dark .audit-change-row.is-changed {
+  background-color: #18181b;
+  box-shadow: none;
+}
+
+.dark .audit-value-empty {
+  color: #71717a;
+}
+
+.dark .audit-boolean {
+  background-color: #27272a;
+  color: #d4d4d8;
+}
+
+.dark .audit-boolean.is-true {
+  background-color: rgba(6, 78, 59, 0.55);
+  color: #6ee7b7;
+}
+
+.dark .audit-value-object dt {
+  color: #d4d4d8;
+}
+
+.dark .audit-raw summary {
+  color: #60a5fa;
+}
+
+.dark .audit-raw-grid pre {
+  background: #09090b;
+  border: 1px solid #27272a;
+  color: #e4e4e7;
+}
