@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
+import SelectDropdown from "@/components/ui/select-dropdown";
 import Header from "../components/Header";
 import Footer from "../components/Footer";
 import PageBackground from "../components/PageBackground";
@@ -359,25 +360,25 @@ export default function CustomerCompensationClaims() {
 
                 {/* 4 separate money cards */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                  <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-800/50">
-                    <span className="block text-[10px] text-zinc-500">Số yêu cầu</span>
-                    <strong className="text-sm">{formatMoney(selectedClaim.requestedAmount)}</strong>
+                  <div className="rounded-xl border border-[#E4E4E7] bg-[#F8FAFC] p-3 dark:border-zinc-800 dark:bg-zinc-800/50">
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-[#71717A] dark:text-zinc-400">Số yêu cầu</span>
+                    <strong className="text-sm tabular-nums text-[#0B1C30] dark:text-[#F4F4F5]">{formatMoney(selectedClaim.requestedAmount)}</strong>
                   </div>
-                  <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-800/50">
-                    <span className="block text-[10px] text-zinc-500">Số đánh giá</span>
-                    <strong className="text-sm text-blue-700 dark:text-blue-400">
+                  <div className="rounded-xl border border-[#E4E4E7] bg-[#F8FAFC] p-3 dark:border-zinc-800 dark:bg-zinc-800/50">
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-[#71717A] dark:text-zinc-400">Số đánh giá</span>
+                    <strong className="text-sm tabular-nums text-[#2563EB] dark:text-blue-400">
                       {formatMoney(selectedClaim.assessedAmount)}
                     </strong>
                   </div>
-                  <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-800/50">
-                    <span className="block text-[10px] text-zinc-500">Cấn trừ đồng thuận</span>
-                    <strong className="text-sm text-amber-700 dark:text-amber-400">
+                  <div className="rounded-xl border border-[#E4E4E7] bg-[#F8FAFC] p-3 dark:border-zinc-800 dark:bg-zinc-800/50">
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-[#71717A] dark:text-zinc-400">Cấn trừ đồng thuận</span>
+                    <strong className="text-sm tabular-nums text-[#D97706] dark:text-amber-400">
                       {formatMoney(selectedClaim.offsetAmount ?? selectedClaim.offsetProposedAmount)}
                     </strong>
                   </div>
-                  <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-800/50">
-                    <span className="block text-[10px] text-zinc-500">Chi thực tế</span>
-                    <strong className="text-sm text-emerald-700 dark:text-emerald-400">
+                  <div className="rounded-xl border border-[#E4E4E7] bg-[#F8FAFC] p-3 dark:border-zinc-800 dark:bg-zinc-800/50">
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-[#71717A] dark:text-zinc-400">Chi thực tế</span>
+                    <strong className="text-sm tabular-nums text-[#059669] dark:text-emerald-400">
                       {formatMoney(selectedClaim.cashPayoutAmount)}
                     </strong>
                   </div>
@@ -482,15 +483,15 @@ export default function CustomerCompensationClaims() {
                 <form onSubmit={handleUploadExtraEvidence} className="rounded-xl border border-zinc-200 p-3 space-y-2 dark:border-zinc-800">
                   <p className="font-bold">Bổ sung chứng cứ</p>
                   <div className="flex flex-wrap items-center gap-2">
-                    <select
+                    <SelectDropdown
                       value={extraEvidenceType}
                       onChange={(e) => setExtraEvidenceType(e.target.value)}
-                      className="rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs dark:border-zinc-700 dark:bg-zinc-900"
+                      className="min-w-[200px]"
                     >
                       {EVIDENCE_DOCUMENT_TYPES.map((dt) => (
                         <option key={dt.value} value={dt.value}>{dt.label}</option>
                       ))}
-                    </select>
+                    </SelectDropdown>
                     <input
                       type="file"
                       multiple
@@ -521,13 +522,13 @@ export default function CustomerCompensationClaims() {
             className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
             onClick={(e) => e.target === e.currentTarget && !submitting && setCreateOpen(false)}
           >
-            <div className="w-full max-w-2xl max-h-[90vh] flex flex-col rounded-2xl border border-zinc-200 bg-white p-6 shadow-2xl">
-              <div className="flex items-start justify-between gap-3 border-b border-zinc-100 pb-3">
+            <div className="w-full max-w-2xl max-h-[90vh] flex flex-col rounded-2xl border border-[#E4E4E7] bg-white p-6 text-[#0B1C30] shadow-[0_20px_25px_-5px_rgba(0,0,0,0.10)] dark:border-zinc-800 dark:bg-[#18181B] dark:text-[#F4F4F5] dark:shadow-[0_10px_25px_-5px_rgba(0,0,0,0.60)]">
+              <div className="flex items-start justify-between gap-3 border-b border-zinc-100 dark:border-zinc-800 pb-3">
                 <h2 className="text-lg font-extrabold">Gửi yêu cầu bồi thường hàng hóa</h2>
                 <button
                   type="button"
                   onClick={() => !submitting && setCreateOpen(false)}
-                  className="flex h-8 w-8 items-center justify-center rounded-full bg-zinc-100 text-zinc-500 hover:bg-zinc-200 cursor-pointer"
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-zinc-100 text-zinc-500 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-[18px]">close</span>
                 </button>
@@ -535,19 +536,19 @@ export default function CustomerCompensationClaims() {
 
               <form onSubmit={handleCreateSubmit} className="mt-4 flex-1 overflow-y-auto space-y-3.5 pr-1 text-xs">
                 {createError && (
-                  <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 font-semibold text-rose-700">
+                  <div className="rounded-xl border border-[#FECACA] bg-[#FEF2F2] p-3 font-semibold text-[#991B1B] dark:border-rose-500/30 dark:bg-rose-950/40 dark:text-rose-200">
                     {createError}
                   </div>
                 )}
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <label className="block">
-                    <span className="font-bold">Hợp đồng *</span>
-                    <select
+                    <span className="font-bold block mb-1">Hợp đồng *</span>
+                    <SelectDropdown
                       required
                       value={agreementId}
                       onChange={(e) => setAgreementId(e.target.value)}
-                      className="mt-1 w-full rounded-xl border border-zinc-200 px-3 py-2"
+                      className="w-full"
                     >
                       <option value="">-- Chọn hợp đồng --</option>
                       {rentals.map((r) => (
@@ -555,15 +556,15 @@ export default function CustomerCompensationClaims() {
                           {r.agreementNo || `#${r.agreementId}`} • {r.unitCode}
                         </option>
                       ))}
-                    </select>
+                    </SelectDropdown>
                   </label>
 
                   <label className="block">
-                    <span className="font-bold">Ticket sự cố liên quan (tùy chọn)</span>
-                    <select
+                    <span className="font-bold block mb-1">Ticket sự cố liên quan (tùy chọn)</span>
+                    <SelectDropdown
                       value={ticketId}
                       onChange={(e) => setTicketId(e.target.value)}
-                      className="mt-1 w-full rounded-xl border border-zinc-200 px-3 py-2"
+                      className="w-full"
                     >
                       <option value="">-- Không gắn ticket --</option>
                       {matchingTickets.map((tk) => (
@@ -571,7 +572,7 @@ export default function CustomerCompensationClaims() {
                           {tk.ticketNo} • {tk.subject}
                         </option>
                       ))}
-                    </select>
+                    </SelectDropdown>
                   </label>
                 </div>
 
@@ -768,18 +769,18 @@ export default function CustomerCompensationClaims() {
                 </div>
 
                 {/* Initial evidence */}
-                <div className="rounded-xl border border-zinc-200 p-3 space-y-2">
+                <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 p-3 space-y-2">
                   <p className="font-bold">Chứng cứ đính kèm (Ảnh / Video / Hóa đơn)</p>
                   <div className="flex flex-wrap items-center gap-2">
-                    <select
+                    <SelectDropdown
                       value={evidenceType}
                       onChange={(e) => setEvidenceType(e.target.value)}
-                      className="rounded-lg border border-zinc-200 px-2.5 py-1.5"
+                      className="min-w-[200px]"
                     >
                       {EVIDENCE_DOCUMENT_TYPES.map((dt) => (
                         <option key={dt.value} value={dt.value}>{dt.label}</option>
                       ))}
-                    </select>
+                    </SelectDropdown>
                     <input
                       type="file"
                       multiple
@@ -817,7 +818,7 @@ export default function CustomerCompensationClaims() {
             className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
             onClick={(e) => e.target === e.currentTarget && !consentSaving && setConsentModal(null)}
           >
-            <div className="w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-6 shadow-2xl space-y-4 text-xs">
+            <div className="w-full max-w-md rounded-2xl border border-[#E4E4E7] bg-white p-6 text-[#0B1C30] shadow-[0_20px_25px_-5px_rgba(0,0,0,0.10)] dark:border-zinc-800 dark:bg-[#18181B] dark:text-[#F4F4F5] dark:shadow-[0_10px_25px_-5px_rgba(0,0,0,0.60)] space-y-4 text-xs">
               <h3 className="text-base font-extrabold">
                 {consentModal.consent ? "Xác nhận đồng ý cấn trừ" : "Từ chối cấn trừ (nhận chuyển khoản)"}
               </h3>

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import SelectDropdown from "@/components/ui/select-dropdown";
 import compensationClaimService, {
   CLAIM_STATUS_LABELS,
   uploadClaimEvidenceFiles,
@@ -81,23 +82,23 @@ export default function StaffCompensationClaimsPanel() {
     <div className="space-y-4 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="text-sm font-extrabold text-slate-900">
+          <h3 className="text-sm font-extrabold text-[#0B1C30] dark:text-[#F4F4F5]">
             Hồ sơ bồi thường hàng hóa (Biên bản hiện trường)
           </h3>
-          <p className="text-[11px] text-slate-500">
+          <p className="text-[11px] text-[#71717A] dark:text-zinc-400">
             Nhân viên chỉ ghi nhận biên bản hiện trường và đính kèm chứng cứ, không thực hiện định giá hay duyệt bồi thường.
           </p>
         </div>
-        <select
+        <SelectDropdown
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700"
+          className="min-w-[200px]"
         >
           <option value="">Tất cả trạng thái</option>
           {Object.entries(CLAIM_STATUS_LABELS).map(([k, label]) => (
             <option key={k} value={k}>{label}</option>
           ))}
-        </select>
+        </SelectDropdown>
       </div>
 
       {error && (
@@ -145,7 +146,7 @@ export default function StaffCompensationClaimsPanel() {
             className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
             onClick={(e) => e.target === e.currentTarget && !saving && setReportClaim(null)}
           >
-            <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl space-y-4 text-xs">
+            <div className="w-full max-w-lg rounded-2xl border border-[#E4E4E7] bg-white p-6 text-[#0B1C30] shadow-[0_20px_25px_-5px_rgba(0,0,0,0.10)] dark:border-zinc-800 dark:bg-[#18181B] dark:text-[#F4F4F5] dark:shadow-[0_10px_25px_-5px_rgba(0,0,0,0.60)] space-y-4 text-xs">
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <h3 className="text-base font-extrabold text-slate-900">Biên bản hiện trường</h3>

@@ -104,14 +104,12 @@ export default function AuthScene() {
   const [googleError, setGoogleError] = useState("");
   const [isForgotPassword, setIsForgotPassword] = useState(false);
   const [resetSuccessBanner, setResetSuccessBanner] = useState("");
-  const [errorPopupDismissed, setErrorPopupDismissed] = useState(false);
   const [loginEmailTouched, setLoginEmailTouched] = useState(false);
   const [registerEmailTouched, setRegisterEmailTouched] = useState(false);
   const [forgotEmailTouched, setForgotEmailTouched] = useState(false);
 
   useEffect(() => {
     setGoogleError("");
-    setErrorPopupDismissed(false);
     setLoginEmailTouched(false);
     setRegisterEmailTouched(false);
     setForgotEmailTouched(false);
@@ -333,33 +331,6 @@ export default function AuthScene() {
     registerEmailTouched && registerEmail.trim().length > 0 && !EMAIL_REGEX.test(registerEmail.trim());
   const isForgotEmailInvalid =
     forgotEmailTouched && forgotEmail.trim().length > 0 && !EMAIL_REGEX.test(forgotEmail.trim());
-
-  const activeAuthError =
-    googleError ||
-    (!isRegister && isForgotPassword
-      ? forgotError
-      : !isRegister
-      ? loginError
-      : registerError);
-
-  const showErrorPopup = Boolean(activeAuthError) && !errorPopupDismissed;
-
-  useEffect(() => {
-    if (!activeAuthError) {
-      setErrorPopupDismissed(false);
-    }
-  }, [activeAuthError]);
-
-  useEffect(() => {
-    if (!showErrorPopup) return;
-    const onKeyDown = (e) => {
-      if (e.key === "Escape") {
-        setErrorPopupDismissed(true);
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [showErrorPopup]);
 
   return (
     <div className="vault-architectural-grid relative flex min-h-screen flex-col overflow-x-hidden text-zinc-900 dark:text-zinc-100 transition-colors duration-200">
@@ -800,14 +771,14 @@ export default function AuthScene() {
                       {loginError && (
                         <div
                           role="alert"
-                          className="rounded-xl border border-red-300 dark:border-red-500/30 bg-red-50 dark:bg-red-950/40 p-3 text-[13px] text-red-800 dark:text-red-200"
+                          className="rounded-xl border border-[#FECACA] dark:border-rose-500/30 bg-[#FEF2F2] dark:bg-rose-950/40 p-3 text-[13px] text-[#991B1B] dark:text-rose-200"
                         >
                           <div className="flex items-center gap-2">
-                            <span className="material-symbols-outlined text-[18px] text-red-600 dark:text-red-400">error</span>
+                            <span className="material-symbols-outlined text-[18px] text-[#DC2626] dark:text-rose-400">error</span>
                             <span>{loginError}</span>
                           </div>
                           {unverifiedEmail && (
-                            <div className="mt-2.5 flex items-center justify-between border-t border-red-200/80 dark:border-red-500/20 pt-2 text-[12px]">
+                            <div className="mt-2.5 flex items-center justify-between border-t border-[#FECACA]/80 dark:border-rose-500/20 pt-2 text-[12px]">
                               <span>{t("auth.activate_account_prompt", "Kích hoạt tài khoản này?")}</span>
                               <button
                                 type="button"
@@ -815,7 +786,7 @@ export default function AuthScene() {
                                   openOtpForEmail(unverifiedEmail);
                                   navigate("/register");
                                 }}
-                                className="font-bold text-blue-700 dark:text-blue-400 hover:underline cursor-pointer"
+                                className="rounded font-bold text-[#2563EB] dark:text-blue-400 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2 cursor-pointer"
                               >
                                 {t("auth.verify_otp_link", "Xác thực mã OTP →")}
                               </button>
@@ -828,9 +799,9 @@ export default function AuthScene() {
                         <div
                           role="status"
                           aria-live="polite"
-                          className="flex items-center gap-2 rounded-xl border border-emerald-300 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-950/40 p-3 text-[13px] text-emerald-800 dark:text-emerald-200"
+                          className="flex items-center gap-2 rounded-xl border border-[#A7F3D0] dark:border-emerald-500/30 bg-[#ECFDF5] dark:bg-emerald-950/40 p-3 text-[13px] text-[#065F46] dark:text-emerald-200"
                         >
-                          <span className="material-symbols-outlined text-[18px] text-emerald-600 dark:text-emerald-400">check_circle</span>
+                          <span className="material-symbols-outlined text-[18px] text-[#059669] dark:text-emerald-400">check_circle</span>
                           <span>{loginSuccess || resetSuccessBanner}</span>
                         </div>
                       )}
@@ -840,7 +811,6 @@ export default function AuthScene() {
                         onSubmit={(e) => {
                           setGoogleError("");
                           setResetSuccessBanner("");
-                          setErrorPopupDismissed(false);
                           setLoginEmailTouched(true);
                           handleLoginSubmit(e);
                         }}
@@ -1387,91 +1357,6 @@ export default function AuthScene() {
             </motion.section>
         </div>
       </main>
-
-      {/* Centered Error Popup Modal */}
-      <AnimatePresence>
-        {showErrorPopup && (
-          <motion.div
-            key="auth-error-backdrop"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.16 }}
-            onClick={() => setErrorPopupDismissed(true)}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/55 px-4 backdrop-blur-xs"
-          >
-            <motion.div
-              role="alertdialog"
-              aria-modal="true"
-              aria-labelledby="auth-error-popup-title"
-              aria-describedby="auth-error-popup-desc"
-              initial={{ opacity: 0, scale: 0.94, y: 8 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.96, y: 6 }}
-              transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-              onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-[400px] rounded-2xl border border-red-200 dark:border-red-500/30 bg-white dark:bg-zinc-900 p-5 shadow-2xl"
-            >
-              <div className="flex items-start gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-100 dark:bg-red-950/60 text-red-600 dark:text-red-400">
-                  <span className="material-symbols-outlined text-[22px]">error</span>
-                </div>
-                <div className="min-w-0 flex-1">
-                  <h2
-                    id="auth-error-popup-title"
-                    className="text-[15px] font-bold text-zinc-900 dark:text-white"
-                  >
-                    {t("auth.error_popup_title", "Thông báo lỗi")}
-                  </h2>
-                  <p
-                    id="auth-error-popup-desc"
-                    className="mt-1.5 text-[13.5px] leading-relaxed text-zinc-700 dark:text-zinc-300"
-                  >
-                    {activeAuthError}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setErrorPopupDismissed(true)}
-                  aria-label={t("common.close", "Đóng")}
-                  className="rounded-lg p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200 transition cursor-pointer"
-                >
-                  <span className="material-symbols-outlined text-[18px]">close</span>
-                </button>
-              </div>
-
-              {!isRegister && !isForgotPassword && unverifiedEmail && (
-                <div className="mt-4 flex items-center justify-between rounded-xl border border-blue-200/80 dark:border-blue-500/20 bg-blue-50/70 dark:bg-blue-950/30 px-3.5 py-2.5 text-[12.5px]">
-                  <span className="text-zinc-700 dark:text-zinc-300">
-                    {t("auth.activate_account_prompt", "Kích hoạt tài khoản này?")}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setErrorPopupDismissed(true);
-                      openOtpForEmail(unverifiedEmail);
-                      navigate("/register");
-                    }}
-                    className="font-bold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
-                  >
-                    {t("auth.verify_otp_link", "Xác thực mã OTP →")}
-                  </button>
-                </div>
-              )}
-
-              <div className="mt-5 flex justify-end">
-                <button
-                  type="button"
-                  onClick={() => setErrorPopupDismissed(true)}
-                  className="inline-flex h-9 items-center justify-center rounded-xl bg-zinc-900 px-4 text-[13px] font-semibold text-white transition hover:bg-zinc-800 dark:bg-blue-600 dark:hover:bg-blue-500 cursor-pointer"
-                >
-                  {t("auth.close_popup", "Đã hiểu")}
-                </button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
 
       {/* Footer */}
       <footer className="auth-footer relative z-10 flex-shrink-0 border-t px-4 py-3.5 text-[12px] text-zinc-600 dark:text-zinc-400 backdrop-blur-md select-none">

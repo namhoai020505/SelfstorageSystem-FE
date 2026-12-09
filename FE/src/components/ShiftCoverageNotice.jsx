@@ -235,7 +235,7 @@ export default function ShiftCoverageNotice({
             className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
             onClick={(e) => e.target === e.currentTarget && !submitting && setModalOpen(false)}
           >
-            <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl space-y-4">
+            <div className="w-full max-w-md rounded-2xl border border-[#E4E4E7] bg-white p-6 text-[#0B1C30] shadow-[0_20px_25px_-5px_rgba(0,0,0,0.10)] dark:border-zinc-800 dark:bg-[#18181B] dark:text-[#F4F4F5] dark:shadow-[0_10px_25px_-5px_rgba(0,0,0,0.60)] space-y-4">
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <h3 className="text-base font-extrabold text-slate-900">Yêu cầu hỗ trợ check-in khẩn</h3>
