@@ -1,7 +1,7 @@
 import { useAuth } from "../context/AuthContext";
 import { useManagerFacility } from "../context/ManagerFacilityContext";
 import { useLanguage } from "../context/LanguageContext";
-import { ADMIN_ROLES, MANAGER_ROLES, OPERATIONS_ROLES, hasAnyRole } from "../constants/roles";
+import { ADMIN_ROLES, MANAGER_ROLES, OPERATIONS_ROLES, STAFF_ROLES, hasAnyRole } from "../constants/roles";
 
 /**
  * Hook thống nhất shell dữ liệu cho 3 cổng Quản trị độc lập:
@@ -18,6 +18,7 @@ export function useManagementShell() {
   const isAdmin = hasAnyRole(userRoles, ADMIN_ROLES);
   const isOperations = hasAnyRole(userRoles, OPERATIONS_ROLES);
   const isManager = hasAnyRole(userRoles, MANAGER_ROLES);
+  const isStaff = hasAnyRole(userRoles, STAFF_ROLES);
 
   const roleLabel = isAdmin
     ? t("nav.system_admin_group", "System Administrator")
@@ -25,7 +26,9 @@ export function useManagementShell() {
     ? t("nav.business_operations_manager", "Business Operations Manager")
     : isManager
     ? t("nav.manager_ops", "Facility Manager")
-    : "System Operations";
+    : isStaff
+    ? t("nav.facility_staff", "Facility Staff")
+    : t("nav.customer", "Customer");
 
   const profile = {
     name: user?.fullName || user?.email?.split("@")[0] || "Administrator",
@@ -61,6 +64,7 @@ export function useManagementShell() {
     items: [
       { id: "admin-users", label: t("nav.users_roles", "Users & Roles"), icon: "manage_accounts", to: "/admin-users" },
       { id: "admin-audit-log", label: t("nav.audit_login_logs", "Audit & Login Logs"), icon: "history", to: "/admin-audit-log" },
+      { id: "admin-compensation-claims", label: t("nav.compensation_audit", "Compensation Audit"), icon: "gavel", to: "/admin-compensation-claims" },
     ],
   };
 
@@ -76,6 +80,8 @@ export function useManagementShell() {
       { id: "ops-pricing", label: t("nav.ops_pricing", "Price Ranges, Rates & Fees"), to: "/ops-pricing" },
       { id: "ops-promotions", label: t("nav.promotions", "Promotions & Fee Waivers"), to: "/ops-promotions" },
       { id: "ops-reports", label: t("nav.system_reports", "System Reports & Export"), to: "/ops-reports" },
+      { id: "ops-shifts", label: t("nav.shifts", "Shift Scheduling"), to: "/manager-shifts" },
+      { id: "ops-compensation-claims", label: t("nav.compensation_claims", "Compensation Claims"), to: "/ops-compensation-claims" },
     ],
   };
 
@@ -109,6 +115,7 @@ export function useManagementShell() {
       { id: "manager-pricing", label: t("nav.facility_pricing", "Facility Pricing"), to: "/manager-pricing" },
       { id: "manager-charge-proposals", label: t("nav.fee_approvals", "Fee Approvals"), to: "/manager-charge-proposals" },
       { id: "manager-refund-approvals", label: t("nav.refund_approvals", "Refund Approvals"), to: "/manager-refund-approvals" },
+      { id: "manager-compensation-claims", label: t("nav.compensation_claims", "Compensation Claims"), to: "/manager-compensation-claims" },
       { id: "manager-agreements", label: t("nav.agreements", "Agreements"), to: "/manager-agreements" },
       { id: "manager-delinquent-cases", label: t("nav.overdue", "Overdue"), to: "/manager-delinquent-cases" },
     ],

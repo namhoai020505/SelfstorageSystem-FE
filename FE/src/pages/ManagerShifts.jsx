@@ -1,11 +1,15 @@
 import { useLanguage } from "../context/LanguageContext";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import managerService from "../api/managerCoreService";
 import { useManagerFacility } from "../context/ManagerFacilityContext";
+import { useAuth } from "../hooks/useAuth";
 import { DUTY_ROLES } from "../constants/managerConstants";
-import { USER_ROLES } from "../constants/roles";
+import { MANAGER_ROLES, OPERATIONS_ROLES, USER_ROLES, hasAnyRole } from "../constants/roles";
 import { DEFAULT_STAFF_AVATARS } from "../constants/assets";
 import BUSINESS_CONFIG from "../config/businessConfig";
+import PeakAccessHoursPanel from "../components/PeakAccessHoursPanel";
+import ManagerShiftSwapsTab from "../components/ManagerShiftSwapsTab";
 
 // Standard shift presets for drag-and-drop quick scheduling
 const SHIFT_PRESETS = [
@@ -266,8 +270,47 @@ function ShiftCard({ shift, onDelete }) {
 }
 
 function ManagerShifts() {
-  const { t, formatCurrency, translateStatus } = useLanguage();
-  const { facilityId } = useManagerFacility();
+  const { t } = useLanguage();
+  const { user } = useAuth();
+  const [searchParams] = useSearchParams();
+  const { facilityId, setFacilityId } = useManagerFacility();
+
+  const userRoles = (user?.roles || []).map((r) => String(r || "").toLowerCase());
+  const isFacilityManager = hasAnyRole(userRoles, MANAGER_ROLES);
+  const isOperations = hasAnyRole(userRoles, OPERATIONS_ROLES);
+
+  // Sync facilityId from ?facilityId=... when coming from PeakAccessHoursPanel CTA
+  useEffect(() => {
+    const paramFacId = Number(searchParams.get("facilityId"));
+    if (Number.isSafeInteger(paramFacId) && paramFacId > 0 && paramFacId !== Number(facilityId)) {
+      setFacilityId?.(paramFacId);
+    }
+  }, [searchParams, facilityId, setFacilityId]);
+
+  // Active sub-tab: "roster" | "swaps" (Shift Swaps approval is Facility Manager only)
+  const [activeView, setActiveView] = useState("roster");
+  const [pendingSwapsCount, setPendingSwapsCount] = useState(0);
+  const [rosterReloadKey, setRosterReloadKey] = useState(0);
+
+  // Load initial pending shift swap count badge for Facility Manager
+  useEffect(() => {
+    if (!isFacilityManager || !facilityId) {
+      setPendingSwapsCount(0);
+      return undefined;
+    }
+    let active = true;
+    managerService
+      .getFacilityShiftSwaps(facilityId, "peer_accepted")
+      .then((list) => {
+        if (active) setPendingSwapsCount(Array.isArray(list) ? list.length : 0);
+      })
+      .catch(() => {
+        if (active) setPendingSwapsCount(0);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isFacilityManager, facilityId, rosterReloadKey]);
 
   // Dynamic date state
   const [baseDate, setBaseDate] = useState(() => new Date());
@@ -456,7 +499,7 @@ function ManagerShifts() {
     return () => {
       active = false;
     };
-  }, [facilityId, baseDate]);
+  }, [facilityId, baseDate, rosterReloadKey]);
 
   // Compute calculated staff roster with accurate hours & overtime
   const staffRosterWithHours = useMemo(() => {
@@ -1272,7 +1315,67 @@ function ManagerShifts() {
         </div>
       </div>
 
-      {/* DRAGGABLE SHIFT PRESETS TOOLBAR (Clean strip: NO pan_tool icon, NO title header) */}
+      {/* View Switcher Tabs (Facility Manager gets Roster + 1-1 Shift Swaps Approval) */}
+      {isFacilityManager && (
+        <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-2">
+          <button
+            type="button"
+            onClick={() => setActiveView("roster")}
+            className={`rounded-xl px-4 py-2 text-xs font-bold transition cursor-pointer ${
+              activeView === "roster"
+                ? "bg-slate-900 text-white shadow-xs"
+                : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-50"
+            }`}
+          >
+            Lịch phân ca tuần (Shift Roster)
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveView("swaps")}
+            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition cursor-pointer ${
+              activeView === "swaps"
+                ? "bg-blue-600 text-white shadow-xs"
+                : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-50"
+            }`}
+          >
+            <span>Duyệt đổi ca 1-1 (Shift Swaps)</span>
+            {pendingSwapsCount > 0 && (
+              <span
+                className={`rounded-full px-1.5 py-0.5 text-[10px] font-extrabold ${
+                  activeView === "swaps"
+                    ? "bg-white text-blue-700"
+                    : "bg-rose-500 text-white"
+                }`}
+              >
+                {pendingSwapsCount}
+              </span>
+            )}
+          </button>
+        </div>
+      )}
+
+      {/* Group 7: Collapsible Peak Access Hours Reference Panel above Roster */}
+      {activeView === "roster" && (
+        <PeakAccessHoursPanel
+          mode={isOperations ? "operations" : "manager"}
+          defaultFacilityId={facilityId}
+          collapsible={true}
+          defaultExpanded={false}
+          showShiftCta={false}
+          title="Tham khảo giờ cao điểm (30 ngày gần nhất)"
+        />
+      )}
+
+      {/* Group 5: Manager 1-1 Shift Swaps Approval Tab */}
+      {isFacilityManager && activeView === "swaps" ? (
+        <ManagerShiftSwapsTab
+          facilityId={facilityId}
+          onPendingCountChange={setPendingSwapsCount}
+          onApproved={() => setRosterReloadKey((k) => k + 1)}
+        />
+      ) : (
+        <>
+          {/* DRAGGABLE SHIFT PRESETS TOOLBAR (Clean strip: NO pan_tool icon, NO title header) */}
       <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-[#dfe7f5] bg-white p-2.5 shadow-2xs">
         <div className="flex flex-wrap items-center gap-2">
           {SHIFT_PRESETS.map((preset) => {
@@ -1613,6 +1716,8 @@ function ManagerShifts() {
           </table>
         </div>
       </div>
+        </>
+      )}
     </div>
   );
 }

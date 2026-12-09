@@ -51,6 +51,7 @@ const ManagerFacilityUsersPage = lazy(() => import("../pages/ManagerFacilityUser
 const ManagerTicketsPage = lazy(() => import("../pages/ManagerTicketsPage"));
 const ManagerExpiringContractsPage = lazy(() => import("../pages/ManagerExpiringContractsPage"));
 const ManagerPricingPage = lazy(() => import("../pages/ManagerPricingPage"));
+const ManagerCompensationClaims = lazy(() => import("../pages/ManagerCompensationClaims"));
 
 // Lazy-loaded business operations portal
 const AdminDashboard = lazy(() => import("../pages/AdminDashboard"));
@@ -59,11 +60,13 @@ const OperationsPoliciesPage = lazy(() => import("../pages/OperationsPoliciesPag
 const OperationsPricingPage = lazy(() => import("../pages/OperationsPricingPage"));
 const OperationsPromotionsPage = lazy(() => import("../pages/OperationsPromotionsPage"));
 const OperationsReportsPage = lazy(() => import("../pages/OperationsReportsPage"));
+const OperationsCompensationClaims = lazy(() => import("../pages/OperationsCompensationClaims"));
 
 // Lazy-loaded system administrator portal
 const AdminUsers = lazy(() => import("../pages/AdminUsers"));
 const AdminUserDetail = lazy(() => import("../pages/AdminUserDetail"));
 const AdminAuditLog = lazy(() => import("../pages/AdminAuditLog"));
+const AdminCompensationAudit = lazy(() => import("../pages/AdminCompensationAudit"));
 
 function RouteSuspenseFallback() {
   const { t } = useLanguage();
@@ -171,18 +174,23 @@ function AppRoutes() {
               <Route path="/manager-dashboard" element={<ManagerDashboard />} />
               <Route path="/manager-units" element={<ManagerUnits />} />
               <Route path="/manager-transfer-requests" element={<ManagerTransferRequests />} />
-              <Route path="/manager-shifts" element={<ManagerShifts />} />
               <Route path="/manager-tickets" element={<ManagerTicketsPage />} />
               <Route path="/manager-move-outs" element={<ManagerExpiringContractsPage />} />
               <Route path="/manager-expiring-contracts" element={<ManagerExpiringContractsPage />} />
               <Route path="/manager-pricing" element={<ManagerPricingPage />} />
               <Route path="/manager-charge-proposals" element={<ManagerChargeProposals />} />
               <Route path="/manager-refund-approvals" element={<ManagerRefundApprovals />} />
+              <Route path="/manager-compensation-claims" element={<ManagerCompensationClaims />} />
               <Route path="/manager-agreements" element={<ManagerAgreements />} />
               <Route path="/manager-agreements/:id" element={<ManagerAgreementDetailPage />} />
               <Route path="/manager-delinquent-cases" element={<ManagerDelinquentCases />} />
               <Route path="/manager-users" element={<ManagerFacilityUsersPage />} />
               <Route path="/manager-facility-users" element={<ManagerFacilityUsersPage />} />
+            </Route>
+
+            {/* Shared shift scheduling: accessible to BOTH Business Operations Manager & Facility Manager (NOT Admin) */}
+            <Route element={<RequireAuth allowedRoles={[...OPERATIONS_ROLES, ...MANAGER_ROLES]} />}>
+              <Route path="/manager-shifts" element={<ManagerShifts />} />
             </Route>
 
             {/* Business Operations Manager console: strictly restricted to Operations */}
@@ -195,6 +203,7 @@ function AppRoutes() {
               <Route path="/ops-pricing" element={<OperationsPricingPage />} />
               <Route path="/ops-promotions" element={<OperationsPromotionsPage />} />
               <Route path="/ops-reports" element={<OperationsReportsPage />} />
+              <Route path="/ops-compensation-claims" element={<OperationsCompensationClaims />} />
             </Route>
 
             {/* System Administrator governance portal: IAM, Roles, Data Scope & Audit ONLY */}
@@ -204,6 +213,7 @@ function AppRoutes() {
               <Route path="/admin-users" element={<AdminUsers />} />
               <Route path="/admin-users/:id" element={<AdminUserDetail />} />
               <Route path="/admin-audit-log" element={<AdminAuditLog />} />
+              <Route path="/admin-compensation-claims" element={<AdminCompensationAudit />} />
             </Route>
           </Route>
 
