@@ -131,10 +131,10 @@ function Header({ active, showUserBadge = true, hideCustomerNav = false }) {
   };
 
   return (
-    <header className="sticky top-0 z-50 border-b border-zinc-200/90 bg-white/92 backdrop-blur-md transition-colors dark:border-zinc-800/90 dark:bg-zinc-950/92">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
+    <header className="sticky top-0 z-50 w-full border-b border-zinc-200/90 bg-white/92 backdrop-blur-md transition-colors dark:border-zinc-800/90 dark:bg-zinc-950/92">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3 sm:gap-3 sm:px-6">
         {/* Left: Mobile drawer button + Three Knight Brand */}
-        <div className="flex items-center gap-2.5 sm:gap-3.5">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3.5">
           {!shouldHideCustomerNav && (
             <button
               type="button"
@@ -146,7 +146,7 @@ function Header({ active, showUserBadge = true, hideCustomerNav = false }) {
                   ? label("Đóng menu điều hướng", "Close navigation menu")
                   : label("Mở menu điều hướng", "Open navigation menu")
               }
-              className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-900 transition-colors hover:bg-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800 dark:focus-visible:ring-offset-zinc-950 lg:hidden cursor-pointer"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-900 transition-colors hover:bg-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800 dark:focus-visible:ring-offset-zinc-950 sm:h-10 sm:w-10 lg:hidden cursor-pointer"
             >
               {mobileMenuOpen ? (
                 <X className="h-5 w-5" aria-hidden="true" />
@@ -158,17 +158,30 @@ function Header({ active, showUserBadge = true, hideCustomerNav = false }) {
 
           <Link
             to={shouldHideCustomerNav ? "/staff-dashboard" : "/"}
-            className="group flex items-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-950"
+            className="group flex min-w-0 items-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-950"
           >
-            <BrandLogo
-              size="md"
-              subtitle={
-                shouldHideCustomerNav
-                  ? label("Cổng vận hành nhân viên", "Staff Portal")
-                  : label("Kho tự quản thông minh", "Smart Self-Storage")
-              }
-              markClassName="transition-transform duration-200 group-hover:scale-[1.03]"
-            />
+            <span className="inline-flex sm:hidden">
+              <BrandLogo
+                size="sm"
+                subtitle={
+                  shouldHideCustomerNav
+                    ? label("Cổng vận hành nhân viên", "Staff Portal")
+                    : label("Kho tự quản thông minh", "Smart Self-Storage")
+                }
+                markClassName="transition-transform duration-200 group-hover:scale-[1.03]"
+              />
+            </span>
+            <span className="hidden sm:inline-flex">
+              <BrandLogo
+                size="md"
+                subtitle={
+                  shouldHideCustomerNav
+                    ? label("Cổng vận hành nhân viên", "Staff Portal")
+                    : label("Kho tự quản thông minh", "Smart Self-Storage")
+                }
+                markClassName="transition-transform duration-200 group-hover:scale-[1.03]"
+              />
+            </span>
           </Link>
         </div>
 
@@ -200,7 +213,7 @@ function Header({ active, showUserBadge = true, hideCustomerNav = false }) {
         )}
 
         {/* Right: Support + Theme + Language + High-Contrast Auth / Profile */}
-        <div className="flex shrink-0 items-center gap-2 sm:gap-2.5 text-xs font-semibold">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5 text-xs font-semibold">
           {!shouldHideCustomerNav && (
             <Link
               to="/support"
@@ -216,7 +229,9 @@ function Header({ active, showUserBadge = true, hideCustomerNav = false }) {
           )}
 
           <ThemeSwitcher />
-          <LanguageSwitcher />
+          <div className="hidden sm:flex">
+            <LanguageSwitcher />
+          </div>
           {user && <NotificationBell />}
 
           {user ? (
@@ -227,7 +242,7 @@ function Header({ active, showUserBadge = true, hideCustomerNav = false }) {
                 aria-haspopup="menu"
                 aria-expanded={menuOpen}
                 aria-label={label("Mở menu tài khoản", "Open account menu")}
-                className="flex h-9 items-center gap-2 rounded-full border border-zinc-200 bg-white py-1 pl-1 pr-2.5 text-zinc-900 shadow-xs transition-colors hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800 dark:focus-visible:ring-offset-zinc-950 cursor-pointer"
+                className="flex h-9 items-center gap-1 rounded-full border border-zinc-200 bg-white py-1 pl-1 pr-1.5 text-zinc-900 shadow-xs transition-colors hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800 dark:focus-visible:ring-offset-zinc-950 sm:gap-2 sm:pr-2.5 cursor-pointer"
               >
                 <div className="flex h-7 w-7 items-center justify-center overflow-hidden rounded-full bg-zinc-950 text-xs font-bold text-white dark:bg-zinc-100 dark:text-zinc-950">
                   {user.avatarUrl ? (
@@ -258,6 +273,14 @@ function Header({ active, showUserBadge = true, hideCustomerNav = false }) {
                     <div className="truncate text-[11px] font-normal text-zinc-600 dark:text-zinc-400">
                       {user.email}
                     </div>
+                  </div>
+
+                  {/* Mobile Language Switcher inside account menu (< 640px) */}
+                  <div className="flex items-center justify-between gap-2 border-b border-zinc-100 px-3 py-2 sm:hidden dark:border-zinc-800">
+                    <span className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
+                      {label("Ngôn ngữ", "Language")}
+                    </span>
+                    <LanguageSwitcher />
                   </div>
 
                   <div className="border-b border-zinc-100 py-1 dark:border-zinc-800">
@@ -362,16 +385,16 @@ function Header({ active, showUserBadge = true, hideCustomerNav = false }) {
               )}
             </div>
           ) : (
-            <div className="flex shrink-0 items-center gap-2">
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
               <Link
                 to="/login"
-                className="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-lg border border-zinc-300 bg-white px-3.5 text-xs font-semibold text-zinc-950 shadow-xs transition-colors hover:border-zinc-400 hover:bg-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:border-zinc-600 dark:hover:bg-zinc-800 dark:focus-visible:ring-offset-zinc-950"
+                className="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-lg border border-zinc-300 bg-white px-2.5 text-xs font-semibold text-zinc-950 shadow-xs transition-colors hover:border-zinc-400 hover:bg-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:border-zinc-600 dark:hover:bg-zinc-800 dark:focus-visible:ring-offset-zinc-950 sm:px-3.5"
               >
                 {t("nav.sign_in", "Sign in")}
               </Link>
               <Link
                 to="/register"
-                className="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-lg bg-blue-600 px-3.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:bg-blue-500 dark:text-white dark:hover:bg-blue-600 dark:focus-visible:ring-offset-zinc-950"
+                className="hidden h-9 items-center justify-center whitespace-nowrap rounded-lg bg-blue-600 px-3.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:bg-blue-500 dark:text-white dark:hover:bg-blue-600 dark:focus-visible:ring-offset-zinc-950 sm:inline-flex"
               >
                 {t("nav.register", "Register")}
               </Link>
@@ -431,6 +454,35 @@ function Header({ active, showUserBadge = true, hideCustomerNav = false }) {
                 <span>{t("nav.billing", "Invoices & Payments")}</span>
               </Link>
             )}
+
+            {/* Mobile Language & Auth Controls (< 640px) */}
+            <div className="mt-2 flex flex-col gap-2 border-t border-zinc-100 pt-3 sm:hidden dark:border-zinc-800">
+              <div className="flex items-center justify-between px-1">
+                <span className="text-xs font-semibold text-zinc-600 dark:text-zinc-400">
+                  {label("Ngôn ngữ", "Language")}
+                </span>
+                <LanguageSwitcher />
+              </div>
+
+              {!user && (
+                <div className="grid grid-cols-2 gap-2 pt-1">
+                  <Link
+                    to="/login"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="inline-flex min-h-10 items-center justify-center rounded-xl border border-zinc-300 bg-white px-3 text-xs font-semibold text-zinc-950 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+                  >
+                    {t("nav.sign_in", "Sign in")}
+                  </Link>
+                  <Link
+                    to="/register"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="inline-flex min-h-10 items-center justify-center rounded-xl bg-blue-600 px-3 text-xs font-semibold text-white dark:bg-blue-500"
+                  >
+                    {t("nav.register", "Register")}
+                  </Link>
+                </div>
+              )}
+            </div>
           </div>
         </nav>
       )}

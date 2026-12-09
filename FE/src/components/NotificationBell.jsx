@@ -85,7 +85,7 @@ export default function NotificationBell() {
       {open && (
         <div
           role="menu"
-          className="absolute right-0 top-full z-[80] mt-2 w-[340px] sm:w-[380px] rounded-2xl border border-zinc-200 bg-white shadow-[0_16px_40px_rgba(15,23,42,0.14)] dark:border-zinc-800 dark:bg-zinc-900 dark:shadow-[0_16px_40px_rgba(0,0,0,0.65)] overflow-hidden"
+          className="fixed inset-x-3 top-[68px] z-[80] max-w-[calc(100vw-24px)] rounded-2xl border border-zinc-200 bg-white shadow-[0_16px_40px_rgba(15,23,42,0.14)] dark:border-zinc-800 dark:bg-zinc-900 dark:shadow-[0_16px_40px_rgba(0,0,0,0.65)] overflow-hidden sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-[380px] sm:max-w-none"
         >
           <div className="flex items-center justify-between border-b border-zinc-100 dark:border-zinc-800 px-4 py-3">
             <div className="flex items-center gap-2">
