@@ -61,7 +61,6 @@ export default function FloatingContactDock() {
               target={item.external ? "_blank" : undefined}
               rel={item.external ? "noopener noreferrer" : undefined}
               aria-label={item.label}
-              title={item.label}
               className={`inline-flex h-11 w-11 items-center justify-center rounded-xl border border-zinc-200/80 bg-zinc-50/90 text-zinc-700 shadow-2xs transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 dark:border-zinc-800 dark:bg-zinc-950/80 dark:text-zinc-200 dark:focus-visible:ring-offset-zinc-900 ${item.hoverClass}`}
             >
               {item.icon}
