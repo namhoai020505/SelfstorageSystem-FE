@@ -159,7 +159,7 @@ function CustomerBilling() {
               </p>
             </div>
           ) : (
-            <div className="mt-4 overflow-x-auto">
+            <div className="mt-4 w-full max-w-full overflow-x-auto rounded-lg">
               <table className="w-full min-w-[850px] border-collapse text-[12px]">
                 <thead>
                   <tr className="border-b border-[#eef1f8] text-left text-[11px] font-bold uppercase tracking-[0.05em] text-[#8996a9]">
