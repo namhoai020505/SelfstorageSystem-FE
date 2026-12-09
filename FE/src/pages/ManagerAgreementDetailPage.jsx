@@ -26,6 +26,7 @@ import {
   Warehouse,
 } from "lucide-react";
 import managerService from "../api/managerCoreService";
+import StaffAgreementStoredItemsModal from "../components/StaffAgreementStoredItemsModal";
 import { formatStatusToEnglish, formatVnd } from "../lib/utils";
 
 function formatDateTime(value) {
@@ -88,6 +89,7 @@ export default function ManagerAgreementDetailPage() {
   const [agreement, setAgreement] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [storedItemsModalOpen, setStoredItemsModalOpen] = useState(false);
 
   const loadDetail = useCallback(async () => {
     if (!id) return;
@@ -565,14 +567,23 @@ export default function ManagerAgreementDetailPage() {
           </h3>
 
           <div className="rounded-xl border border-slate-200 p-4 space-y-3 bg-white">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
                 <Boxes size={14} />
                 <span>Chi tiết tài sản đăng ký lưu kho</span>
               </span>
-              <span className="text-[11px] text-slate-400">
-                {(agreement.storedItems ?? []).length} mục hàng hóa
-              </span>
+              <div className="flex items-center gap-3">
+                <span className="text-[11px] text-slate-400">
+                  {(agreement.storedItems ?? []).length} mục hàng hóa
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setStoredItemsModalOpen(true)}
+                  className="print:hidden rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-100 cursor-pointer"
+                >
+                  Xem lịch sử &amp; Xác minh
+                </button>
+              </div>
             </div>
 
             {(agreement.storedItems ?? []).length === 0 ? (
@@ -589,34 +600,62 @@ export default function ManagerAgreementDetailPage() {
                       <th className="px-3 py-2">Số lượng</th>
                       <th className="px-3 py-2">Phân loại</th>
                       <th className="px-3 py-2">Cấp độ rủi ro</th>
+                      <th className="px-3 py-2">Xác minh thực tế</th>
                       <th className="px-3 py-2 text-right">Giá trị ước tính</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {agreement.storedItems.map((item, idx) => (
-                      <tr key={item.id || idx} className="hover:bg-slate-50/60">
-                        <td className="px-3 py-2 text-slate-400">{idx + 1}</td>
-                        <td className="px-3 py-2 font-semibold text-slate-800">{item.itemName}</td>
-                        <td className="px-3 py-2 font-bold text-slate-900">×{item.quantity}</td>
-                        <td className="px-3 py-2 text-slate-600">{item.category || "Chung"}</td>
-                        <td className="px-3 py-2">
-                          <span className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold ${
-                            String(item.riskClassification || "").toLowerCase() === "high" ? "bg-rose-100 text-rose-800" :
-                            String(item.riskClassification || "").toLowerCase() === "medium" ? "bg-amber-100 text-amber-800" :
-                            "bg-slate-100 text-slate-700"
-                          }`}>
-                            {item.riskClassification || "None"}
-                          </span>
-                        </td>
-                        <td className="px-3 py-2 text-right font-medium text-slate-800">
-                          {item.estimatedValue ? formatVnd(item.estimatedValue) : "—"}
-                        </td>
-                      </tr>
-                    ))}
+                    {agreement.storedItems.map((item, idx) => {
+                      const isVerified = item.verificationStatus === "verified";
+                      return (
+                        <tr key={item.id || idx} className="hover:bg-slate-50/60">
+                          <td className="px-3 py-2 text-slate-400">{idx + 1}</td>
+                          <td className="px-3 py-2 font-semibold text-slate-800">{item.itemName}</td>
+                          <td className="px-3 py-2 font-bold text-slate-900">×{item.quantity}</td>
+                          <td className="px-3 py-2 text-slate-600">{item.category || "Chung"}</td>
+                          <td className="px-3 py-2">
+                            <span className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold ${
+                              String(item.riskClassification || "").toLowerCase() === "high" ? "bg-rose-100 text-rose-800" :
+                              String(item.riskClassification || "").toLowerCase() === "medium" ? "bg-amber-100 text-amber-800" :
+                              "bg-slate-100 text-slate-700"
+                            }`}>
+                              {item.riskClassification || "None"}
+                            </span>
+                          </td>
+                          <td className="px-3 py-2">
+                            {isVerified ? (
+                              <div className="space-y-0.5">
+                                <span className="inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
+                                  Đã xác minh bởi {item.verifiedByName || "Nhân viên"}
+                                  {item.verifiedAt ? ` • ${formatDateTime(item.verifiedAt)}` : ""}
+                                </span>
+                                {item.verificationNote && (
+                                  <p className="text-[10px] text-slate-500 italic">{item.verificationNote}</p>
+                                )}
+                              </div>
+                            ) : (
+                              <span className="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                                Chưa xác minh
+                              </span>
+                            )}
+                          </td>
+                          <td className="px-3 py-2 text-right font-medium text-slate-800">
+                            {item.estimatedValue ? formatVnd(item.estimatedValue) : "—"}
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
             )}
+            <StaffAgreementStoredItemsModal
+              open={storedItemsModalOpen}
+              agreementId={agreement.id}
+              agreementNo={agreement.agreementNo}
+              onClose={() => setStoredItemsModalOpen(false)}
+              onVerified={() => loadDetail()}
+            />
           </div>
         </section>
 

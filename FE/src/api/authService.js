@@ -54,6 +54,14 @@ export const authService = {
     return res;
   },
 
+  async forgotPassword(email) {
+    return await authApi.forgotPassword(email);
+  },
+
+  async resetPassword({ email, otpCode, newPassword, confirmNewPassword }) {
+    return await authApi.resetPassword({ email, otpCode, newPassword, confirmNewPassword });
+  },
+
   logout() {
     sessionStorage.removeItem(STORAGE_KEYS.ACCESS_TOKEN);
     sessionStorage.removeItem(STORAGE_KEYS.CURRENT_USER);

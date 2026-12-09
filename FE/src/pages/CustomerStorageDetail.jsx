@@ -7,6 +7,7 @@ import { useLanguage } from "../context/LanguageContext";
 import Header from "../components/Header";
 import Footer from "../components/Footer";
 import PageBackground from "../components/PageBackground";
+import ShiftCoverageNotice from "../components/ShiftCoverageNotice";
 
 export default function CustomerStorageDetail() {
   const { t, lang, formatCurrency } = useLanguage();
@@ -353,6 +354,15 @@ export default function CustomerStorageDetail() {
                     <DatePicker value={customDate} min={minCustomDateISO} onChange={(e) => setCustomDate(e.target.value)} />
                   </div>
                 )}
+              </div>
+
+              <div className="mt-3">
+                <ShiftCoverageNotice
+                  mode="quote"
+                  coverage={pricing?.startDateShiftCoverage || null}
+                  facilityId={unit?.facilityId}
+                  date={resolvedStartDate ? resolvedStartDate.toISOString().slice(0, 10) : undefined}
+                />
               </div>
             </div>
           </div>

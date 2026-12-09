@@ -7,6 +7,7 @@ import { useLanguage } from "../context/LanguageContext";
 import Header from "../components/Header";
 import Footer from "../components/Footer";
 import PageBackground from "../components/PageBackground";
+import ShiftCoverageNotice from "../components/ShiftCoverageNotice";
 import { FACILITY_GALLERY_PHOTOS as UNIT_PHOTOS } from "../constants/assets";
 
 import AccessUnitGallery from "../components/AccessUnitGallery";
@@ -350,23 +351,32 @@ export default function CustomerAccessControl() {
                         </button>
                       </div>
                     ) : isAwaitingCheckIn ? (
-                      <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-3.5 dark:border-blue-900/60 dark:bg-blue-950/40">
-                        <div className="flex items-start gap-2.5">
-                          <span className="material-symbols-outlined text-[20px] text-blue-600 dark:text-blue-400 shrink-0 mt-0.5">
-                            how_to_reg
-                          </span>
-                          <div className="text-xs">
-                            <span className="font-bold text-blue-950 dark:text-blue-200">
-                              {label("Đang chờ làm thủ tục nhận kho", "Awaiting Check-in")}
+                      <div className="space-y-3">
+                        <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-3.5 dark:border-blue-900/60 dark:bg-blue-950/40">
+                          <div className="flex items-start gap-2.5">
+                            <span className="material-symbols-outlined text-[20px] text-blue-600 dark:text-blue-400 shrink-0 mt-0.5">
+                              how_to_reg
                             </span>
-                            <p className="mt-1 text-[11px] leading-relaxed text-blue-800 dark:text-blue-300">
-                              {label(
-                                "Mã PIN mở khóa sẽ được kích hoạt ngay khi bạn hoàn tất check-in nhận kho tại cơ sở. Bạn có thể bấm nút Thẻ ra vào bên dưới để làm thủ tục.",
-                                "Keypad PIN will activate upon facility check-in. Use your Storage Pass below to complete check-in."
-                              )}
-                            </p>
+                            <div className="text-xs">
+                              <span className="font-bold text-blue-950 dark:text-blue-200">
+                                {label("Đang chờ làm thủ tục nhận kho", "Awaiting Check-in")}
+                              </span>
+                              <p className="mt-1 text-[11px] leading-relaxed text-blue-800 dark:text-blue-300">
+                                {label(
+                                  "Mã PIN mở khóa sẽ được kích hoạt ngay khi bạn hoàn tất check-in nhận kho tại cơ sở. Bạn có thể bấm nút Thẻ ra vào bên dưới để làm thủ tục.",
+                                  "Keypad PIN will activate upon facility check-in. Use your Storage Pass below to complete check-in."
+                                )}
+                              </p>
+                            </div>
                           </div>
                         </div>
+                        <ShiftCoverageNotice
+                          mode="checkin"
+                          facilityId={selectedRental?.facilityId}
+                          eligibleForUrgentCheckIn={Boolean(selectedRental?.agreementId || selectedRental?.reservationId)}
+                          agreementId={selectedRental?.isReservationFallback ? null : selectedRental?.agreementId}
+                          reservationId={selectedRental?.reservationId}
+                        />
                       </div>
                     ) : (
                       <div className="rounded-xl border border-slate-200/90 bg-slate-50/70 p-4 dark:border-zinc-800 dark:bg-zinc-800/40">

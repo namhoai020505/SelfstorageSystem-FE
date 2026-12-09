@@ -191,6 +191,55 @@ export default function SupportTicketDetail({ ticketId, onClose, onTicketUpdated
             </div>
           </section>
 
+          {ticket.storedItemsSnapshot && (
+            <section className="rounded-xl border border-zinc-200/80 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-800/40 p-3.5 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h4 className="font-bold text-xs uppercase tracking-wider text-zinc-700 dark:text-zinc-200">
+                  {t("support.stored_items_snapshot", "Danh mục tài sản tại thời điểm gửi yêu cầu")}
+                  {ticket.storedItemsSnapshot.capturedAt ? ` (${formatDate(ticket.storedItemsSnapshot.capturedAt)})` : ""}
+                </h4>
+                <span className="text-[11px] font-semibold text-zinc-600 dark:text-zinc-300">
+                  {ticket.storedItemsSnapshot.totalItemsCount ?? (ticket.storedItemsSnapshot.items?.length || 0)} món
+                  {ticket.storedItemsSnapshot.totalEstimatedValue != null
+                    ? ` • Ước tính ${Number(ticket.storedItemsSnapshot.totalEstimatedValue).toLocaleString("vi-VN")} đ`
+                    : ""}
+                </span>
+              </div>
+              {Array.isArray(ticket.storedItemsSnapshot.items) && ticket.storedItemsSnapshot.items.length > 0 ? (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-zinc-200 dark:border-zinc-700 text-[11px] text-zinc-500">
+                        <th className="py-1.5 pr-2">Tên đồ vật</th>
+                        <th className="py-1.5 px-2 text-center">SL</th>
+                        <th className="py-1.5 pl-2 text-right">Trạng thái lúc gửi</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-zinc-200/60 dark:divide-zinc-700/60">
+                      {ticket.storedItemsSnapshot.items.map((item, idx) => (
+                        <tr key={item.id || idx}>
+                          <td className="py-1.5 pr-2 font-medium text-zinc-900 dark:text-zinc-100">{item.itemName}</td>
+                          <td className="py-1.5 px-2 text-center font-bold text-zinc-800 dark:text-zinc-200">×{item.quantity}</td>
+                          <td className="py-1.5 pl-2 text-right">
+                            <span className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                              item.verificationStatus === "verified"
+                                ? "bg-emerald-100 text-emerald-800"
+                                : "bg-amber-100 text-amber-800"
+                            }`}>
+                              {item.verificationStatus === "verified" ? "Đã xác minh" : "Chưa xác minh"}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <p className="text-xs text-zinc-500 italic">Không có hàng lưu kho nào được khai báo tại thời điểm tạo yêu cầu.</p>
+              )}
+            </section>
+          )}
+
           {!!ticket.initialAttachments?.length && (
             <section>
               <h4 className="font-bold text-xs uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">

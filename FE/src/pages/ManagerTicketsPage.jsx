@@ -457,9 +457,16 @@ export default function ManagerTicketsPage() {
 
                     {/* Subject & Description */}
                     <div className="mt-3">
-                      <h2 className="text-sm font-bold text-slate-900">
-                        {ticket.subject || t("tickets.subject_default", "Sự cố phản ánh từ khách hàng")}
-                      </h2>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {(ticket.priority === "urgent" || String(ticket.subject || "").startsWith("[URGENT CHECK-IN]")) && (
+                          <span className="inline-flex items-center rounded-full bg-rose-600 px-2 py-0.5 text-[10px] font-extrabold text-white">
+                            KHẨN • CHECK-IN
+                          </span>
+                        )}
+                        <h2 className="text-sm font-bold text-slate-900">
+                          {ticket.subject || t("tickets.subject_default", "Sự cố phản ánh từ khách hàng")}
+                        </h2>
+                      </div>
                       <p className="mt-1 text-xs text-slate-600 leading-relaxed whitespace-pre-wrap">
                         {ticket.description || t("common.no_data", "Không có mô tả chi tiết.")}
                       </p>

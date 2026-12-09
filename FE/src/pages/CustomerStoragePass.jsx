@@ -5,10 +5,12 @@ import { createPortal } from "react-dom";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import { useAccessControl } from "../hooks/useAccessControl";
+import customerRentalService from "../api/customerRentalService";
 import { useLanguage } from "../context/LanguageContext";
 import Header from "../components/Header";
 import Footer from "../components/Footer";
 import PageBackground from "../components/PageBackground";
+import ShiftCoverageNotice from "../components/ShiftCoverageNotice";
 
 export default function CustomerStoragePass() {
   const navigate = useNavigate();
@@ -49,6 +51,7 @@ export default function CustomerStoragePass() {
     storedItems,
     itemsLoading,
     handleDeclareItems,
+    handleUpdateStoredItem,
     handleDeleteStoredItem,
     credentials,
     credentialsLoading,
@@ -75,6 +78,15 @@ export default function CustomerStoragePass() {
   const [declareRows, setDeclareRows] = useState([createEmptyItemRow()]);
   const [declareSaving, setDeclareSaving] = useState(false);
   const [declareError, setDeclareError] = useState("");
+
+  const [editItemModal, setEditItemModal] = useState(null);
+  const [editSaving, setEditSaving] = useState(false);
+  const [editError, setEditError] = useState("");
+
+  const [historyModalOpen, setHistoryModalOpen] = useState(false);
+  const [historyItems, setHistoryItems] = useState([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyError, setHistoryError] = useState("");
 
   useEffect(() => {
     if (urlAgreementId && activeRentals?.length > 0) {
@@ -196,6 +208,62 @@ export default function CustomerStoragePass() {
     }
   };
 
+  const handleOpenEditItemModal = (item) => {
+    setEditError("");
+    setEditSaving(false);
+    setEditItemModal({
+      id: item.id,
+      itemName: item.itemName || "",
+      category: item.category || "household",
+      quantity: item.quantity || 1,
+      estimatedValue: item.estimatedValue ?? "",
+      description: item.description || "",
+      locationNote: item.locationNote || "",
+      verificationStatus: item.verificationStatus || "unverified",
+    });
+  };
+
+  const handleSaveEditItemSubmit = async (e) => {
+    e.preventDefault();
+    if (!editItemModal?.id) return;
+    if (!editItemModal.itemName.trim()) {
+      setEditError(t("common.required", "Vui lòng nhập tên vật phẩm"));
+      return;
+    }
+    setEditSaving(true);
+    setEditError("");
+    try {
+      await handleUpdateStoredItem(editItemModal.id, {
+        itemName: editItemModal.itemName.trim(),
+        category: editItemModal.category,
+        quantity: Math.max(1, Number(editItemModal.quantity) || 1),
+        estimatedValue: editItemModal.estimatedValue === "" ? null : Number(editItemModal.estimatedValue),
+        description: editItemModal.description || null,
+        locationNote: editItemModal.locationNote || null,
+      });
+      setEditItemModal(null);
+    } catch (err) {
+      setEditError(err?.message || t("common.error", "Không thể cập nhật vật phẩm"));
+    } finally {
+      setEditSaving(false);
+    }
+  };
+
+  const handleOpenHistoryModal = async () => {
+    if (!selectedRentalId) return;
+    setHistoryModalOpen(true);
+    setHistoryLoading(true);
+    setHistoryError("");
+    try {
+      const list = await customerRentalService.getStoredItemHistory(selectedRentalId);
+      setHistoryItems(Array.isArray(list) ? list : []);
+    } catch (err) {
+      setHistoryError(err?.message || t("common.error", "Không thể tải lịch sử khai báo"));
+    } finally {
+      setHistoryLoading(false);
+    }
+  };
+
   return (
     <div className="relative flex min-h-screen flex-col text-[#0b1c30]">
       <PageBackground />
@@ -277,6 +345,18 @@ export default function CustomerStoragePass() {
                 {t("status.active", "Active")}
               </span>
             </div>
+
+            {!selectedRental?.checkedInAt && (selectedRental?.facilityId || matchingReservation?.facilityId) && (
+              <div className="mt-4">
+                <ShiftCoverageNotice
+                  mode="checkin"
+                  facilityId={selectedRental?.facilityId || matchingReservation?.facilityId}
+                  eligibleForUrgentCheckIn={Boolean(selectedRental?.agreementId || matchingReservation?.id)}
+                  agreementId={selectedRental?.agreementId}
+                  reservationId={matchingReservation?.id}
+                />
+              </div>
+            )}
 
             <div className="mt-6 flex flex-col items-center rounded-2xl border border-[#dfe7f5] bg-[#f8faff] p-6 text-center">
               <div className="relative rounded-2xl border-4 border-zinc-900 dark:border-zinc-100/15 bg-white p-4 shadow-md transition hover:scale-[1.01]">
@@ -432,7 +512,7 @@ export default function CustomerStoragePass() {
           </div>
         </div>
 
-        {isUnitUnlocked ? (
+        {selectedRentalId ? (
           <div className="mt-8 space-y-8 animate-in fade-in duration-300">
             <div className="rounded-2xl border border-[#dfe7f5] bg-white p-6 shadow-sm">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#dfe7f5] pb-4">
@@ -442,14 +522,24 @@ export default function CustomerStoragePass() {
                     {t("common.unit", "Unit")} {activeUnitCode}
                   </h3>
                 </div>
-                <button
-                  type="button"
-                  onClick={handleOpenDeclareModal}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 text-white px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-zinc-800 transition"
-                >
-                  <span className="material-symbols-outlined text-[16px]">add</span>
-                  {t("common.add", "Declare Items")}
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleOpenHistoryModal}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#dfe7f5] bg-[#f8faff] px-3.5 py-2 text-xs font-bold text-[#0b1c30] hover:bg-[#eef4ff] transition cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-[16px]">history</span>
+                    {t("storage_pass.item_history", "Lịch sử khai báo")}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleOpenDeclareModal}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 text-white px-4 py-2 text-xs font-bold shadow-xs hover:bg-zinc-800 transition cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-[16px]">add</span>
+                    {t("common.add", "Declare Items")}
+                  </button>
+                </div>
               </div>
 
               <div className="mt-4">
@@ -463,28 +553,58 @@ export default function CustomerStoragePass() {
                           <th className="py-2.5 font-bold">{t("table.name", "Item Name")}</th>
                           <th className="py-2.5 font-bold">{t("common.type", "Category")}</th>
                           <th className="py-2.5 font-bold text-center">{t("common.size", "Quantity")}</th>
+                          <th className="py-2.5 font-bold">{t("storage_pass.verification", "Xác minh")}</th>
                           <th className="py-2.5 font-bold text-right">{t("common.actions", "Actions")}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[#dfe7f5]">
-                        {storedItems.map((item) => (
-                          <tr key={item.id} className="hover:bg-[#f8faff] transition">
-                            <td className="py-3 font-semibold text-[#0b1c30]">{item.itemName}</td>
-                            <td className="py-3 text-[#58657a]">
-                              {CATEGORY_LABELS[item.category] || item.category || t("common.optional", "General")}
-                            </td>
-                            <td className="py-3 text-center font-bold text-[#0b1c30]">{item.quantity}</td>
-                            <td className="py-3 text-right">
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteStoredItem(item.id)}
-                                className="text-[#b3261e] hover:underline font-semibold"
-                              >
-                                {t("common.delete", "Remove")}
-                              </button>
-                            </td>
-                          </tr>
-                        ))}
+                        {storedItems.map((item) => {
+                          const isVerified = item.verificationStatus === "verified";
+                          return (
+                            <tr key={item.id} className="hover:bg-[#f8faff] transition">
+                              <td className="py-3 font-semibold text-[#0b1c30]">{item.itemName}</td>
+                              <td className="py-3 text-[#58657a]">
+                                {CATEGORY_LABELS[item.category] || item.category || t("common.optional", "General")}
+                              </td>
+                              <td className="py-3 text-center font-bold text-[#0b1c30]">{item.quantity}</td>
+                              <td className="py-3">
+                                {isVerified ? (
+                                  <div className="space-y-0.5">
+                                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
+                                      <span className="material-symbols-outlined text-[13px]">verified</span>
+                                      {t("storage_pass.verified_by", "Đã xác minh bởi")} {item.verifiedByName || "Nhân viên"}
+                                      {item.verifiedAt ? ` • ${new Date(item.verifiedAt).toLocaleString("vi-VN")}` : ""}
+                                    </span>
+                                    {item.verificationNote && (
+                                      <p className="text-[11px] text-[#58657a] italic">{item.verificationNote}</p>
+                                    )}
+                                  </div>
+                                ) : (
+                                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">
+                                    <span className="material-symbols-outlined text-[13px]">pending</span>
+                                    {t("storage_pass.unverified_badge", "Khách tự khai • Chưa xác minh")}
+                                  </span>
+                                )}
+                              </td>
+                              <td className="py-3 text-right space-x-3 whitespace-nowrap">
+                                <button
+                                  type="button"
+                                  onClick={() => handleOpenEditItemModal(item)}
+                                  className="text-blue-700 hover:underline font-semibold cursor-pointer"
+                                >
+                                  {t("common.edit", "Sửa")}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteStoredItem(item.id)}
+                                  className="text-[#b3261e] hover:underline font-semibold cursor-pointer"
+                                >
+                                  {t("common.delete", "Remove")}
+                                </button>
+                              </td>
+                            </tr>
+                          );
+                        })}
                       </tbody>
                     </table>
                   </div>
@@ -704,6 +824,162 @@ export default function CustomerStoragePass() {
                   </button>
                 </div>
               </form>
+            </div>
+          </div>,
+          document.body
+        )}
+
+      {editItemModal &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
+            onClick={(e) => e.target === e.currentTarget && !editSaving && setEditItemModal(null)}
+          >
+            <div className="w-full max-w-[460px] rounded-[22px] border border-[#dfe7f5] bg-white p-6 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h3 className="text-lg font-extrabold text-[#0b1c30]">
+                    {t("storage_pass.edit_item", "Cập nhật vật phẩm")}
+                  </h3>
+                  <p className="text-xs text-[#58657a]">{t("common.unit", "Ô kho")} {activeUnitCode}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => !editSaving && setEditItemModal(null)}
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-[#f8faff] text-[#8996a9] hover:bg-[#eef4ff] cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-[20px]">close</span>
+                </button>
+              </div>
+
+              {editItemModal.verificationStatus === "verified" && (
+                <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+                  {t(
+                    "storage_pass.edit_verified_warning",
+                    "Khi lưu thay đổi, món đồ sẽ chuyển lại trạng thái Chưa xác minh cho tới lần kiểm tra thực tế tiếp theo (lịch sử xác minh cũ vẫn được lưu)."
+                  )}
+                </div>
+              )}
+
+              {editError && (
+                <div className="mt-3 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-semibold text-red-700">
+                  {editError}
+                </div>
+              )}
+
+              <form onSubmit={handleSaveEditItemSubmit} className="mt-4 space-y-3">
+                <input
+                  type="text"
+                  required
+                  placeholder={t("storage_pass.item_name_placeholder", "Nhập tên đồ đạc, vật phẩm...")}
+                  value={editItemModal.itemName}
+                  onChange={(e) => setEditItemModal((prev) => ({ ...prev, itemName: e.target.value }))}
+                  className="w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-xs text-zinc-900 outline-none focus:border-zinc-400"
+                />
+                <div className="grid grid-cols-2 gap-2">
+                  <SelectDropdown
+                    value={editItemModal.category}
+                    onChange={(e) => setEditItemModal((prev) => ({ ...prev, category: e.target.value }))}
+                    className="w-full"
+                  >
+                    {ITEM_CATEGORIES.map((c) => (
+                      <option key={c.value} value={c.value}>{c.label}</option>
+                    ))}
+                  </SelectDropdown>
+                  <input
+                    type="number"
+                    min="1"
+                    value={editItemModal.quantity}
+                    onChange={(e) => setEditItemModal((prev) => ({ ...prev, quantity: Math.max(1, parseInt(e.target.value, 10) || 1) }))}
+                    className="rounded-xl border border-zinc-200 bg-white px-3 py-2 text-xs text-zinc-900 outline-none focus:border-zinc-400"
+                  />
+                </div>
+                <input
+                  type="number"
+                  min="0"
+                  placeholder={t("storage_pass.estimated_value", "Giá trị ước tính (VNĐ, tùy chọn)")}
+                  value={editItemModal.estimatedValue}
+                  onChange={(e) => setEditItemModal((prev) => ({ ...prev, estimatedValue: e.target.value }))}
+                  className="w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-xs text-zinc-900 outline-none focus:border-zinc-400"
+                />
+                <div className="flex gap-2.5 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setEditItemModal(null)}
+                    className="flex-1 rounded-xl border border-zinc-200 bg-white py-2.5 text-xs font-bold text-zinc-700 hover:bg-zinc-50 cursor-pointer"
+                  >
+                    {t("common.cancel", "Hủy")}
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={editSaving}
+                    className="flex-1 rounded-xl bg-zinc-900 text-white py-2.5 text-xs font-bold hover:opacity-90 disabled:opacity-50 cursor-pointer"
+                  >
+                    {editSaving ? t("common.loading", "Đang lưu...") : t("common.save", "Lưu thay đổi")}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>,
+          document.body
+        )}
+
+      {historyModalOpen &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
+            onClick={(e) => e.target === e.currentTarget && setHistoryModalOpen(false)}
+          >
+            <div className="w-full max-w-[620px] max-h-[85vh] flex flex-col rounded-[22px] border border-[#dfe7f5] bg-white p-6 shadow-2xl">
+              <div className="flex items-start justify-between gap-3 border-b border-[#dfe7f5] pb-3">
+                <div>
+                  <h3 className="text-lg font-extrabold text-[#0b1c30]">
+                    {t("storage_pass.item_history", "Lịch sử khai báo & xác minh")}
+                  </h3>
+                  <p className="text-xs text-[#58657a]">{t("common.unit", "Ô kho")} {activeUnitCode}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setHistoryModalOpen(false)}
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-[#f8faff] text-[#8996a9] hover:bg-[#eef4ff] cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-[20px]">close</span>
+                </button>
+              </div>
+              <div className="mt-4 overflow-y-auto space-y-2.5 pr-1 text-xs">
+                {historyLoading ? (
+                  <p className="py-8 text-center text-[#8996a9]">{t("common.loading", "Đang tải...")}</p>
+                ) : historyError ? (
+                  <p className="rounded-xl bg-red-50 border border-red-200 p-3 text-red-700">{historyError}</p>
+                ) : historyItems.length === 0 ? (
+                  <p className="py-8 text-center text-[#8996a9]">{t("common.no_data", "Chưa có lịch sử thay đổi.")}</p>
+                ) : (
+                  historyItems.map((entry) => (
+                    <div key={entry.auditLogId} className="rounded-xl border border-[#dfe7f5] bg-[#f8faff] p-3 space-y-1">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 font-bold text-[#0b1c30]">
+                          <span className="rounded bg-zinc-900 text-white px-1.5 py-0.5 text-[10px]">{entry.action}</span>
+                          <span>{entry.actorName || `User #${entry.actorUserId}`}</span>
+                          <span className="text-[11px] font-normal text-[#58657a]">({entry.actorRole})</span>
+                        </span>
+                        <span className="text-[11px] text-[#58657a]">
+                          {entry.occurredAt ? new Date(entry.occurredAt).toLocaleString("vi-VN") : ""}
+                        </span>
+                      </div>
+                      {entry.oldValuesJson && (
+                        <p className="text-[11px] text-[#58657a] break-all">
+                          <strong className="text-[#0b1c30]">Trước:</strong> {entry.oldValuesJson}
+                        </p>
+                      )}
+                      {entry.newValuesJson && (
+                        <p className="text-[11px] text-[#58657a] break-all">
+                          <strong className="text-[#0b1c30]">Sau:</strong> {entry.newValuesJson}
+                        </p>
+                      )}
+                    </div>
+                  ))
+                )}
+              </div>
             </div>
           </div>,
           document.body

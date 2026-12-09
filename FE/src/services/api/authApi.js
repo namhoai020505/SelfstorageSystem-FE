@@ -11,6 +11,9 @@ const authApi = {
   getProfile: () => apiClient.get("/v1/profile"),
   updateProfile: (data) => apiClient.put("/v1/profile", data),
   changePassword: (data) => apiClient.post("/v1/change-password", data),
+  forgotPassword: (email) => apiClient.post("/v1/auth/forgot-password", { email }),
+  resetPassword: ({ email, otpCode, newPassword, confirmNewPassword }) =>
+    apiClient.post("/v1/auth/reset-password", { email, otpCode, newPassword, confirmNewPassword }),
 };
 
 export default authApi;

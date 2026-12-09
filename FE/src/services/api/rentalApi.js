@@ -76,6 +76,13 @@ const rentalApi = {
     return unwrap(res, "Unable to delete the stored item.");
   },
 
+  async getStoredItemHistory(agreementId, itemId) {
+    const res = await apiClient.get(`${base(agreementId)}/items/history`, {
+      params: itemId != null ? { itemId } : {},
+    });
+    return toList(unwrap(res, "Unable to load stored item history."));
+  },
+
   async getRefundPreview(agreementId, requestedMoveOutDate) {
     const res = await apiClient.get(`${base(agreementId)}/move-out/refund-preview`, {
       params: requestedMoveOutDate ? { requestedMoveOutDate } : {},
@@ -113,6 +120,11 @@ const rentalApi = {
   async requestUnitTransfer(agreementId, payload) {
     const res = await apiClient.post(`${base(agreementId)}/transfer`, payload);
     return unwrapRequired(res, "Unable to request a unit transfer.");
+  },
+
+  async acceptTransferFees(transferId, accepted = true) {
+    const res = await apiClient.post(`/v1/rentals/transfers/${enc(transferId)}/accept-fees`, { accepted });
+    return unwrapRequired(res, "Unable to accept transfer fees.");
   },
 
   // A missing transfer is a normal state (404), not an error.

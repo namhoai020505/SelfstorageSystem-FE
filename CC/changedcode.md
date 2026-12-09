@@ -1,0 +1,144 @@
+# Nhật Ký Thay Đổi Code Frontend (`FE-B` — Roadmap Integration)
+
+> Tài liệu ghi lại chi tiết các file đã thêm/sửa khi triển khai theo [FE_MASTER_INTEGRATION_ROADMAP.md](../../SelfStorageSystem-BE/docs/FE_MASTER_INTEGRATION_ROADMAP.md) để tiện theo dõi, review và sử dụng lại sau này.
+
+---
+
+## Wave 1 (Bước 1): Notification Core (`FE-B`)
+
+### 1. Constants & API Client
+- **`FE/src/constants/notificationConstants.js` *(mới)*:**
+  - Khai báo `NOTIFICATION_ENDPOINTS` (`/v1/notifications`, `unread-count`, `read`, `read-all`) và `NOTIFICATION_PAGINATION` (`DEFAULT_PAGE_SIZE = 20`, `BELL_PREVIEW_SIZE = 8`).
+  - Mapping các `templateCode` (Flow 1–7 + `urgent_check_in_assistance_facility`) sang category, icon, màu badge qua `getNotificationMeta(templateCode)`.
+  - Hàm `resolveNotificationTarget(item, userRoles)` ánh xạ deep-link điều hướng theo role khi click vào thông báo.
+  - Hàm `formatRelativeTime(value, lang)` format thời gian tương đối (`Intl.RelativeTimeFormat`).
+- **`FE/src/services/api/notificationApi.js` *(mới)*:**
+  - Cung cấp 4 method: `getNotifications({ pageNumber, pageSize, unreadOnly, templateCode })`, `getUnreadCount()`, `markAsRead(id)`, `markAllAsRead()`.
+
+### 2. Context & UI Components
+- **`FE/src/context/NotificationContext.jsx` *(mới)*:**
+  - Tự động tải `getUnreadCount()` + trang đầu Inbox khi `user` đăng nhập.
+  - Lắng nghe SignalR `NotificationReceived` / `ReceiveNotification` từ `SignalRContext` để gọi `refreshInbox()` đồng bộ ID thật từ DB.
+  - Hỗ trợ `markAsRead` (optimistic update + rollback nếu lỗi) và `markAllAsRead`.
+- **`FE/src/components/NotificationBell.jsx` *(mới)*:**
+  - Nút chuông + badge số lượng chưa đọc (`99+` nếu `> 99`), dropdown tối đa 8 thông báo mới nhất, đóng khi click ngoài hoặc bấm `Escape`, highlight tag ngày áp dụng (`validFrom`) cho `price_rate_updated`/`fee_rule_updated` và tag chuyển cơ sở.
+- **`FE/src/pages/NotificationsPage.jsx` *(mới)*:**
+  - Trang Inbox đầy đủ tại `/notifications`: lọc theo danh mục (`payment`, `transfer`, `pricing`, `support`, `rental`, `overdue`), lọc chỉ chưa đọc, đánh dấu đọc tất cả, phân trang và điều hướng deep-link khi click.
+
+### 3. Tích hợp vào App & Topbar
+- **`FE/src/App.jsx`:** Bọc `<NotificationProvider>` bên trong `<SignalRProvider>`.
+- **`FE/src/components/Header.jsx`:** Gắn `{user && <NotificationBell />}` cạnh `LanguageSwitcher` (phủ Customer + Staff).
+- **`FE/src/components/AdminTopbar.jsx`:** Gắn `<NotificationBell />` cạnh `LanguageSwitcher` (phủ Manager + Admin/Operations).
+- **`FE/src/routes/AppRoutes.jsx`:** Đăng ký lazy route `/notifications` trong nhóm `<RequireAuth />` cho mọi vai trò đã đăng nhập.
+
+---
+
+## Wave 2 (Bước 2): G1 Customer Transfer Fee & G4 Stored Items
+
+### 1. Tầng API Client
+
+#### `FE/src/services/api/rentalApi.js` & `FE/src/api/customerRentalService.js`
+- **Thêm `acceptTransferFees(transferId, accepted = true)`:**
+  - Gọi `POST /v1/rentals/transfers/${transferId}/accept-fees` với body `{ accepted }`.
+  - Dùng khi khách hàng chưa tích đồng ý báo giá lúc tạo yêu cầu (`acceptFeeQuote: false`), hoặc cần xác nhận mức phí sau khi tạo đơn chuyển kho.
+- **Thêm `getStoredItemHistory(agreementId, itemId)`:**
+  - Gọi `GET /v1/rentals/${agreementId}/items/history` (tùy chọn query `itemId`).
+  - Trả về mảng lịch sử bất biến (`CREATE`, `UPDATE`, `DELETE`, `VERIFY`) cho hợp đồng của khách hàng.
+
+#### `FE/src/services/api/staffRentalApi.js`
+- **Thêm `getAgreementStoredItems(agreementId)`:**
+  - Gọi `GET /staff/agreements/${agreementId}/items`.
+- **Thêm `getAgreementStoredItemHistory(agreementId, itemId)`:**
+  - Gọi `GET /staff/agreements/${agreementId}/items/history` (tùy chọn query `itemId`).
+- **Thêm `verifyStoredItem(agreementId, itemId, payload = {})`:**
+  - Gọi `POST /staff/agreements/${agreementId}/items/${itemId}/verify` với `{ inspectionId?, verificationNote? }`.
+  - Lưu ý: `apiClient` đã cấu hình sẵn prefix `/api` trong `baseURL`, nên đường dẫn tương đối bắt đầu từ `/staff/...` khớp với `StaffController` (`[Route("api/staff")]`) bên BE.
+
+---
+
+### 2. G1 — Luồng Báo Giá & Đồng Thuận Phí Chuyển Kho (Customer)
+
+#### `FE/src/components/UnitTransferRequest.jsx`
+- **Báo giá tách dòng ở màn Preview (`transfer/preview`):**
+  - Thêm helper `getDisplayFeeLines(source)` để render từ `feeLines[]` (hoặc fallback sang `diffRentAmount`, `diffDepositAmount`, `processingFee`, `cleaningFee`, `shippingFee`).
+  - Hiển thị badge `"Đã bao gồm vệ sinh cơ bản trong hợp đồng (0 đ)"` khi `cleaningFeePolicyStatus === "included_in_contract"`.
+  - Hiển thị ghi chú rõ phí vận chuyển là `0 đ` (khách tự vận chuyển).
+  - Thêm helper `mapTransferError(err, fallback)` để giải thích rõ các lỗi `422` từ BE (`TransferProcessingFeeNotConfigured`, `CleaningPolicyNotConfigured`, `CleaningFeeNotConfigured`, `TargetFacilityRateNotFound`, lỗi nợ quá hạn).
+- **Đồng thuận báo giá & State Machine kết quả (`result`):**
+  - Thêm state `acceptFeeQuote` (mặc định `true`) với checkbox trước nút gửi yêu cầu; có thể bỏ chọn để gửi nháp (`acceptFeeQuote: false`) rồi xác nhận sau.
+  - Phân tách 3 trạng thái sau khi tạo yêu cầu:
+    1. `status === "pending"` và `totalAmount > 0 && !result.customerAcceptedAt`: hiện khối **"Cần khách hàng chấp thuận mức phí chuyển kho"** kèm bảng phí tách dòng và nút **"Chấp thuận báo giá"** gọi `rentalService.acceptTransferFees(result.id, true)`.
+    2. `status === "pending"` và đã chấp thuận phí (hoặc đơn miễn phí `0 đ`): hiện trạng thái chờ **Quản lý cơ sở nguồn** phê duyệt & gán ô kho mới (chưa hiện nút thanh toán VietQR/PayOS).
+    3. `status === "pending_payment"`: hiển thị VietQR / nút **Thanh toán qua PayOS** và thời gian giữ chỗ `holdUntil` (nếu có).
+
+---
+
+### 3. G4 — Khai Báo Hàng Lưu Kho, Lịch Sử, Snapshot & Xác Minh Thực Tế
+
+#### `FE/src/pages/CustomerStoragePass.jsx`
+- **Sửa bug UX nhập PIN khi xem danh mục đồ:**
+  - Tách khối `Inventory (storedItems)` ra khỏi điều kiện `{isUnitUnlocked ? ...}`, chuyển sang hiển thị trực tiếp theo `selectedRentalId`.
+  - Khách hàng có thể xem, thêm, sửa, xóa đồ và xem lịch sử ngay trên trang mà không vô tình kích hoạt `POST .../unlock` (tránh ghi nhầm lượt mở cửa vào `access_events`). Nút mở khóa ô kho bằng PIN vẫn giữ nguyên cho thao tác mở cửa thực tế.
+- **Trạng thái xác minh & CRUD:**
+  - Thêm cột **Xác minh** hiển thị badge `Đã xác minh bởi {verifiedByName} • {verifiedAt}` (kèm `verificationNote` nếu có) hoặc `Khách tự khai • Chưa xác minh`.
+  - Thêm nút **Sửa** mở modal cập nhật vật phẩm (`handleUpdateStoredItem` từ `useAccessControl`), có cảnh báo nếu món đang `verified` thì sau khi lưu sẽ quay về `Chưa xác minh`.
+  - Thêm nút **Lịch sử khai báo** mở modal timeline gọi `customerRentalService.getStoredItemHistory(selectedRentalId)`.
+
+#### `FE/src/components/SupportTicketDetail.jsx`
+- **Hiển thị Snapshot hàng lưu kho trong chi tiết ticket:**
+  - Khi `ticket.storedItemsSnapshot` khác `null`, render khối read-only **"Danh mục tài sản tại thời điểm gửi yêu cầu"** kèm `capturedAt`, `totalItemsCount`, `totalEstimatedValue`, và danh sách từng món (`itemName`, `quantity`, trạng thái `Đã xác minh` / `Chưa xác minh` tại thời điểm tạo ticket).
+
+#### `FE/src/components/StaffAgreementStoredItemsModal.jsx` *(file mới — dùng chung cho Staff & Manager)*
+- Modal 2 tab: **Hàng lưu kho** và **Lịch sử khai báo** cho một `agreementId`.
+- Cho phép Staff / Facility Manager bấm **"Xác minh món này"** / **"Xác minh lại"**, nhập tùy chọn `inspectionId` và `verificationNote` (tối đa 500 ký tự) để gọi `staffRentalApi.verifyStoredItem(...)`.
+- Xử lý rõ lỗi `409 StoredItem.PhysicalInspectionRequired` (nhắc hoàn tất biên bản kiểm tra thực tế trước khi xác minh) và `403 Staff.NotAssignedToFacility`.
+
+#### `FE/src/components/StaffMoveOutTab.jsx`
+- Thêm nút **"Hàng lưu kho & Xác minh"** trên mỗi thẻ đơn trả kho để mở `StaffAgreementStoredItemsModal` theo `item.agreementId` và `item.agreementNo`.
+
+#### `FE/src/pages/ManagerAgreementDetailPage.jsx`
+- Cập nhật bảng `storedItems` trong chi tiết hợp đồng Manager để hiển thị thêm cột **Xác minh thực tế** (`verificationStatus`, `verifiedByName`, `verifiedAt`, `verificationNote`).
+- Thêm nút **"Xem lịch sử & Xác minh"** mở `StaffAgreementStoredItemsModal` và tự gọi `loadDetail()` sau khi xác minh thành công.
+- *Lưu ý:* Không chỉnh sửa nội dung Điều 6 (lines 675–694) theo quy ước của roadmap.
+
+---
+
+### 4. Kiểm tra build
+- Chạy `npm --prefix SelfstorageSystem-FE\FE run build` (Vite v8.3.0): build thành công (`2795 modules transformed`, `built in 1.42s`, không có lỗi).
+
+---
+
+## Wave 3 (Bước 3): G6 — Check-in Shift Coverage & Hỗ Trợ Khẩn (`FE-B`)
+
+### 1. API Client
+- **`FE/src/services/api/catalogApi.js`:** Thêm `getFacilityShiftCoverage(facilityId, date)` gọi `GET /v1/facilities/${facilityId}/shift-coverage`.
+- **`FE/src/api/customerSupportService.js`:** Thêm `requestUrgentCheckInAssistance(payload)` gọi `POST /customer/support-tickets/urgent-check-in`.
+
+### 2. Component dùng chung & Tích hợp
+- **`FE/src/components/ShiftCoverageNotice.jsx` *(mới)*:**
+  - `mode="quote"`: hiện banner vàng khi `hasAssignedShiftOnDate === false`, hoặc danh sách khung giờ trực dự kiến `shiftsOnDate` khi `hasAssignedShiftOnDate === true`.
+  - `mode="checkin"`: hiện 2 badge tách bạch (*Lịch trực ngày nhận kho* vs *Hiện có Staff trực*), nút **"Yêu cầu hỗ trợ check-in khẩn"** khi `eligibleForUrgentCheckIn && !hasActiveStaffOnShiftNow`, modal nhập `contactPhone`/`note`, xử lý lỗi `429` (cooldown/quota/already open) & `409` (`StaffCurrentlyOnShift`).
+- **Tích hợp vào màn Customer:** `CustomerStorageDetail.jsx` (`mode="quote"`), `CustomerReservationDetail.jsx` (`mode="checkin"`), `CustomerAccessControl.jsx` (`mode="checkin"`), `CustomerStoragePass.jsx` (`mode="checkin"`). Không thêm nút tự check-in hay mở PIN trước check-in.
+- **Highlight `[URGENT CHECK-IN]` / `priority === "urgent"`:** Hiển thị badge đỏ **KHẨN • CHECK-IN** trong `ManagerTicketsPage.jsx` và `StaffDashboard.jsx`.
+
+---
+
+## Wave 4 (Bước 4): G3 — Compensation Claim (`FE-B`, Phương án A)
+
+### 1. Shared API Client
+- **`FE/src/api/compensationClaimService.js` *(mới — dùng chung cho cả `FE-A` và `FE-B`)*:**
+  - Tái sử dụng `mediaService.uploadMultiple` qua helper `uploadClaimEvidenceFiles(files, documentType)`.
+  - Đủ 5 nhóm API: Customer (`createClaim`, `getMyClaims`, `getMyClaimDetail`, `addCustomerEvidence`, `respondOffsetConsent`, `withdrawClaim`), Staff (`getStaffClaims`, `getStaffClaimDetail`, `recordIncidentReport`, `addStaffEvidence`), Manager, Operations và Admin Audit.
+
+### 2. Giao diện Customer & Staff
+- **`FE/src/pages/CustomerCompensationClaims.jsx` *(mới, route `/compensation-claims`)*:**
+  - Form gửi đơn hỗ trợ chọn món `unverified` từ `stored_items` + thêm món chưa khai báo (`storedItemId: null`), ô `requestedAmount` nhập tay tùy chọn (không tự cộng/áp trần), upload chứng cứ.
+  - Chi tiết hồ sơ hiển thị **4 khoản tiền tách bạch** (`requestedAmount`, `assessedAmount`, `offsetAmount`/`offsetProposedAmount`, `cashPayoutAmount`), banner/modal đồng thuận cấn trừ (`offset-consent`), bổ sung chứng cứ, nút rút đơn (`withdraw`), và thông tin chứng từ chi trả.
+- **`FE/src/components/StaffCompensationClaimsPanel.jsx` *(mới, tích hợp vào tab mới của `StaffDashboard.jsx`)*:**
+  - Lọc danh sách hồ sơ theo trạng thái và lập/cập nhật biên bản hiện trường + upload chứng cứ (không có form định giá).
+- **`FE/src/pages/CustomerSupport.jsx` & `FE/src/routes/AppRoutes.jsx`:** Thêm nút điều hướng sang `/compensation-claims` và đăng ký route cho `CUSTOMER_ROLES`.
+
+---
+
+### Kiểm tra build cuối cùng (Wave 1 + 2 + 3 + 4)
+- Chạy `npm --prefix SelfstorageSystem-FE\FE run build` (Vite v8.3.0): build thành công, không có lỗi.

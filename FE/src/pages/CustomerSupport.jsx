@@ -96,9 +96,21 @@ function CustomerSupport() {
 
         <section id="request-form" className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
           <div className="rounded-2xl border border-[#dfe7f5] bg-white p-5 sm:p-6 shadow-sm">
-            <div className="flex items-center gap-2 border-b border-[#f0f4fc] pb-3">
-              <span className="material-symbols-outlined text-[20px] text-zinc-900 dark:text-zinc-100">add_task</span>
-              <h2 className="text-base font-bold text-[#0b1c30]">{t("support.create_new_ticket", "New Request")}</h2>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#f0f4fc] pb-3">
+              <div className="flex items-center gap-2">
+                <span className="material-symbols-outlined text-[20px] text-zinc-900 dark:text-zinc-100">add_task</span>
+                <h2 className="text-base font-bold text-[#0b1c30]">{t("support.create_new_ticket", "New Request")}</h2>
+              </div>
+              {user && (
+                <button
+                  type="button"
+                  onClick={() => navigate("/compensation-claims")}
+                  className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-900 hover:bg-amber-100 cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-[14px]">gavel</span>
+                  Yêu cầu bồi thường hàng hóa
+                </button>
+              )}
             </div>
 
             {submitSuccess && (

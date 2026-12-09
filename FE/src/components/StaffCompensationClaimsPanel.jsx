@@ -1,0 +1,246 @@
+import { useCallback, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import compensationClaimService, {
+  CLAIM_STATUS_LABELS,
+  uploadClaimEvidenceFiles,
+} from "../api/compensationClaimService";
+
+export default function StaffCompensationClaimsPanel() {
+  const [claims, setClaims] = useState([]);
+  const [statusFilter, setStatusFilter] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const [reportClaim, setReportClaim] = useState(null);
+  const [summary, setSummary] = useState("");
+  const [details, setDetails] = useState("");
+  const [observedAt, setObservedAt] = useState("");
+  const [inspectionId, setInspectionId] = useState("");
+  const [files, setFiles] = useState([]);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
+
+  const loadClaims = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const res = await compensationClaimService.getStaffClaims({
+        status: statusFilter || undefined,
+        pageNumber: 1,
+        pageSize: 50,
+      });
+      setClaims(Array.isArray(res?.items) ? res.items : []);
+    } catch (err) {
+      setError(err?.message || "Không thể tải danh sách hồ sơ bồi thường.");
+    } finally {
+      setLoading(false);
+    }
+  }, [statusFilter]);
+
+  useEffect(() => {
+    loadClaims();
+  }, [loadClaims]);
+
+  const openReportModal = (claim) => {
+    setReportClaim(claim);
+    setSummary("");
+    setDetails("");
+    setObservedAt("");
+    setInspectionId("");
+    setFiles([]);
+    setSaveError("");
+  };
+
+  const handleSaveReport = async (e) => {
+    e.preventDefault();
+    if (!reportClaim?.id || !summary.trim()) {
+      setSaveError("Vui lòng nhập tóm tắt biên bản hiện trường.");
+      return;
+    }
+    setSaving(true);
+    setSaveError("");
+    try {
+      const evidences = await uploadClaimEvidenceFiles(files, "incident_report");
+      await compensationClaimService.recordIncidentReport(reportClaim.id, {
+        summary: summary.trim(),
+        details: details.trim() || null,
+        observedAt: observedAt ? new Date(observedAt).toISOString() : null,
+        inspectionId: inspectionId.trim() ? Number(inspectionId.trim()) : null,
+        evidences,
+      });
+      setReportClaim(null);
+      await loadClaims();
+    } catch (err) {
+      setSaveError(err?.message || "Không thể lưu biên bản hiện trường.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="space-y-4 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 className="text-sm font-extrabold text-slate-900">
+            Hồ sơ bồi thường hàng hóa (Biên bản hiện trường)
+          </h3>
+          <p className="text-[11px] text-slate-500">
+            Nhân viên chỉ ghi nhận biên bản hiện trường và đính kèm chứng cứ, không thực hiện định giá hay duyệt bồi thường.
+          </p>
+        </div>
+        <select
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+          className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700"
+        >
+          <option value="">Tất cả trạng thái</option>
+          {Object.entries(CLAIM_STATUS_LABELS).map(([k, label]) => (
+            <option key={k} value={k}>{label}</option>
+          ))}
+        </select>
+      </div>
+
+      {error && (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-rose-700 font-semibold">{error}</div>
+      )}
+
+      {loading ? (
+        <p className="py-8 text-center text-slate-500">Đang tải danh sách...</p>
+      ) : claims.length === 0 ? (
+        <p className="py-8 text-center text-slate-500 border border-dashed border-slate-200 rounded-xl">
+          Không có hồ sơ bồi thường nào thuộc cơ sở của bạn.
+        </p>
+      ) : (
+        <div className="space-y-2.5">
+          {claims.map((claim) => (
+            <div
+              key={claim.id}
+              className="rounded-xl border border-slate-200 bg-white p-4 flex flex-wrap items-center justify-between gap-3"
+            >
+              <div className="space-y-1 min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono font-bold text-blue-700">{claim.claimNo || `#${claim.id}`}</span>
+                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-700">
+                    {CLAIM_STATUS_LABELS[claim.status] || claim.status}
+                  </span>
+                </div>
+                <p className="font-bold text-slate-900">{claim.title}</p>
+                <p className="text-[11px] text-slate-500 line-clamp-2">{claim.incidentDescription}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => openReportModal(claim)}
+                className="rounded-lg bg-zinc-900 px-3.5 py-2 text-xs font-bold text-white hover:bg-zinc-800 cursor-pointer"
+              >
+                Lập / cập nhật biên bản hiện trường
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {reportClaim &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
+            onClick={(e) => e.target === e.currentTarget && !saving && setReportClaim(null)}
+          >
+            <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl space-y-4 text-xs">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h3 className="text-base font-extrabold text-slate-900">Biên bản hiện trường</h3>
+                  <p className="text-[11px] text-slate-500">
+                    {reportClaim.claimNo || `#${reportClaim.id}`} • {reportClaim.title}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => !saving && setReportClaim(null)}
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-[18px]">close</span>
+                </button>
+              </div>
+
+              {saveError && (
+                <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 font-semibold text-rose-700">
+                  {saveError}
+                </div>
+              )}
+
+              <form onSubmit={handleSaveReport} className="space-y-3">
+                <label className="block">
+                  <span className="font-bold text-slate-700">Tóm tắt hiện trường *</span>
+                  <input
+                    type="text"
+                    required
+                    value={summary}
+                    onChange={(e) => setSummary(e.target.value)}
+                    placeholder="VD: Xác nhận khớp nối ống thoát nước trần bị rò rỉ"
+                    className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2"
+                  />
+                </label>
+                <label className="block">
+                  <span className="font-bold text-slate-700">Chi tiết ghi nhận</span>
+                  <textarea
+                    rows="3"
+                    value={details}
+                    onChange={(e) => setDetails(e.target.value)}
+                    placeholder="Mô tả biện pháp xử lý ban đầu, tình trạng hàng hóa..."
+                    className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2"
+                  />
+                </label>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <label className="block">
+                    <span className="font-bold text-slate-700">Thời điểm kiểm tra</span>
+                    <input
+                      type="datetime-local"
+                      value={observedAt}
+                      onChange={(e) => setObservedAt(e.target.value)}
+                      className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2"
+                    />
+                  </label>
+                  <label className="block">
+                    <span className="font-bold text-slate-700">Mã kiểm tra (tùy chọn)</span>
+                    <input
+                      type="number"
+                      min="1"
+                      value={inspectionId}
+                      onChange={(e) => setInspectionId(e.target.value)}
+                      className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2"
+                    />
+                  </label>
+                </div>
+                <label className="block">
+                  <span className="font-bold text-slate-700">Đính kèm ảnh / PDF biên bản</span>
+                  <input
+                    type="file"
+                    multiple
+                    onChange={(e) => setFiles(Array.from(e.target.files || []))}
+                    className="mt-1 block"
+                  />
+                </label>
+                <div className="flex justify-end gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setReportClaim(null)}
+                    className="rounded-xl border border-slate-200 px-4 py-2 font-bold text-slate-700 cursor-pointer"
+                  >
+                    Hủy
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={saving}
+                    className="rounded-xl bg-zinc-900 px-4 py-2 font-bold text-white disabled:opacity-50 cursor-pointer"
+                  >
+                    {saving ? "Đang lưu..." : "Lưu biên bản"}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>,
+          document.body
+        )}
+    </div>
+  );
+}

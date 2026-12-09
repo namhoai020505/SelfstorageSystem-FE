@@ -23,6 +23,7 @@ import { useSignalR } from "../context/SignalRContext";
 import LanguageSwitcher from "./LanguageSwitcher";
 import ThemeSwitcher from "./ThemeSwitcher";
 import { BrandLogo, BrandMark } from "./BrandLogo";
+import NotificationBell from "./NotificationBell";
 import { ADMIN_ROLES, CUSTOMER_ROLES, MANAGER_ROLES, OPERATIONS_ROLES, STAFF_ROLES, hasAnyRole } from "../constants/roles";
 
 export { BrandMark as ThreeKnightMark };
@@ -216,6 +217,7 @@ function Header({ active, showUserBadge = true, hideCustomerNav = false }) {
 
           <ThemeSwitcher />
           <LanguageSwitcher />
+          {user && <NotificationBell />}
 
           {user ? (
             <div className="relative" ref={profileMenuRef}>

@@ -6,6 +6,7 @@ import { useLanguage } from "../context/LanguageContext";
 import Header from "../components/Header";
 import Footer from "../components/Footer";
 import PageBackground from "../components/PageBackground";
+import ShiftCoverageNotice from "../components/ShiftCoverageNotice";
 
 function parseTypeAndSize(unitTypeName) {
   const name = String(unitTypeName || "").toLowerCase();
@@ -135,6 +136,14 @@ export default function CustomerReservationDetail() {
                 <p className="mt-2 whitespace-pre-wrap text-sm">{detail.checkInInstructions}</p>
               </section>
             )}
+            <ShiftCoverageNotice
+              mode="checkin"
+              coverage={detail.startDateShiftCoverage || null}
+              facilityId={detail.facilityId}
+              date={detail.startDate ? String(detail.startDate).slice(0, 10) : undefined}
+              eligibleForUrgentCheckIn={detail.status?.toLowerCase() === "confirmed" && !detail.checkedInAt}
+              reservationId={detail.id}
+            />
             {detail.checkInQrToken && (
               <section>
                 <h2 className="font-bold">{t("table.code", "Check-in Code")}</h2>
