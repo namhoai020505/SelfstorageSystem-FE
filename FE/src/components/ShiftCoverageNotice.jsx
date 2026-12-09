@@ -3,22 +3,43 @@ import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import catalogApi from "../services/api/catalogApi";
 import customerSupportService from "../api/customerSupportService";
+import { useLanguage } from "../context/LanguageContext";
 
-function formatShiftWindow(startsAt, endsAt, timezone) {
-  if (!startsAt || !endsAt) return "";
-  const opts = {
+function extractWallClockTime(isoString) {
+  if (!isoString) return "";
+  const match = /T(\d{2}:\d{2})/.exec(String(isoString));
+  if (match) return match[1];
+  const d = new Date(isoString);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleTimeString("en-GB", {
+    timeZone: "UTC",
     hour: "2-digit",
     minute: "2-digit",
     hour12: false,
-    ...(timezone ? { timeZone: timezone } : {}),
-  };
-  try {
-    const s = new Date(startsAt).toLocaleTimeString("vi-VN", opts);
-    const e = new Date(endsAt).toLocaleTimeString("vi-VN", opts);
-    return `${s} – ${e}`;
-  } catch {
-    return "";
+  });
+}
+
+function formatShiftWindow(startsAt, endsAt) {
+  if (!startsAt || !endsAt) return "";
+  const s = extractWallClockTime(startsAt);
+  const e = extractWallClockTime(endsAt);
+  return s && e ? `${s} – ${e}` : "";
+}
+
+function formatShiftName(name, isVi) {
+  if (!name) return isVi ? "Ca trực" : "Shift";
+  const lower = String(name).trim().toLowerCase();
+  if (isVi) {
+    if (lower === "morning shift" || lower === "morning") return "Ca sáng";
+    if (lower === "afternoon shift" || lower === "afternoon") return "Ca chiều";
+    if (lower === "night shift" || lower === "night" || lower === "evening shift") return "Ca tối / đêm";
+    if (lower.includes("full-day") || lower.includes("full day")) return "Ca cả ngày";
+  } else {
+    if (lower === "ca sáng") return "Morning Shift";
+    if (lower === "ca chiều") return "Afternoon Shift";
+    if (lower === "ca tối" || lower === "ca đêm" || lower === "ca tối / đêm") return "Night Shift";
   }
+  return name;
 }
 
 function mapUrgentError(err) {
@@ -50,6 +71,8 @@ export default function ShiftCoverageNotice({
   agreementId = null,
   reservationId = null,
 }) {
+  const { lang } = useLanguage();
+  const isVi = lang === "vi";
   const [coverage, setCoverage] = useState(initialCoverage);
   const [loading, setLoading] = useState(false);
 
@@ -134,12 +157,12 @@ export default function ShiftCoverageNotice({
               <span>Khung giờ ca trực dự kiến ({coverage.assignedShiftCountOnDate || shifts.length} ca):</span>
             </div>
             {shifts.length > 0 && (
-              <ul className="mt-1.5 space-y-1 text-[11px]">
+              <ul className="mt-1.5 space-y-1 text-[11px] tabular-nums">
                 {shifts.map((s) => (
                   <li key={s.shiftId} className="flex items-center justify-between gap-2">
-                    <span className="font-semibold">{s.shiftName}</span>
+                    <span className="font-semibold">{formatShiftName(s.shiftName, isVi)}</span>
                     <span>
-                      {formatShiftWindow(s.startsAt, s.endsAt, coverage.facilityTimezone)} · {s.assignedStaffCount} nhân viên
+                      {formatShiftWindow(s.startsAt, s.endsAt)} · {s.assignedStaffCount} {isVi ? "nhân viên" : "staff"}
                     </span>
                   </li>
                 ))}
@@ -184,10 +207,10 @@ export default function ShiftCoverageNotice({
       </div>
 
       {shifts.length > 0 && (
-        <div className="text-[11px] text-slate-600 dark:text-zinc-400">
-          <span className="font-semibold">Ca trực trong ngày: </span>
+        <div className="text-[11px] text-slate-600 dark:text-zinc-400 tabular-nums">
+          <span className="font-semibold">{isVi ? "Ca trực trong ngày: " : "Shifts on date: "}</span>
           {shifts
-            .map((s) => `${s.shiftName} (${formatShiftWindow(s.startsAt, s.endsAt, coverage.facilityTimezone)})`)
+            .map((s) => `${formatShiftName(s.shiftName, isVi)} (${formatShiftWindow(s.startsAt, s.endsAt)})`)
             .join(" • ")}
         </div>
       )}
