@@ -24,6 +24,8 @@ import {
   X,
 } from "lucide-react";
 import { useLanguage } from "../context/LanguageContext";
+import { useAuth } from "../hooks/useAuth";
+import { getDefaultRouteForUser } from "../constants/roles";
 import { BrandLogo } from "./BrandLogo";
 
 const NAV_ICON_MAP = {
@@ -64,6 +66,7 @@ export default function AdminSidebar({
   onToggleCollapse,
 }) {
   const { t, lang } = useLanguage();
+  const { user } = useAuth();
   const isVi = lang === "vi";
   const drawerRef = useRef(null);
 
@@ -96,11 +99,12 @@ export default function AdminSidebar({
     };
   }, [isOpen, onClose]);
 
-  const homePath = isAdmin
+  const fallbackHomePath = isAdmin
     ? "/admin-users"
     : isOperations
     ? "/ops-overview"
     : "/manager-dashboard";
+  const homePath = user ? getDefaultRouteForUser(user) : fallbackHomePath;
 
   const roleSubtitle = isAdmin
     ? t("admin.console", "Admin Console")

@@ -24,7 +24,15 @@ import LanguageSwitcher from "./LanguageSwitcher";
 import ThemeSwitcher from "./ThemeSwitcher";
 import { BrandLogo, BrandMark } from "./BrandLogo";
 import NotificationBell from "./NotificationBell";
-import { ADMIN_ROLES, CUSTOMER_ROLES, MANAGER_ROLES, OPERATIONS_ROLES, STAFF_ROLES, hasAnyRole } from "../constants/roles";
+import {
+  ADMIN_ROLES,
+  CUSTOMER_ROLES,
+  MANAGER_ROLES,
+  OPERATIONS_ROLES,
+  STAFF_ROLES,
+  getDefaultRouteForUser,
+  hasAnyRole,
+} from "../constants/roles";
 
 export { BrandMark as ThreeKnightMark };
 
@@ -115,12 +123,25 @@ function Header({ active, showUserBadge = true, hideCustomerNav = false }) {
     navigate("/login");
   };
 
-  const isStaffRole = hasAnyRole(user?.roles || [], [...ADMIN_ROLES, ...OPERATIONS_ROLES, ...MANAGER_ROLES, ...STAFF_ROLES]);
-  const isCustomerOnly =
-    Boolean(user) &&
-    hasAnyRole(user?.roles || [], CUSTOMER_ROLES) &&
-    !hasAnyRole(user?.roles || [], [...ADMIN_ROLES, ...OPERATIONS_ROLES, ...MANAGER_ROLES, ...STAFF_ROLES]);
-  const shouldHideCustomerNav = hideCustomerNav || (isStaffRole && (active === "ops" || active === "staff"));
+  const userRoles = user?.roles || [];
+  const isAdmin = hasAnyRole(userRoles, ADMIN_ROLES);
+  const isOperations = hasAnyRole(userRoles, OPERATIONS_ROLES);
+  const isManager = hasAnyRole(userRoles, MANAGER_ROLES);
+  const isStaff = hasAnyRole(userRoles, STAFF_ROLES);
+  const isInternalRole = isAdmin || isOperations || isManager || isStaff;
+  const isCustomerOnly = Boolean(user) && hasAnyRole(userRoles, CUSTOMER_ROLES) && !isInternalRole;
+  const shouldHideCustomerNav = hideCustomerNav || (isInternalRole && (active === "ops" || active === "staff"));
+
+  const brandHomeRoute = user ? getDefaultRouteForUser(user) : "/";
+  const brandSubtitle = shouldHideCustomerNav
+    ? isAdmin
+      ? label("Quản trị hệ thống", "Admin Console")
+      : isOperations
+      ? label("Điều hành chuỗi kho", "Business Operations")
+      : isManager
+      ? label("Vận hành cơ sở", "Facility Console")
+      : label("Cổng vận hành nhân viên", "Staff Portal")
+    : label("Kho tự quản thông minh", "Smart Self-Storage");
 
   const handleProtectedNav = (e, item) => {
     setMobileMenuOpen(false);
@@ -157,28 +178,20 @@ function Header({ active, showUserBadge = true, hideCustomerNav = false }) {
           )}
 
           <Link
-            to={shouldHideCustomerNav ? "/staff-dashboard" : "/"}
+            to={brandHomeRoute}
             className="group flex min-w-0 items-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-950"
           >
             <span className="inline-flex sm:hidden">
               <BrandLogo
                 size="sm"
-                subtitle={
-                  shouldHideCustomerNav
-                    ? label("Cổng vận hành nhân viên", "Staff Portal")
-                    : label("Kho tự quản thông minh", "Smart Self-Storage")
-                }
+                subtitle={brandSubtitle}
                 markClassName="transition-transform duration-200 group-hover:scale-[1.03]"
               />
             </span>
             <span className="hidden sm:inline-flex">
               <BrandLogo
                 size="md"
-                subtitle={
-                  shouldHideCustomerNav
-                    ? label("Cổng vận hành nhân viên", "Staff Portal")
-                    : label("Kho tự quản thông minh", "Smart Self-Storage")
-                }
+                subtitle={brandSubtitle}
                 markClassName="transition-transform duration-200 group-hover:scale-[1.03]"
               />
             </span>
@@ -359,7 +372,7 @@ function Header({ active, showUserBadge = true, hideCustomerNav = false }) {
                       </Link>
                     )}
 
-                    {hasAnyRole(user?.roles || [], MANAGER_ROLES) && (
+                    {isManager && (
                       <Link
                         role="menuitem"
                         to="/manager-dashboard"
@@ -368,6 +381,18 @@ function Header({ active, showUserBadge = true, hideCustomerNav = false }) {
                       >
                         <LayoutDashboard className="h-4 w-4 text-zinc-500 dark:text-zinc-400" aria-hidden="true" />
                         <span>{t("nav.manager_ops", "Facility Operations")}</span>
+                      </Link>
+                    )}
+
+                    {isStaff && !isAdmin && !isOperations && !isManager && (
+                      <Link
+                        role="menuitem"
+                        to="/staff-dashboard"
+                        onClick={() => setMenuOpen(false)}
+                        className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white"
+                      >
+                        <LayoutDashboard className="h-4 w-4 text-zinc-500 dark:text-zinc-400" aria-hidden="true" />
+                        <span>{t("nav.staff_portal", label("Bàn làm việc nhân viên", "Staff Dashboard"))}</span>
                       </Link>
                     )}
                   </div>
@@ -610,11 +635,11 @@ function Header({ active, showUserBadge = true, hideCustomerNav = false }) {
             </div>
             <div className="flex items-center gap-2">
               <Link
-                to="/billing"
+                to={isCustomerOnly ? "/billing" : "/notifications"}
                 onClick={() => setLiveNotice(null)}
                 className="rounded-lg bg-amber-700 px-3 py-1.5 text-[11px] font-bold text-white transition-colors hover:bg-amber-800 dark:bg-amber-400 dark:text-zinc-950 dark:hover:bg-amber-300"
               >
-                {label("Xem hóa đơn", "View Invoices")}
+                {isCustomerOnly ? label("Xem hóa đơn", "View Invoices") : label("Xem thông báo", "View Notifications")}
               </Link>
               <button
                 type="button"
