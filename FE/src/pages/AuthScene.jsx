@@ -19,6 +19,7 @@ import { useLanguage } from "../context/LanguageContext";
 import ThemeSwitcher from "../components/ThemeSwitcher";
 import LanguageSwitcher from "../components/LanguageSwitcher";
 import { BrandLogo } from "../components/BrandLogo";
+import LegalPolicyModal, { LEGAL_DOC_IDS } from "../components/LegalPolicyModal";
 import { cn } from "@/lib/utils";
 import { getDefaultRouteForUser } from "../constants/roles";
 
@@ -107,6 +108,7 @@ export default function AuthScene() {
   const [loginEmailTouched, setLoginEmailTouched] = useState(false);
   const [registerEmailTouched, setRegisterEmailTouched] = useState(false);
   const [forgotEmailTouched, setForgotEmailTouched] = useState(false);
+  const [legalModalDoc, setLegalModalDoc] = useState(null);
 
   useEffect(() => {
     setGoogleError("");
@@ -1293,7 +1295,31 @@ export default function AuthScene() {
                                 className="mt-0.5 h-4 w-4 rounded accent-blue-600 dark:accent-blue-500"
                               />
                               <span>
-                                {t("auth.terms_agreement", "Tôi đồng ý với Điều khoản dịch vụ và Chính sách bảo mật.")}
+                                {isVi ? "Tôi đồng ý với " : "I agree to the "}
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    setLegalModalDoc(LEGAL_DOC_IDS.TERMS);
+                                  }}
+                                  className="font-semibold text-blue-600 underline underline-offset-2 hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded-xs dark:text-blue-400 dark:hover:text-blue-300 cursor-pointer"
+                                >
+                                  {t("auth.terms_service", isVi ? "Điều khoản dịch vụ" : "Terms of Service")}
+                                </button>
+                                {isVi ? " và " : " and "}
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    setLegalModalDoc(LEGAL_DOC_IDS.PRIVACY);
+                                  }}
+                                  className="font-semibold text-blue-600 underline underline-offset-2 hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded-xs dark:text-blue-400 dark:hover:text-blue-300 cursor-pointer"
+                                >
+                                  {t("auth.privacy_policy", isVi ? "Chính sách bảo mật" : "Privacy Policy")}
+                                </button>
+                                .
                               </span>
                             </label>
                           </div>
@@ -1391,6 +1417,13 @@ export default function AuthScene() {
           </div>
         </div>
       </footer>
+      <LegalPolicyModal
+        open={Boolean(legalModalDoc)}
+        activeDocId={legalModalDoc}
+        docIds={[LEGAL_DOC_IDS.TERMS, LEGAL_DOC_IDS.PRIVACY]}
+        onSelectDoc={setLegalModalDoc}
+        onClose={() => setLegalModalDoc(null)}
+      />
     </div>
   );
 }

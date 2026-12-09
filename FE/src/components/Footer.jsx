@@ -232,7 +232,7 @@ function Footer() {
 
       {/* Bottom Legal & Copyright Bar */}
       <div className="border-t border-zinc-200/80 bg-[#FAFAFA] dark:border-zinc-800/80 dark:bg-zinc-950">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 py-4 text-xs text-zinc-500 sm:flex-row sm:px-6 dark:text-zinc-400">
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 py-4 text-xs text-zinc-500 sm:flex-row sm:px-6 sm:pr-44 dark:text-zinc-400">
           <p className="text-center sm:text-left">
             © {year} <span className="font-semibold text-zinc-900 dark:text-zinc-100">Three Knight</span>.{" "}
             {t("auth.all_rights_reserved", isVi ? "Bảo lưu mọi quyền." : "All rights reserved.")}
@@ -241,7 +241,7 @@ function Footer() {
           <div className="flex flex-wrap items-center justify-center gap-3 text-xs">
             <Link
               to="/support?topic=terms"
-              className="rounded-sm transition-colors hover:text-zinc-950 hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:hover:text-white"
+              className="rounded-sm font-medium text-zinc-600 transition-colors hover:text-zinc-950 hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:text-zinc-300 dark:hover:text-white"
             >
               {t("auth.terms_service", isVi ? "Điều khoản dịch vụ" : "Terms of Service")}
             </Link>
@@ -250,7 +250,7 @@ function Footer() {
             </span>
             <Link
               to="/support?topic=privacy"
-              className="rounded-sm transition-colors hover:text-zinc-950 hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:hover:text-white"
+              className="rounded-sm font-medium text-zinc-600 transition-colors hover:text-zinc-950 hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:text-zinc-300 dark:hover:text-white"
             >
               {t("auth.privacy_policy", isVi ? "Chính sách bảo mật" : "Privacy Policy")}
             </Link>
