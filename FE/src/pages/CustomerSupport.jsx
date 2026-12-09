@@ -1,6 +1,6 @@
-import { useState } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useNavigate, useLocation, useSearchParams } from "react-router-dom";
+import { FileText, ShieldCheck, X } from "lucide-react";
 import SupportTicketDetail from "../components/SupportTicketDetail";
 import { useSupport } from "../hooks/useSupport";
 import { useAuth } from "../hooks/useAuth";
@@ -11,13 +11,32 @@ import Header from "../components/Header";
 import Footer from "../components/Footer";
 import PageBackground from "../components/PageBackground";
 import MediaUpload from "../components/MediaUpload";
+import { LEGAL_DOCS, LEGAL_DOC_IDS, LegalPolicyContent } from "../components/LegalPolicyModal";
 
 function CustomerSupport() {
   const navigate = useNavigate();
   const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const legalSectionRef = useRef(null);
   const { user } = useAuth();
-  const { t, translateStatus } = useLanguage();
+  const { t, lang, translateStatus } = useLanguage();
+  const isVi = lang === "vi";
   const [detailTicketId, setDetailTicketId] = useState(null);
+
+  const rawTopic = (searchParams.get("topic") || "").toLowerCase();
+  const activeLegalTopic = LEGAL_DOCS[rawTopic] ? rawTopic : null;
+
+  const openLegalTopic = (topicId) => {
+    const next = new URLSearchParams(searchParams);
+    next.set("topic", topicId);
+    setSearchParams(next);
+  };
+
+  const closeLegalTopic = () => {
+    const next = new URLSearchParams(searchParams);
+    next.delete("topic");
+    setSearchParams(next, { replace: true });
+  };
 
   const {
     ticketTabs,
@@ -56,6 +75,12 @@ function CustomerSupport() {
     }
   }, [location.state, setSelectedUnitCode]);
 
+  useEffect(() => {
+    if (activeLegalTopic && legalSectionRef.current) {
+      legalSectionRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, [activeLegalTopic]);
+
   const handleSubmit = (e) => {
     e.preventDefault();
     void addTicket();
@@ -76,7 +101,66 @@ function CustomerSupport() {
             <h1 className="mt-1 text-2xl font-black tracking-tight">{t("support.title", "Support Tickets")}</h1>
             <p className="mt-0.5 text-xs text-[#b8c6e0]">{t("support.subtitle", "Submit maintenance or assistance requests")}</p>
           </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => openLegalTopic(LEGAL_DOC_IDS.TERMS)}
+              className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition cursor-pointer ${
+                activeLegalTopic === LEGAL_DOC_IDS.TERMS
+                  ? "border-white bg-white text-zinc-950"
+                  : "border-white/20 bg-white/10 text-white hover:bg-white/20"
+              }`}
+            >
+              <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{t("auth.terms_service", isVi ? "Điều khoản dịch vụ" : "Terms of Service")}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => openLegalTopic(LEGAL_DOC_IDS.PRIVACY)}
+              className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition cursor-pointer ${
+                activeLegalTopic === LEGAL_DOC_IDS.PRIVACY
+                  ? "border-white bg-white text-zinc-950"
+                  : "border-white/20 bg-white/10 text-white hover:bg-white/20"
+              }`}
+            >
+              <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{t("auth.privacy_policy", isVi ? "Chính sách bảo mật" : "Privacy Policy")}</span>
+            </button>
+          </div>
         </div>
+
+        {activeLegalTopic && (
+          <section
+            ref={legalSectionRef}
+            aria-label={isVi ? "Điều khoản và chính sách" : "Terms and policies"}
+            className="mt-5 rounded-2xl border border-zinc-200 bg-white p-5 sm:p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900"
+          >
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                Three Knight · {isVi ? "Pháp lý & Chính sách khách hàng" : "Legal & Customer Policies"}
+              </span>
+              <button
+                type="button"
+                onClick={closeLegalTopic}
+                aria-label={isVi ? "Đóng phần điều khoản" : "Close legal section"}
+                className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-xs font-semibold text-zinc-600 transition hover:bg-zinc-100 hover:text-zinc-950 dark:border-zinc-800 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:text-white cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{isVi ? "Đóng" : "Close"}</span>
+              </button>
+            </div>
+            <LegalPolicyContent
+              activeDocId={activeLegalTopic}
+              docIds={[
+                LEGAL_DOC_IDS.TERMS,
+                LEGAL_DOC_IDS.PRIVACY,
+                LEGAL_DOC_IDS.RENTAL_TERMS,
+                LEGAL_DOC_IDS.PIN_GUIDE,
+              ]}
+              onSelectDoc={openLegalTopic}
+            />
+          </section>
+        )}
 
         {!user && (
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50 p-4 text-xs font-semibold text-blue-900">

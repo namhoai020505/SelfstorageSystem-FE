@@ -693,26 +693,26 @@ export default function StaffDashboard({ initialTab = "checkin" }) {
               setActiveTab("checkin");
               window.scrollTo({ top: 0, behavior: "smooth" });
             }}
-            className="group text-left bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs hover:border-zinc-900 dark:border-zinc-100 hover:shadow-md transition-all flex items-center justify-between cursor-pointer focus:outline-hidden focus:ring-2 focus:ring-zinc-900/20 dark:ring-zinc-100/20"
+            className="group text-left bg-white dark:bg-zinc-900 p-3.5 rounded-xl border border-slate-200 dark:border-zinc-800 shadow-xs hover:border-zinc-900 dark:hover:border-zinc-600 hover:shadow-md transition-all flex items-center justify-between cursor-pointer focus:outline-hidden focus:ring-2 focus:ring-blue-500/30"
             title={t("staff.checkin_handover", "Check-in & Bàn giao")}
           >
             <div>
               <div className="flex items-center gap-1.5">
-                <p className="text-[11px] font-bold text-slate-500 uppercase group-hover:text-zinc-900 dark:text-zinc-100 transition-colors">
+                <p className="text-[11px] font-bold text-slate-500 dark:text-zinc-400 uppercase group-hover:text-zinc-900 dark:group-hover:text-zinc-100 transition-colors">
                   {t("staff.checkin_handover", "Check-in & Bàn giao")}
                 </p>
-                <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-blue-50 text-zinc-900 dark:text-zinc-100 border border-blue-200 group-hover:bg-zinc-900 text-white group-hover:text-white transition-colors">
+                <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 group-hover:bg-zinc-900 dark:group-hover:bg-blue-600 group-hover:text-white transition-colors">
                   {t("common.scan_qr", "Quét QR")}
                 </span>
               </div>
               <div className="flex items-baseline gap-1.5 mt-0.5">
-                <span className="text-2xl font-extrabold text-slate-900 group-hover:text-zinc-900 dark:text-zinc-100 transition-colors">
+                <span className="text-2xl font-extrabold text-slate-900 dark:text-zinc-100 transition-colors">
                   {loadingMetrics ? "..." : String(confirmedReservations).padStart(2, "0")}
                 </span>
-                <span className="text-xs font-semibold text-blue-600">{t("status.pending", "Chờ nhận")}</span>
+                <span className="text-xs font-semibold text-blue-600 dark:text-blue-400">{t("status.pending", "Chờ nhận")}</span>
               </div>
             </div>
-            <div className="w-9 h-9 rounded-xl bg-blue-50 group-hover:bg-zinc-900 text-white text-zinc-900 dark:text-zinc-100 group-hover:text-white flex items-center justify-center transition-colors">
+            <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 group-hover:bg-zinc-900 dark:group-hover:bg-blue-600 group-hover:text-white flex items-center justify-center transition-colors">
               <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
               </svg>
@@ -726,23 +726,23 @@ export default function StaffDashboard({ initialTab = "checkin" }) {
               setActiveTab("issues");
               window.scrollTo({ top: 0, behavior: "smooth" });
             }}
-            className="group text-left bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs hover:border-zinc-900 dark:border-zinc-100 hover:shadow-md transition-all flex items-center justify-between cursor-pointer focus:outline-hidden focus:ring-2 focus:ring-zinc-900/20 dark:ring-zinc-100/20"
+            className="group text-left bg-white dark:bg-zinc-900 p-3.5 rounded-xl border border-slate-200 dark:border-zinc-800 shadow-xs hover:border-zinc-900 dark:hover:border-zinc-600 hover:shadow-md transition-all flex items-center justify-between cursor-pointer focus:outline-hidden focus:ring-2 focus:ring-blue-500/30"
             title={t("staff.tasks", "Nhiệm vụ trong ca")}
           >
             <div>
-              <p className="text-[11px] font-bold text-slate-500 uppercase group-hover:text-zinc-900 dark:text-zinc-100 transition-colors">
+              <p className="text-[11px] font-bold text-slate-500 dark:text-zinc-400 uppercase group-hover:text-zinc-900 dark:group-hover:text-zinc-100 transition-colors">
                 {t("staff.tasks", "Nhiệm vụ trong ca")}
               </p>
               <div className="flex items-baseline gap-1 mt-0.5">
-                <span className="text-2xl font-extrabold text-slate-900 group-hover:text-zinc-900 dark:text-zinc-100 transition-colors">
+                <span className="text-2xl font-extrabold text-slate-900 dark:text-zinc-100 transition-colors">
                   {loadingMetrics ? "..." : String(pendingTasks).padStart(2, "0")}
                 </span>
-                <span className="text-xs font-semibold text-slate-500">
+                <span className="text-xs font-semibold text-slate-500 dark:text-zinc-400">
                   {t("staff.todo_tickets", "cần làm")} / {totalTasks} {t("staff.tasks", "nhiệm vụ")}
                 </span>
               </div>
             </div>
-            <div className="w-9 h-9 rounded-xl bg-amber-50 group-hover:bg-zinc-900 text-amber-600 group-hover:text-white flex items-center justify-center transition-colors">
+            <div className="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 group-hover:bg-zinc-900 dark:group-hover:bg-amber-600 group-hover:text-white flex items-center justify-center transition-colors">
               <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
               </svg>
@@ -756,23 +756,23 @@ export default function StaffDashboard({ initialTab = "checkin" }) {
               setActiveTab("moveout");
               window.scrollTo({ top: 0, behavior: "smooth" });
             }}
-            className="group text-left bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs hover:border-zinc-900 dark:border-zinc-100 hover:shadow-md transition-all flex items-center justify-between cursor-pointer focus:outline-hidden focus:ring-2 focus:ring-zinc-900/20 dark:ring-zinc-100/20"
+            className="group text-left bg-white dark:bg-zinc-900 p-3.5 rounded-xl border border-slate-200 dark:border-zinc-800 shadow-xs hover:border-zinc-900 dark:hover:border-zinc-600 hover:shadow-md transition-all flex items-center justify-between cursor-pointer focus:outline-hidden focus:ring-2 focus:ring-blue-500/30"
             title={t("staff.moveout_tab", "Nghiệm thu trả kho")}
           >
             <div>
-              <p className="text-[11px] font-bold text-slate-500 uppercase group-hover:text-zinc-900 dark:text-zinc-100 transition-colors">
+              <p className="text-[11px] font-bold text-slate-500 dark:text-zinc-400 uppercase group-hover:text-zinc-900 dark:group-hover:text-zinc-100 transition-colors">
                 {t("staff.moveout_tab", "Nghiệm thu trả kho")}
               </p>
               <div className="flex items-baseline gap-1.5 mt-0.5">
-                <span className="text-2xl font-extrabold text-blue-600 group-hover:text-zinc-900 dark:text-zinc-100 transition-colors">
+                <span className="text-2xl font-extrabold text-blue-600 dark:text-blue-400 transition-colors">
                   {loadingMetrics ? "..." : String(pendingMoveOutsCount).padStart(2, "0")}
                 </span>
-                <span className="text-xs font-semibold text-slate-500">
+                <span className="text-xs font-semibold text-slate-500 dark:text-zinc-400">
                   {t("staff.pending_inspection", "chờ kiểm tra")}
                 </span>
               </div>
             </div>
-            <div className="w-9 h-9 rounded-xl bg-blue-50 group-hover:bg-zinc-900 text-blue-600 group-hover:text-white flex items-center justify-center transition-colors">
+            <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 group-hover:bg-zinc-900 dark:group-hover:bg-blue-600 group-hover:text-white flex items-center justify-center transition-colors">
               <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
               </svg>
@@ -786,23 +786,23 @@ export default function StaffDashboard({ initialTab = "checkin" }) {
               setActiveTab("units");
               window.scrollTo({ top: 0, behavior: "smooth" });
             }}
-            className="group text-left bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs hover:border-zinc-900 dark:border-zinc-100 hover:shadow-md transition-all flex items-center justify-between cursor-pointer focus:outline-hidden focus:ring-2 focus:ring-zinc-900/20 dark:ring-zinc-100/20"
+            className="group text-left bg-white dark:bg-zinc-900 p-3.5 rounded-xl border border-slate-200 dark:border-zinc-800 shadow-xs hover:border-zinc-900 dark:hover:border-zinc-600 hover:shadow-md transition-all flex items-center justify-between cursor-pointer focus:outline-hidden focus:ring-2 focus:ring-blue-500/30"
             title={t("manager.occupancy_rate", "Tỷ lệ lấp đầy")}
           >
             <div>
-              <p className="text-[11px] font-bold text-slate-500 uppercase group-hover:text-zinc-900 dark:text-zinc-100 transition-colors">
+              <p className="text-[11px] font-bold text-slate-500 dark:text-zinc-400 uppercase group-hover:text-zinc-900 dark:group-hover:text-zinc-100 transition-colors">
                 {t("manager.occupancy_rate", "Tỷ lệ lấp đầy")}
               </p>
               <div className="flex items-baseline gap-1.5 mt-0.5">
-                <span className="text-2xl font-extrabold text-slate-900 group-hover:text-zinc-900 dark:text-zinc-100 transition-colors">
+                <span className="text-2xl font-extrabold text-slate-900 dark:text-zinc-100 transition-colors">
                   {loadingMetrics ? "..." : `${occupancyRate}%`}
                 </span>
-                <span className="text-xs font-semibold text-emerald-600">
+                <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
                   {vacantUnits} {t("status.available", "trống")}
                 </span>
               </div>
             </div>
-            <div className="w-9 h-9 rounded-xl bg-emerald-50 group-hover:bg-zinc-900 text-emerald-600 group-hover:text-white flex items-center justify-center transition-colors">
+            <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 group-hover:bg-zinc-900 dark:group-hover:bg-emerald-600 group-hover:text-white flex items-center justify-center transition-colors">
               <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
               </svg>
@@ -839,9 +839,8 @@ export default function StaffDashboard({ initialTab = "checkin" }) {
 
                     activeTab === "checkin"
 
-                      ? "bg-zinc-900 text-white text-white shadow-xs"
-
-                      : "text-slate-600 hover:bg-slate-100"
+                      ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950 shadow-xs"
+                      : "text-slate-600 hover:bg-slate-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
 
                   }`}
 
@@ -863,9 +862,8 @@ export default function StaffDashboard({ initialTab = "checkin" }) {
 
                     activeTab === "moveout"
 
-                      ? "bg-zinc-900 text-white text-white shadow-xs"
-
-                      : "text-slate-600 hover:bg-slate-100"
+                      ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950 shadow-xs"
+                      : "text-slate-600 hover:bg-slate-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
 
                   }`}
 
@@ -887,9 +885,8 @@ export default function StaffDashboard({ initialTab = "checkin" }) {
 
                     activeTab === "units"
 
-                      ? "bg-zinc-900 text-white text-white shadow-xs"
-
-                      : "text-slate-600 hover:bg-slate-100"
+                      ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950 shadow-xs"
+                      : "text-slate-600 hover:bg-slate-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
 
                   }`}
 
@@ -911,9 +908,8 @@ export default function StaffDashboard({ initialTab = "checkin" }) {
 
                     activeTab === "issues"
 
-                      ? "bg-zinc-900 text-white text-white shadow-xs"
-
-                      : "text-slate-600 hover:bg-slate-100"
+                      ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950 shadow-xs"
+                      : "text-slate-600 hover:bg-slate-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
 
                   }`}
 
@@ -927,8 +923,8 @@ export default function StaffDashboard({ initialTab = "checkin" }) {
                   onClick={() => setActiveTab("access")}
                   className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all ${
                     activeTab === "access"
-                      ? "bg-zinc-900 text-white shadow-xs"
-                      : "text-slate-600 hover:bg-slate-100"
+                      ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950 shadow-xs"
+                      : "text-slate-600 hover:bg-slate-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
                   }`}
                 >
                   {t("staff.access_logs_tab", "Nhật ký ra vào")}
@@ -939,8 +935,8 @@ export default function StaffDashboard({ initialTab = "checkin" }) {
                   onClick={() => setActiveTab("shifts")}
                   className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all ${
                     activeTab === "shifts"
-                      ? "bg-zinc-900 text-white shadow-xs"
-                      : "text-slate-600 hover:bg-slate-100"
+                      ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950 shadow-xs"
+                      : "text-slate-600 hover:bg-slate-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
                   }`}
                 >
                   {t("staff.shifts_tab", "Ca trực & Đổi ca")}
@@ -951,8 +947,8 @@ export default function StaffDashboard({ initialTab = "checkin" }) {
                   onClick={() => setActiveTab("compensation")}
                   className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all ${
                     activeTab === "compensation"
-                      ? "bg-zinc-900 text-white shadow-xs"
-                      : "text-slate-600 hover:bg-slate-100"
+                      ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950 shadow-xs"
+                      : "text-slate-600 hover:bg-slate-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
                   }`}
                 >
                   {t("staff.compensation_tab", "Bồi thường hàng hóa")}

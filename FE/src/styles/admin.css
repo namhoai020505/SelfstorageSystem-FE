@@ -1102,3 +1102,120 @@
   background: #18181b !important;
   color: #93c5fd !important;
 }
+
+/* Complete Night Shift coverage for .admin-* shell & dashboard components */
+.dark .admin-metric,
+.dark .admin-panel,
+.dark .admin-team-summary {
+  background: #18181b !important;
+  border-color: #27272a !important;
+  color: #f4f4f5 !important;
+}
+
+.dark .admin-metric.featured {
+  background: #2563eb !important;
+  border-color: #3b82f6 !important;
+  color: #ffffff !important;
+}
+
+.dark .admin-metric p,
+.dark .admin-metric-detail,
+.dark .admin-subtitle,
+.dark .admin-panel-heading p,
+.dark .admin-revenue-total > span,
+.dark .admin-invoice-grid > div,
+.dark .admin-unit-legend > div,
+.dark .admin-occupancy-footer,
+.dark .admin-table-footer,
+.dark .admin-team-summary p,
+.dark .admin-quick-link small,
+.dark .admin-empty {
+  color: #a1a1aa !important;
+}
+
+.dark .admin-metric > strong,
+.dark .admin-panel h2,
+.dark .admin-revenue-total > strong,
+.dark .admin-invoice-grid strong,
+.dark .admin-donut strong,
+.dark .admin-unit-legend strong,
+.dark .admin-occupancy-footer strong,
+.dark .admin-facility-table td strong,
+.dark .admin-team-summary strong {
+  color: #f4f4f5 !important;
+}
+
+.dark .admin-metric-icon,
+.dark .admin-facility-icon,
+.dark .admin-count {
+  background: rgba(30, 58, 138, 0.35) !important;
+  border-color: #1e40af !important;
+  color: #93c5fd !important;
+}
+
+.dark .admin-soft-tag,
+.dark .admin-bar-track,
+.dark .admin-table-progress {
+  background: #27272a !important;
+  color: #d4d4d8 !important;
+}
+
+.dark .admin-panel-note {
+  background: #121215 !important;
+  border-top-color: #27272a !important;
+  color: #a1a1aa !important;
+}
+
+.dark .admin-invoice-grid,
+.dark .admin-occupancy-footer {
+  border-top-color: #27272a !important;
+}
+
+.dark .admin-donut > div {
+  background: #18181b !important;
+}
+
+.dark .admin-facility-table th {
+  background: #121215 !important;
+  border-block-color: #27272a !important;
+  color: #a1a1aa !important;
+}
+
+.dark .admin-facility-table td {
+  border-bottom-color: #27272a !important;
+  color: #d4d4d8 !important;
+}
+
+.dark .admin-facility-table tbody tr:hover {
+  background: rgba(39, 39, 42, 0.45) !important;
+}
+
+.dark .admin-facility-status {
+  background: #27272a !important;
+  color: #d4d4d8 !important;
+}
+
+.dark .admin-facility-status.active {
+  background: rgba(6, 78, 59, 0.55) !important;
+  color: #6ee7b7 !important;
+}
+
+.dark .admin-facility-status.maintenance {
+  background: rgba(120, 53, 15, 0.55) !important;
+  color: #fcd34d !important;
+}
+
+.dark .admin-quick-link {
+  background: rgba(30, 58, 138, 0.3) !important;
+  border-color: #1e40af !important;
+  color: #93c5fd !important;
+}
+
+.dark .admin-quick-link:hover {
+  background: rgba(30, 58, 138, 0.5) !important;
+}
+
+.dark .admin-skeleton {
+  background: linear-gradient(100deg, #18181b 30%, #27272a 50%, #18181b 70%) !important;
+  background-size: 200% 100% !important;
+}

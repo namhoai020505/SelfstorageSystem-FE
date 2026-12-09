@@ -205,7 +205,7 @@ export default function ManagerExpiringContractsPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Tìm theo mã hợp đồng, khách hàng, số điện thoại, kho..."
-              className="w-full rounded-xl border border-slate-200 bg-slate-50/60 pl-9 pr-3 py-2 text-xs text-slate-900 outline-none focus:border-zinc-900 dark:border-zinc-100 focus:bg-white transition"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50/60 pl-9 pr-3 py-2 text-xs text-slate-900 outline-none focus:border-blue-600 dark:focus:border-blue-500 focus:bg-white transition"
             />
           </div>
 

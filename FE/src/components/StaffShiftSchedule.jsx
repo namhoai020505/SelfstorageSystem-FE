@@ -421,12 +421,12 @@ export default function StaffShiftSchedule({ facilityId, timetable = false }) {
                       onClick={() => setSelectedDayKey(c.key)}
                       className={`relative flex h-9 flex-col items-center justify-center rounded-full transition cursor-pointer ${
                         isTodayCell
-                          ? "bg-zinc-900 font-bold text-white shadow-xs"
+                          ? "bg-zinc-900 dark:bg-zinc-100 font-bold text-white dark:text-zinc-950 shadow-xs"
                           : isSelected
-                          ? "bg-blue-100 font-bold text-blue-900 ring-1 ring-blue-400"
+                          ? "bg-blue-100 dark:bg-blue-950/70 font-bold text-blue-900 dark:text-blue-200 ring-1 ring-blue-400 dark:ring-blue-500"
                           : c.inMonth
-                          ? "text-slate-800 hover:bg-slate-100"
-                          : "text-slate-300 hover:bg-slate-50"
+                          ? "text-slate-800 dark:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800"
+                          : "text-slate-300 dark:text-zinc-600 hover:bg-slate-50 dark:hover:bg-zinc-800/50"
                       }`}
                     >
                       <span>{c.day}</span>
@@ -505,10 +505,10 @@ export default function StaffShiftSchedule({ facilityId, timetable = false }) {
                   key={`${shift.shiftId}-${shift.startsAt}`}
                   className={`relative overflow-hidden rounded-xl border p-4 transition-all duration-200 ${
                     isCurrent
-                      ? "border-blue-500 bg-gradient-to-r from-blue-50/80 to-indigo-50/40 shadow-sm ring-2 ring-blue-500/20"
+                      ? "border-blue-500 bg-gradient-to-r from-blue-50/80 to-indigo-50/40 dark:from-blue-950/60 dark:to-indigo-950/40 shadow-sm ring-2 ring-blue-500/20"
                       : today
-                      ? "border-blue-200/90 bg-blue-50/20"
-                      : "border-slate-200/70 bg-white hover:border-slate-300 hover:shadow-xs"
+                      ? "border-blue-200/90 dark:border-blue-800 bg-blue-50/20 dark:bg-blue-950/30"
+                      : "border-slate-200/70 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:border-slate-300 dark:hover:border-zinc-700 hover:shadow-xs"
                   }`}
                 >
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -629,14 +629,14 @@ export default function StaffShiftSchedule({ facilityId, timetable = false }) {
               </h3>
             </div>
 
-            <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100/70 p-0.5">
+            <div className="inline-flex rounded-lg border border-slate-200 dark:border-zinc-700 bg-slate-100/70 dark:bg-zinc-800/90 p-0.5">
               <button
                 type="button"
                 onClick={() => setSwapTab("received")}
                 className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-bold transition cursor-pointer ${
                   swapTab === "received"
-                    ? "bg-white text-blue-700 shadow-2xs"
-                    : "text-slate-600 hover:text-slate-900"
+                    ? "bg-white dark:bg-zinc-900 text-blue-700 dark:text-blue-400 shadow-2xs"
+                    : "text-slate-600 dark:text-zinc-300 hover:text-slate-900 dark:hover:text-white"
                 }`}
               >
                 <span>{isVi ? "Nhận được" : "Received"}</span>
@@ -651,12 +651,12 @@ export default function StaffShiftSchedule({ facilityId, timetable = false }) {
                 onClick={() => setSwapTab("sent")}
                 className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-bold transition cursor-pointer ${
                   swapTab === "sent"
-                    ? "bg-white text-blue-700 shadow-2xs"
-                    : "text-slate-600 hover:text-slate-900"
+                    ? "bg-white dark:bg-zinc-900 text-blue-700 dark:text-blue-400 shadow-2xs"
+                    : "text-slate-600 dark:text-zinc-300 hover:text-slate-900 dark:hover:text-white"
                 }`}
               >
                 <span>{isVi ? "Đã gửi đi" : "Sent"}</span>
-                <span className="rounded-full bg-slate-200 px-1.5 py-0.2 text-[10px] font-bold text-slate-700">
+                <span className="rounded-full bg-slate-200 dark:bg-zinc-700 px-1.5 py-0.2 text-[10px] font-bold text-slate-700 dark:text-zinc-200">
                   {sentSwaps.length}
                 </span>
               </button>

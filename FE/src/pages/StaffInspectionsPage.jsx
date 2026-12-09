@@ -133,7 +133,7 @@ export default function StaffInspectionsPage() {
               value={facilityId}
               onChange={(e) => setFacilityId(e.target.value)}
               placeholder={t("common.all_facilities", "Tất cả cơ sở")}
-              className="w-28 rounded-lg border border-slate-200 bg-slate-50 p-2 text-xs outline-none focus:border-zinc-900 dark:border-zinc-100"
+              className="w-28 rounded-lg border border-slate-200 bg-slate-50 p-2 text-xs outline-none focus:border-blue-600 dark:focus:border-blue-500"
             />
           </label>
 
@@ -160,7 +160,7 @@ export default function StaffInspectionsPage() {
               }}
               className={`rounded-lg border px-3 py-1.5 font-bold transition ${
                 !filterAll && date === today()
-                  ? "bg-zinc-900 text-white text-white border-zinc-900 dark:border-zinc-100"
+                  ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950 border-zinc-900 dark:border-zinc-100"
                   : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
               }`}
             >

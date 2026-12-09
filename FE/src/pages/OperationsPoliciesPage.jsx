@@ -100,7 +100,7 @@ export default function OperationsPoliciesPage() {
     validFrom: todayIso(),
     validTo: "",
     reason: "",
-    notifyCustomers: true,
+    notifyCustomers: false,
   });
 
   const loadTransferLimits = useCallback(async (dateStr) => {
@@ -248,7 +248,7 @@ export default function OperationsPoliciesPage() {
         validFrom: todayIso(),
         validTo: "",
         reason: "",
-        notifyCustomers: true,
+        notifyCustomers: false,
       });
       setPoliciesNotice("Đã ban hành phiên bản chính sách mới thành công.");
       loadPolicies();
@@ -845,7 +845,7 @@ export default function OperationsPoliciesPage() {
                   onChange={(e) => setPublishForm({ ...publishForm, notifyCustomers: e.target.checked })}
                   className="h-4 w-4 rounded border-slate-300 text-blue-600"
                 />
-                <span>Thông báo cho Khách hàng (Manager & Staff luôn tự động nhận thông báo nội bộ)</span>
+                <span>Thông báo cho Khách hàng (tùy chọn — chỉ tick khi cần gửi tới khách; Manager &amp; Staff luôn tự động nhận thông báo nội bộ)</span>
               </label>
 
               <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">

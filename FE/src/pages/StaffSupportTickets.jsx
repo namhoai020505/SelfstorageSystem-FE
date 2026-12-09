@@ -215,7 +215,7 @@ export default function StaffSupportTickets() {
                     onClick={() => handleCategoryChange(pill.key)}
                     className={`rounded-full px-3.5 py-1 text-xs font-semibold transition-all ${
                       isSelected
-                        ? "bg-zinc-900 text-white text-white shadow-xs ring-2 ring-blue-200"
+                        ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950 shadow-xs ring-2 ring-blue-200"
                         : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                     }`}
                   >
@@ -239,7 +239,7 @@ export default function StaffSupportTickets() {
                     onClick={() => handleStatusChange(pill.key)}
                     className={`rounded-full px-3.5 py-1 text-xs font-semibold transition-all ${
                       isSelected
-                        ? "bg-zinc-900 text-white text-white shadow-xs ring-2 ring-blue-200"
+                        ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950 shadow-xs ring-2 ring-blue-200"
                         : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                     }`}
                   >

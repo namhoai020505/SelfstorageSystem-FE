@@ -341,7 +341,7 @@ export default function ManagerTicketsPage() {
                   onClick={() => setStatusFilter(pill.key)}
                   className={`relative rounded-full px-3.5 py-1 text-xs font-semibold transition cursor-pointer ${
                     isSelected
-                      ? "bg-zinc-900 text-white text-white shadow-xs ring-2 ring-blue-200"
+                      ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950 shadow-xs ring-2 ring-blue-200"
                       : isPending && pendingReviewCount > 0
                       ? "bg-amber-100 text-amber-900 hover:bg-amber-200 font-bold"
                       : isSevere && severeRelocationCount > 0
