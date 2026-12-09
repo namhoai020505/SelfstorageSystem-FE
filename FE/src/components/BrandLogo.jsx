@@ -19,43 +19,76 @@ const SUBTITLE_SIZE_MAP = {
 };
 
 /**
- * Geometric SVG emblem for Three Knight:
- * Vault Obsidian (#18181B) rounded square + Command Cobalt (#2563EB) Vault Shield
- * + 3 horizontal white PIN/lock bolts. Crisp from 16px favicon up to 44px headers.
+ * Geometric SVG emblem for Three Knight — "Vault Bastion":
+ * Three flush-top architectural monolith pillars converging along a 45° beveled
+ * fortress shield silhouette, with a Command Cobalt central vault core and
+ * uniform 20u negative-space channels on a 256x256 integer grid.
+ *
+ * - variant="bare": open architectural mark for horizontal lockups (Header, Footer, Auth, Sidebar)
+ * - variant="tile": 22%-radius Vault Obsidian square container for collapsed sidebar & app icons
  */
-export function BrandMark({ size = "md", theme = "auto", className = "" }) {
+export function BrandMark({ size = "md", theme = "auto", variant = "bare", className = "" }) {
   const sizeClass = MARK_SIZE_MAP[size] || MARK_SIZE_MAP.md;
-  const rectClass =
+
+  if (variant === "tile") {
+    const tileClass =
+      theme === "dark"
+        ? "fill-[#18181B] stroke-zinc-700"
+        : theme === "light"
+        ? "fill-[#18181B] stroke-[#27272A]"
+        : "fill-[#18181B] stroke-[#27272A] dark:stroke-zinc-700";
+
+    return (
+      <svg
+        viewBox="0 0 256 256"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        aria-hidden="true"
+        className={`shrink-0 ${sizeClass} ${className}`}
+      >
+        <rect
+          x="4"
+          y="4"
+          width="248"
+          height="248"
+          rx="56"
+          className={tileClass}
+          strokeWidth="8"
+        />
+        <g transform="translate(36 36) scale(0.71875)">
+          <path fill="#F4F4F5" d="M52 36 H76 V180 L32 136 V56 Z" />
+          <path fill="#F4F4F5" d="M180 36 H204 L224 56 V136 L180 180 Z" />
+          <path fill="#3B82F6" d="M96 36 H160 V200 L128 232 L96 200 Z" />
+        </g>
+      </svg>
+    );
+  }
+
+  const pillarClass =
     theme === "dark"
-      ? "fill-[#18181B] stroke-zinc-700"
+      ? "fill-[#F4F4F5]"
       : theme === "light"
-      ? "fill-[#18181B] stroke-[#27272A]"
-      : "fill-[#18181B] stroke-[#27272A] dark:stroke-zinc-700";
+      ? "fill-[#18181B]"
+      : "fill-[#18181B] dark:fill-[#F4F4F5]";
+
+  const coreClass =
+    theme === "dark"
+      ? "fill-[#3B82F6]"
+      : theme === "light"
+      ? "fill-[#2563EB]"
+      : "fill-[#2563EB] dark:fill-[#3B82F6]";
 
   return (
     <svg
-      viewBox="0 0 32 32"
+      viewBox="0 0 256 256"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
       className={`shrink-0 ${sizeClass} ${className}`}
     >
-      <rect
-        x="0.75"
-        y="0.75"
-        width="30.5"
-        height="30.5"
-        rx="7.5"
-        className={rectClass}
-        strokeWidth="1.5"
-      />
-      <path
-        d="M16 5.25L25 8.85V16.1C25 21.35 21.15 25.05 16 26.85C10.85 25.05 7 21.35 7 16.1V8.85L16 5.25Z"
-        fill="#2563EB"
-      />
-      <rect x="10.5" y="10.8" width="11" height="2.3" rx="1.15" fill="#FFFFFF" />
-      <rect x="10.5" y="14.9" width="11" height="2.3" rx="1.15" fill="#FFFFFF" />
-      <rect x="12" y="19" width="8" height="2.3" rx="1.15" fill="#FFFFFF" />
+      <path className={pillarClass} d="M52 36 H76 V180 L32 136 V56 Z" />
+      <path className={pillarClass} d="M180 36 H204 L224 56 V136 L180 180 Z" />
+      <path className={coreClass} d="M96 36 H160 V200 L128 232 L96 200 Z" />
     </svg>
   );
 }
@@ -63,7 +96,7 @@ export function BrandMark({ size = "md", theme = "auto", className = "" }) {
 /**
  * Reusable Three Knight Brand Logo supporting:
  * - size: "sm" | "md" | "lg"
- * - iconOnly: true when sidebar is collapsed
+ * - iconOnly: true when sidebar is collapsed (automatically uses the compact "tile" variant)
  * - subtitle: optional role/tagline ("Smart Self-Storage", "Operations Portal", "Admin Console", "Staff Portal")
  * - theme: "auto" | "dark" | "light"
  */
@@ -72,12 +105,14 @@ export function BrandLogo({
   iconOnly = false,
   subtitle = "",
   theme = "auto",
+  markVariant,
   showSubtitleOnMobile = false,
   className = "",
   markClassName = "",
 }) {
   const wordSize = WORDMARK_SIZE_MAP[size] || WORDMARK_SIZE_MAP.md;
   const subSize = SUBTITLE_SIZE_MAP[size] || SUBTITLE_SIZE_MAP.md;
+  const resolvedVariant = markVariant || (iconOnly ? "tile" : "bare");
 
   const primaryWordClass =
     theme === "dark"
@@ -102,7 +137,7 @@ export function BrandLogo({
 
   return (
     <span className={`inline-flex items-center gap-2.5 select-none ${className}`}>
-      <BrandMark size={size} theme={theme} className={markClassName} />
+      <BrandMark size={size} theme={theme} variant={resolvedVariant} className={markClassName} />
       {!iconOnly && (
         <span className="flex min-w-0 flex-col leading-none">
           <span className={`${wordSize} tracking-tight whitespace-nowrap`}>

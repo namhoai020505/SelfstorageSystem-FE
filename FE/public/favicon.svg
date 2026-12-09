@@ -1,7 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
-  <rect x="0.75" y="0.75" width="30.5" height="30.5" rx="7.5" fill="#18181B" stroke="#27272A" stroke-width="1.5" />
-  <path d="M16 5.25L25 8.85V16.1C25 21.35 21.15 25.05 16 26.85C10.85 25.05 7 21.35 7 16.1V8.85L16 5.25Z" fill="#2563EB" />
-  <rect x="10.5" y="10.8" width="11" height="2.3" rx="1.15" fill="#FFFFFF" />
-  <rect x="10.5" y="14.9" width="11" height="2.3" rx="1.15" fill="#FFFFFF" />
-  <rect x="12" y="19" width="8" height="2.3" rx="1.15" fill="#FFFFFF" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none">
+  <title>Three Knight</title>
+  <rect x="4" y="4" width="248" height="248" rx="56" fill="#18181B" stroke="#27272A" stroke-width="8" />
+  <g transform="translate(36 36) scale(0.71875)">
+    <path fill="#F4F4F5" d="M52 36 H76 V180 L32 136 V56 Z" />
+    <path fill="#F4F4F5" d="M180 36 H204 L224 56 V136 L180 180 Z" />
+    <path fill="#3B82F6" d="M96 36 H160 V200 L128 232 L96 200 Z" />
+  </g>
 </svg>
