@@ -361,7 +361,11 @@ export default function CustomerStorageDetail() {
                   mode="quote"
                   coverage={pricing?.startDateShiftCoverage || null}
                   facilityId={unit?.facilityId}
-                  date={resolvedStartDate ? resolvedStartDate.toISOString().slice(0, 10) : undefined}
+                  date={
+                    resolvedStartDate
+                      ? `${resolvedStartDate.getFullYear()}-${String(resolvedStartDate.getMonth() + 1).padStart(2, "0")}-${String(resolvedStartDate.getDate()).padStart(2, "0")}`
+                      : undefined
+                  }
                 />
               </div>
             </div>

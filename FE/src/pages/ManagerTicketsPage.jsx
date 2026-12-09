@@ -73,9 +73,14 @@ function getTicketStage(ticket) {
   };
 }
 
-// Helper: Trọng số sắp xếp ưu tiên hiển thị công việc (Hư hỏng nặng -> Chờ duyệt -> Đang xử lý -> Xong -> Đóng)
+// Helper: Trọng số sắp xếp ưu tiên hiển thị công việc (Khẩn Check-in -> Hư hỏng nặng -> Chờ duyệt -> Đang xử lý -> Xong -> Đóng)
+function isUrgentCheckInTicket(ticket) {
+  return ticket?.priority === "urgent" || String(ticket?.subject || "").startsWith("[URGENT CHECK-IN]");
+}
+
 function getTicketPriorityScore(ticket) {
   const stage = getTicketStage(ticket);
+  if (isUrgentCheckInTicket(ticket) && !stage.isResolved && !stage.isClosed) return 0;
   if (stage.isSevere) return 1;
   if (stage.isPendingReview) return 2;
   if (stage.isAssigned) return 3;
@@ -390,6 +395,7 @@ export default function ManagerTicketsPage() {
           <div className="grid gap-4 md:grid-cols-2">
             {filteredTickets.map((ticket) => {
               const stage = getTicketStage(ticket);
+              const isUrgent = isUrgentCheckInTicket(ticket) && !stage.isResolved && !stage.isClosed;
               const staffName = resolveAssignedStaffName(ticket);
               const formattedUnit = formatUnitCodeDisplay(ticket.unitCode);
 
@@ -397,8 +403,8 @@ export default function ManagerTicketsPage() {
                 <article
                   key={ticket.id}
                   className={`rounded-2xl border p-5 shadow-xs transition hover:shadow-sm flex flex-col justify-between ${
-                    stage.isSevere
-                      ? "border-rose-400 bg-rose-50/20 ring-1 ring-rose-200"
+                    isUrgent || stage.isSevere
+                      ? "border-rose-400 bg-rose-50/25 ring-1 ring-rose-200"
                       : stage.isPendingReview
                       ? "border-amber-300 bg-amber-50/15"
                       : stage.isClosed

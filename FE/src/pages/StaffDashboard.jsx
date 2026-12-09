@@ -594,24 +594,30 @@ export default function StaffDashboard({ initialTab = "checkin" }) {
 
 
   const filteredTasks = useMemo(() => {
+    const baseList =
+      taskFilter === "all"
+        ? dedupedTasks
+        : taskFilter === "active"
+        ? dedupedTasks.filter((task) => task.status !== "done" && task.status !== "completed")
+        : taskFilter === "done"
+        ? dedupedTasks.filter((task) => task.status === "done" || task.status === "completed")
+        : dedupedTasks.filter((task) => task.taskType === taskFilter);
 
-    if (taskFilter === "all") return dedupedTasks;
+    const isTaskUrgent = (task) => {
+      const isDone = task.status === "done" || task.status === "completed";
+      if (isDone) return false;
+      if (String(task.title || "").includes("[URGENT CHECK-IN]")) return true;
+      const tckMatch = (task.title || "").match(/#(TCK-[A-Z0-9-]+)/i);
+      const linked = supportTickets.find(
+        (tk) =>
+          (task.ticketId && tk.id === task.ticketId) ||
+          (tckMatch && tk.ticketNo && tk.ticketNo.toUpperCase() === tckMatch[1].toUpperCase())
+      );
+      return linked?.priority === "urgent";
+    };
 
-    if (taskFilter === "active") {
-
-      return dedupedTasks.filter((task) => task.status !== "done" && task.status !== "completed");
-
-    }
-
-    if (taskFilter === "done") {
-
-      return dedupedTasks.filter((task) => task.status === "done" || task.status === "completed");
-
-    }
-
-    return dedupedTasks.filter((task) => task.taskType === taskFilter);
-
-  }, [dedupedTasks, taskFilter]);
+    return [...baseList].sort((a, b) => Number(isTaskUrgent(b)) - Number(isTaskUrgent(a)));
+  }, [dedupedTasks, taskFilter, supportTickets]);
 
 
 
@@ -1075,6 +1081,11 @@ export default function StaffDashboard({ initialTab = "checkin" }) {
                               tk.ticketNo.toUpperCase() === tckMatch[1].toUpperCase())
                         );
 
+                        const isUrgent =
+                          !isDone &&
+                          (linkedTicket?.priority === "urgent" ||
+                            String(task.title || "").includes("[URGENT CHECK-IN]"));
+
                         return (
 
                           <div
@@ -1087,9 +1098,9 @@ export default function StaffDashboard({ initialTab = "checkin" }) {
 
                                 ? "border-emerald-200 bg-emerald-50/25"
 
-                                : isSevere
+                                : isUrgent || isSevere
 
-                                ? "border-rose-200 bg-rose-50/25"
+                                ? "border-rose-400 bg-rose-50/30 ring-1 ring-rose-200"
 
                                 : "border-slate-200 bg-slate-50/60"
 

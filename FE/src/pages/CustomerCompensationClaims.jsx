@@ -479,6 +479,41 @@ export default function CustomerCompensationClaims() {
                   </div>
                 )}
 
+                {Array.isArray(selectedClaim.evidences) && selectedClaim.evidences.length > 0 && (
+                  <div>
+                    <h3 className="font-bold text-zinc-700 dark:text-zinc-300 mb-1.5">
+                      Chứng cứ &amp; Tài liệu đính kèm ({selectedClaim.evidences.length})
+                    </h3>
+                    <div className="space-y-1.5">
+                      {selectedClaim.evidences.map((ev, idx) => (
+                        <div
+                          key={ev.id || idx}
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-zinc-200 p-2.5 dark:border-zinc-800"
+                        >
+                          <div className="min-w-0">
+                            <span className="font-semibold text-zinc-900 dark:text-zinc-100">
+                              {ev.title || ev.fileName || `Tài liệu #${idx + 1}`}
+                            </span>
+                            <span className="ml-2 rounded bg-zinc-100 px-1.5 py-0.5 text-[10px] font-bold text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
+                              {ev.documentType}
+                            </span>
+                          </div>
+                          {ev.objectUrl && (
+                            <a
+                              href={ev.objectUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="font-bold text-[#2563EB] dark:text-blue-400 hover:underline"
+                            >
+                              Xem tệp →
+                            </a>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 {/* Add extra evidence */}
                 <form onSubmit={handleUploadExtraEvidence} className="rounded-xl border border-zinc-200 p-3 space-y-2 dark:border-zinc-800">
                   <p className="font-bold">Bổ sung chứng cứ</p>

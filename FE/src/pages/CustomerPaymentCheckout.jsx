@@ -5,6 +5,7 @@ import { useLanguage } from "../context/LanguageContext";
 import Header from "../components/Header";
 import Footer from "../components/Footer";
 import PageBackground from "../components/PageBackground";
+import ShiftCoverageNotice from "../components/ShiftCoverageNotice";
 import { formatVnd } from "../lib/utils";
 import { CHECKOUT_STATUS } from "../constants/paymentConstants";
 
@@ -316,6 +317,17 @@ function CustomerPaymentCheckout() {
                 />
               </div>
             </div>
+
+            {(reservation?.startDateShiftCoverage || reservation?.facilityId) && (
+              <div className="mt-4">
+                <ShiftCoverageNotice
+                  mode="quote"
+                  coverage={reservation?.startDateShiftCoverage || null}
+                  facilityId={reservation?.facilityId}
+                  date={reservation?.startDate ? String(reservation.startDate).slice(0, 10) : undefined}
+                />
+              </div>
+            )}
 
             <div className="mt-5 rounded-[24px] border border-[#dfe7f5] bg-white p-6 text-center shadow-[0_12px_32px_rgba(15,23,42,0.06)]">
               <div className="flex items-center justify-center gap-2 text-[19px] font-black text-[#0b1c30]">
