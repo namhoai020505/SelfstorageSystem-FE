@@ -47,13 +47,20 @@ export function useLogin() {
       }
 
       const user = res?.data?.user;
-      const returnUrl = location.state?.from?.pathname;
+      const fromLocation = location.state?.from;
+      const returnPathname = fromLocation?.pathname || "";
+      const returnSearch = fromLocation?.search || "";
 
       const defaultRoute = getDefaultRouteForUser(user);
-      const targetRoute = returnUrl && defaultRoute === "/" ? returnUrl : defaultRoute;
+      // Never redirect a customer back to an internal staff/manager/ops/admin route left over from a previous session
+      const isRestrictedInternalRoute = /^\/(admin|ops|manager|staff|login|register)(\/|-|$)/i.test(
+        returnPathname
+      );
+      const canUseReturnUrl = Boolean(returnPathname) && defaultRoute === "/" && !isRestrictedInternalRoute;
+      const targetRoute = canUseReturnUrl ? `${returnPathname}${returnSearch}` : defaultRoute;
 
       setTimeout(() => {
-        navigate(targetRoute);
+        navigate(targetRoute, { replace: true });
       }, 700);
     } catch (err) {
       const msg = err?.message || "Login failed. Please check your credentials.";
