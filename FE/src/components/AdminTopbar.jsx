@@ -66,7 +66,7 @@ export default function AdminTopbar({
               {pageTitle || defaultTitle}
             </h1>
             {profile?.isOperations && (
-              <span className="hidden rounded bg-blue-50 px-2 py-0.5 font-mono text-[10px] font-bold tracking-wider text-blue-700 border border-blue-200 sm:inline-block">
+              <span className="hidden rounded bg-blue-50 dark:bg-blue-950/60 px-2 py-0.5 font-mono text-[10px] font-bold tracking-wider text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 sm:inline-block">
                 SYS-OPS
               </span>
             )}
@@ -131,16 +131,16 @@ export default function AdminTopbar({
           </button>
           {profileOpen && (
             <div id="admin-profile-menu" className="admin-profile-menu">
-              <div className="border-b border-slate-100 px-3 py-2.5">
-                <strong className="block truncate text-xs font-semibold text-slate-900">{profile?.name}</strong>
-                <span className="block truncate text-[11px] text-slate-500">{profile?.email}</span>
+              <div className="border-b border-slate-100 dark:border-zinc-800 px-3 py-2.5">
+                <strong className="block truncate text-xs font-semibold text-slate-900 dark:text-zinc-100">{profile?.name}</strong>
+                <span className="block truncate text-[11px] text-slate-500 dark:text-zinc-400">{profile?.email}</span>
               </div>
               <Link
                 to="/profile"
                 onClick={() => setProfileOpen(false)}
-                className="flex items-center gap-2 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition border-b border-slate-100"
+                className="flex items-center gap-2 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-zinc-200 hover:bg-slate-50 dark:hover:bg-zinc-800 transition border-b border-slate-100 dark:border-zinc-800"
               >
-                <span className="material-symbols-outlined text-[16px] text-slate-500">manage_accounts</span>
+                <span className="material-symbols-outlined text-[16px] text-slate-500 dark:text-zinc-400">manage_accounts</span>
                 {t("nav.profile", "Hồ sơ cá nhân")}
               </Link>
               <button

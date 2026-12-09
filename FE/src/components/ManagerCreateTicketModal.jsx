@@ -143,7 +143,7 @@ export default function ManagerCreateTicketModal({
               placeholder="Ví dụ: Kẹt ray cửa cuốn ô kho A-102, Hỏng đèn chiếu sáng..."
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-white p-2.5 text-xs text-slate-800 focus:border-zinc-900 dark:border-zinc-100 focus:outline-none shadow-2xs"
+              className="w-full rounded-xl border border-slate-200 bg-white p-2.5 text-xs text-slate-800 focus:border-blue-600 dark:focus:border-blue-500 focus:outline-none shadow-2xs"
             />
           </div>
 
@@ -156,7 +156,7 @@ export default function ManagerCreateTicketModal({
               <SelectDropdown
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-white p-2.5 text-xs text-slate-800 focus:border-zinc-900 dark:border-zinc-100 focus:outline-none shadow-2xs"
+                className="w-full rounded-xl border border-slate-200 bg-white p-2.5 text-xs text-slate-800 focus:border-blue-600 dark:focus:border-blue-500 focus:outline-none shadow-2xs"
               >
                 {CATEGORIES.map((cat) => (
                   <option key={cat.value} value={cat.value}>
@@ -173,7 +173,7 @@ export default function ManagerCreateTicketModal({
               <SelectDropdown
                 value={priority}
                 onChange={(e) => setPriority(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-white p-2.5 text-xs text-slate-800 focus:border-zinc-900 dark:border-zinc-100 focus:outline-none shadow-2xs"
+                className="w-full rounded-xl border border-slate-200 bg-white p-2.5 text-xs text-slate-800 focus:border-blue-600 dark:focus:border-blue-500 focus:outline-none shadow-2xs"
               >
                 {PRIORITIES.map((p) => (
                   <option key={p.value} value={p.value}>
@@ -192,7 +192,7 @@ export default function ManagerCreateTicketModal({
             <SelectDropdown
               value={storageUnitId}
               onChange={(e) => setStorageUnitId(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-white p-2.5 text-xs text-slate-800 focus:border-zinc-900 dark:border-zinc-100 focus:outline-none shadow-2xs"
+              className="w-full rounded-xl border border-slate-200 bg-white p-2.5 text-xs text-slate-800 focus:border-blue-600 dark:focus:border-blue-500 focus:outline-none shadow-2xs"
             >
               <option value="">— Sự cố chung cơ sở / Không gắn ô kho —</option>
               {units.map((u) => (
@@ -211,7 +211,7 @@ export default function ManagerCreateTicketModal({
             <SelectDropdown
               value={assignToStaffId}
               onChange={(e) => setAssignToStaffId(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-white p-2.5 text-xs text-slate-800 focus:border-zinc-900 dark:border-zinc-100 focus:outline-none shadow-2xs"
+              className="w-full rounded-xl border border-slate-200 bg-white p-2.5 text-xs text-slate-800 focus:border-blue-600 dark:focus:border-blue-500 focus:outline-none shadow-2xs"
             >
               <option value="">— Để vào hàng đợi (Chờ phân công sau) —</option>
               {staffs.map((s) => (
@@ -236,7 +236,7 @@ export default function ManagerCreateTicketModal({
               placeholder="Ghi rõ chi tiết tình trạng sự cố, vị trí cụ thể, và hướng dẫn nhân viên..."
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-white p-2.5 text-xs text-slate-800 focus:border-zinc-900 dark:border-zinc-100 focus:outline-none shadow-2xs resize-none"
+              className="w-full rounded-xl border border-slate-200 bg-white p-2.5 text-xs text-slate-800 focus:border-blue-600 dark:focus:border-blue-500 focus:outline-none shadow-2xs resize-none"
             />
           </div>
 

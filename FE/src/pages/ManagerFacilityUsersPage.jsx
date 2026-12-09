@@ -587,7 +587,7 @@ export default function ManagerFacilityUsersPage() {
                   placeholder="Nhập họ và tên nhân viên..."
                   value={staffFormData.fullName}
                   onChange={(e) => setStaffFormData({ ...staffFormData, fullName: e.target.value })}
-                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-slate-900 outline-none focus:border-zinc-900 dark:border-zinc-100"
+                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-slate-900 outline-none focus:border-blue-600 dark:focus:border-blue-500"
                 />
               </div>
 
@@ -602,7 +602,7 @@ export default function ManagerFacilityUsersPage() {
                   placeholder="VD: staff.name@selfstorage.vn"
                   value={staffFormData.email}
                   onChange={(e) => setStaffFormData({ ...staffFormData, email: e.target.value })}
-                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-slate-900 outline-none focus:border-zinc-900 dark:border-zinc-100 disabled:bg-slate-50 disabled:text-slate-500"
+                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-slate-900 outline-none focus:border-blue-600 dark:focus:border-blue-500 disabled:bg-slate-50 disabled:text-slate-500"
                 />
               </div>
 
@@ -619,7 +619,7 @@ export default function ManagerFacilityUsersPage() {
                     autoComplete="new-password"
                     value={staffFormData.password}
                     onChange={(e) => setStaffFormData({ ...staffFormData, password: e.target.value })}
-                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-slate-900 outline-none focus:border-zinc-900 dark:border-zinc-100"
+                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-slate-900 outline-none focus:border-blue-600 dark:focus:border-blue-500"
                   />
                   <p className="mt-1 text-[11px] text-slate-400">Nhân viên sẽ dùng mật khẩu này để đăng nhập lần đầu.</p>
                 </div>
@@ -635,7 +635,7 @@ export default function ManagerFacilityUsersPage() {
                   placeholder="VD: 0901234567"
                   value={staffFormData.phoneNumber}
                   onChange={(e) => setStaffFormData({ ...staffFormData, phoneNumber: e.target.value })}
-                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-slate-900 outline-none focus:border-zinc-900 dark:border-zinc-100"
+                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-slate-900 outline-none focus:border-blue-600 dark:focus:border-blue-500"
                 />
               </div>
 
@@ -646,7 +646,7 @@ export default function ManagerFacilityUsersPage() {
                 <SelectDropdown
                   value={staffFormData.position}
                   onChange={(e) => setStaffFormData({ ...staffFormData, position: e.target.value })}
-                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-slate-900 outline-none focus:border-zinc-900 dark:border-zinc-100"
+                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-slate-900 outline-none focus:border-blue-600 dark:focus:border-blue-500"
                 >
                   {STAFF_POSITIONS.map((pos) => (
                     <option key={pos} value={pos}>

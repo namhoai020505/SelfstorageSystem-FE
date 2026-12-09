@@ -174,7 +174,7 @@ export default function StaffTicketReply({ ticketId, readOnly = false, onMessage
                 onClick={() => setIsInternal(false)}
                 className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition cursor-pointer ${
                   !isInternal
-                    ? "bg-zinc-900 text-white text-white shadow-2xs"
+                    ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950 shadow-2xs"
                     : "text-slate-600 hover:text-slate-900"
                 }`}
               >
@@ -193,7 +193,7 @@ export default function StaffTicketReply({ ticketId, readOnly = false, onMessage
               setBody(e.target.value);
               setError("");
             }}
-            className="w-full rounded-xl border border-slate-200 bg-white p-2.5 text-xs text-slate-800 placeholder-slate-400 focus:border-zinc-900 dark:border-zinc-100 focus:outline-none shadow-2xs resize-none"
+            className="w-full rounded-xl border border-slate-200 bg-white p-2.5 text-xs text-slate-800 placeholder-slate-400 focus:border-blue-600 dark:focus:border-blue-500 focus:outline-none shadow-2xs resize-none"
             placeholder={
               isInternal
                 ? "Ghi chú nội bộ cho Staff/Manager (Khách hàng không thấy)..."
