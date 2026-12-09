@@ -27,3 +27,11 @@
 - **Cách phòng tránh:**
   - Tuyệt đối không gắn luồng xem/quản lý `storedItems` hay các thao tác thông tin với nút mở khóa PIN (`isUnitUnlocked`).
   - Ở Wave 3 (G6), cũng tuyệt đối không tạo nút tự check-in, remote check-in hay mở PIN trước khi Staff check-in tại quầy.
+
+---
+
+## 4. Lệch +7 giờ khi hiển thị khung giờ ca trực (`staff_shifts.startsAt` / `endsAt`)
+- **Vị trí:** `FE/src/components/ShiftCoverageNotice.jsx`
+- **Nguyên nhân:** Hệ thống phân ca (`ManagerShifts.jsx` và `StaffShiftSchedule.jsx`) lưu giờ bắt đầu/kết thúc ca trực theo dạng giờ mặt đồng hồ với offset `+00:00` (`Date.UTC(year, month - 1, day, startHour, 0)` — ví dụ `Afternoon Shift` `14:00 – 22:00` được lưu thành `2026-12-10T14:00:00+00:00` đến `2026-12-10T22:00:00+00:00`) và đọc lại bằng `timeZone: "UTC"`. Khi `ShiftCoverageNotice.jsx` format bằng `timeZone: "Asia/Ho_Chi_Minh"`, trình duyệt cộng thêm `+7` tiếng biến `14:00 – 22:00` thành `21:00 – 05:00`.
+- **Cách phòng tránh:**
+  - Với dữ liệu `staff_shifts` (`startsAt`, `endsAt`), luôn trích trực tiếp `HH:mm` trên chuỗi ISO (hoặc format với `timeZone: "UTC"` như `ManagerShifts.jsx` & `StaffShiftSchedule.jsx`), tuyệt đối không truyền `Asia/Ho_Chi_Minh` lần thứ hai.

@@ -142,3 +142,18 @@
 
 ### Kiểm tra build cuối cùng (Wave 1 + 2 + 3 + 4)
 - Chạy `npm --prefix SelfstorageSystem-FE\FE run build` (Vite v8.3.0): build thành công, không có lỗi.
+
+---
+
+## Rà Soát & Hoàn Thiện Flow 1 → Flow 8 (`SYSTEM_FLOW_AND_TEST_CASES.md`)
+
+- **Flow 1 (`CustomerPaymentCheckout.jsx`, `CustomerStorageDetail.jsx`):**
+  - Gắn `<ShiftCoverageNotice mode="quote" />` vào màn `/checkout` dưới thanh giữ chỗ 15 phút (`TC-02`).
+  - Sửa format ngày `resolvedStartDate` trên `/storage-detail` theo ngày local `YYYY-MM-DD` (tránh lùi 1 ngày ở `UTC+7`).
+- **Flow 2 (`ManagerTicketsPage.jsx`, `StaffDashboard.jsx`):**
+  - Đẩy ticket/task `[URGENT CHECK-IN]` / `priority === "urgent"` lên đầu danh sách và highlight viền/nền đỏ (`TC-07`).
+- **Flow 7 (`CustomerCompensationClaims.jsx`):**
+  - Bổ sung danh sách hiển thị `selectedClaim.evidences` kèm link mở chứng cứ (`TC-28`).
+- **Flow 8 (`notificationConstants.js`):**
+  - Bổ sung deep-link cho `policy_version_published_customer` (`/units`) và `policy_version_published_internal` (`/manager-pricing` hoặc `/ops-policies`) (`TC-36`).
+- **Xác minh E2E (API + Playwright Edge UI):** `21/21 PASSED` (`0` page runtime error, `0` lỗi `403` từ BE).

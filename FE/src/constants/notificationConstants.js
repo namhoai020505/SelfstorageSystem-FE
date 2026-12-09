@@ -141,6 +141,10 @@ export function resolveNotificationTarget(item, userRoles = []) {
       return "/units";
     case "fee_rule_updated":
       return isAdmin || isManager ? "/manager-pricing" : "/units";
+    case "policy_version_published_customer":
+      return "/units";
+    case "policy_version_published_internal":
+      return isManager || isAdmin ? "/manager-pricing" : "/ops-policies";
     case "move_out_requested_facility":
       if (isManager || isAdmin) {
         return data.agreementId ? `/manager-agreements/${data.agreementId}` : "/manager-move-outs";
