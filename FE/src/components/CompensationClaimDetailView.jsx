@@ -11,25 +11,90 @@ import {
   Paperclip,
   ShieldCheck,
 } from "lucide-react";
+import { useLanguage } from "../context/LanguageContext";
+
+function resolveIsVi(isVi) {
+  if (typeof isVi === "boolean") return isVi;
+  if (typeof document !== "undefined") {
+    return document.documentElement.lang !== "en";
+  }
+  return true;
+}
 
 export const CLAIM_STATUS_META = {
-  submitted: { label: "Mới gửi (submitted)", cls: "bg-slate-100 text-slate-700 border-slate-200" },
-  evidence_gathering: { label: "Thu thập chứng cứ", cls: "bg-sky-50 text-sky-700 border-sky-200" },
-  under_assessment: { label: "Đang đánh giá", cls: "bg-indigo-50 text-indigo-700 border-indigo-200" },
-  awaiting_final_approval: { label: "Chờ Operations duyệt cuối", cls: "bg-amber-50 text-amber-800 border-amber-200" },
-  escalated: { label: "Chuyển cấp xử lý", cls: "bg-purple-50 text-purple-800 border-purple-200" },
-  approved: { label: "Đã duyệt cuối (chờ chi)", cls: "bg-blue-50 text-blue-700 border-blue-200" },
-  rejected: { label: "Từ chối", cls: "bg-rose-50 text-rose-700 border-rose-200" },
-  partially_settled: { label: "Đã chi trả một phần", cls: "bg-teal-50 text-teal-800 border-teal-200" },
-  settled: { label: "Đã quyết toán xong", cls: "bg-emerald-50 text-emerald-800 border-emerald-200" },
-  withdrawn: { label: "Khách đã rút đơn", cls: "bg-slate-100 text-slate-500 border-slate-200" },
+  submitted: {
+    label: "Mới gửi",
+    labelEn: "Submitted",
+    cls: "bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700",
+  },
+  evidence_gathering: {
+    label: "Thu thập chứng cứ",
+    labelEn: "Evidence Gathering",
+    cls: "bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-800",
+  },
+  under_assessment: {
+    label: "Đang đánh giá",
+    labelEn: "Under Assessment",
+    cls: "bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/50 dark:text-indigo-300 dark:border-indigo-800",
+  },
+  awaiting_final_approval: {
+    label: "Chờ Operations duyệt cuối",
+    labelEn: "Awaiting Final Approval",
+    cls: "bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800",
+  },
+  escalated: {
+    label: "Chuyển cấp xử lý",
+    labelEn: "Escalated",
+    cls: "bg-purple-50 text-purple-800 border-purple-200 dark:bg-purple-950/50 dark:text-purple-300 dark:border-purple-800",
+  },
+  approved: {
+    label: "Đã duyệt cuối (chờ chi)",
+    labelEn: "Approved (Pending Payout)",
+    cls: "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:border-blue-800",
+  },
+  rejected: {
+    label: "Từ chối",
+    labelEn: "Rejected",
+    cls: "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800",
+  },
+  partially_settled: {
+    label: "Đã chi trả một phần",
+    labelEn: "Partially Settled",
+    cls: "bg-teal-50 text-teal-800 border-teal-200 dark:bg-teal-950/50 dark:text-teal-300 dark:border-teal-800",
+  },
+  settled: {
+    label: "Đã quyết toán xong",
+    labelEn: "Settled",
+    cls: "bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800",
+  },
+  withdrawn: {
+    label: "Khách đã rút đơn",
+    labelEn: "Withdrawn",
+    cls: "bg-slate-100 text-slate-500 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700",
+  },
 };
 
 export const OFFSET_CONSENT_META = {
-  none: { label: "Không đề xuất cấn trừ", cls: "bg-slate-100 text-slate-600 border-slate-200" },
-  pending_customer_consent: { label: "Chờ khách đồng thuận cấn trừ", cls: "bg-amber-50 text-amber-800 border-amber-200" },
-  consented: { label: "Khách đã đồng ý cấn trừ", cls: "bg-emerald-50 text-emerald-700 border-emerald-200" },
-  declined: { label: "Khách từ chối cấn trừ", cls: "bg-rose-50 text-rose-700 border-rose-200" },
+  none: {
+    label: "Không đề xuất cấn trừ",
+    labelEn: "No Offset Proposed",
+    cls: "bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700",
+  },
+  pending_customer_consent: {
+    label: "Chờ khách đồng thuận cấn trừ",
+    labelEn: "Pending Customer Consent",
+    cls: "bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800",
+  },
+  consented: {
+    label: "Khách đã đồng ý cấn trừ",
+    labelEn: "Customer Consented",
+    cls: "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800",
+  },
+  declined: {
+    label: "Khách từ chối cấn trừ",
+    labelEn: "Customer Declined",
+    cls: "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800",
+  },
 };
 
 export const LIABILITY_LABELS = {
@@ -41,26 +106,78 @@ export const LIABILITY_LABELS = {
   inconclusive: "Chưa đủ căn cứ kết luận",
 };
 
-const moneyFmt = new Intl.NumberFormat("vi-VN", {
-  style: "currency",
-  currency: "VND",
-  maximumFractionDigits: 0,
-});
+const LIABILITY_LABELS_EN = {
+  under_investigation: "Under Investigation",
+  facility_fault: "Facility Fault (facility_fault)",
+  shared_fault: "Shared Fault (shared_fault)",
+  customer_fault: "Customer Fault (customer_fault)",
+  third_party_or_external: "Third Party / Force Majeure",
+  inconclusive: "Inconclusive",
+};
 
-const dtFmt = new Intl.DateTimeFormat("vi-VN", {
-  dateStyle: "short",
-  timeStyle: "short",
-});
-
-export function formatMoneyOrEmpty(val) {
-  if (val == null || val === "") return "Chưa nhập";
-  return moneyFmt.format(Number(val));
+export function getClaimStatusMeta(status, isVi) {
+  const vi = resolveIsVi(isVi);
+  const entry = CLAIM_STATUS_META[status];
+  if (!entry) {
+    return {
+      label: status || "—",
+      cls: "bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700",
+    };
+  }
+  return {
+    label: vi ? entry.label : entry.labelEn,
+    cls: entry.cls,
+  };
 }
 
-export function formatClaimDateTime(val) {
+export function getOffsetConsentMeta(status, isVi) {
+  const vi = resolveIsVi(isVi);
+  const entry = OFFSET_CONSENT_META[status];
+  if (!entry) {
+    return {
+      label: status || (vi ? "Không đề xuất cấn trừ" : "No Offset Proposed"),
+      cls: "bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700",
+    };
+  }
+  return {
+    label: vi ? entry.label : entry.labelEn,
+    cls: entry.cls,
+  };
+}
+
+export function getLiabilityLabel(val, isVi) {
+  if (!val) return "—";
+  const vi = resolveIsVi(isVi);
+  return vi ? LIABILITY_LABELS[val] || val : LIABILITY_LABELS_EN[val] || val;
+}
+
+export function getLiabilityLabels(isVi) {
+  return resolveIsVi(isVi) ? LIABILITY_LABELS : LIABILITY_LABELS_EN;
+}
+
+export function formatClaimMoney(val, isVi) {
+  const vi = resolveIsVi(isVi);
+  const num = Number(val) || 0;
+  return vi
+    ? `${num.toLocaleString("vi-VN")} đ`
+    : `${num.toLocaleString("en-US")} VND`;
+}
+
+export function formatMoneyOrEmpty(val, isVi) {
+  const vi = resolveIsVi(isVi);
+  if (val == null || val === "") return vi ? "Chưa nhập" : "Not entered";
+  return formatClaimMoney(val, vi);
+}
+
+export function formatClaimDateTime(val, isVi) {
   if (!val) return "—";
   const d = new Date(val);
-  return Number.isNaN(d.getTime()) ? String(val) : dtFmt.format(d);
+  if (Number.isNaN(d.getTime())) return String(val);
+  const vi = resolveIsVi(isVi);
+  return new Intl.DateTimeFormat(vi ? "vi-VN" : "en-US", {
+    dateStyle: "short",
+    timeStyle: "short",
+  }).format(d);
 }
 
 /**
@@ -68,19 +185,17 @@ export function formatClaimDateTime(val) {
  * Strictly displays the 4 financial figures separately (never auto-computes formulas — G3-POLICY-01).
  */
 export default function CompensationClaimDetailView({ detail, auditTrail = [] }) {
+  const { lang } = useLanguage();
+  const isVi = lang === "vi";
+  const tr = (vi, en) => (isVi ? vi : en);
+
   const [showSnapshot, setShowSnapshot] = useState(false);
   const [expandedAuditId, setExpandedAuditId] = useState(null);
 
   if (!detail) return null;
 
-  const stMeta = CLAIM_STATUS_META[detail.status] || {
-    label: detail.status,
-    cls: "bg-slate-100 text-slate-700 border-slate-200",
-  };
-  const consentMeta = OFFSET_CONSENT_META[detail.offsetConsentStatus] || {
-    label: detail.offsetConsentStatus || "none",
-    cls: "bg-slate-100 text-slate-600 border-slate-200",
-  };
+  const stMeta = getClaimStatusMeta(detail.status, isVi);
+  const consentMeta = getOffsetConsentMeta(detail.offsetConsentStatus, isVi);
 
   const timeline = auditTrail.length > 0 ? auditTrail : detail.auditTrail || [];
 
@@ -96,215 +211,266 @@ export default function CompensationClaimDetailView({ detail, auditTrail = [] })
   return (
     <div className="space-y-5">
       {/* Header Metadata */}
-      <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-2.5">
+      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-4 space-y-2.5">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-xs font-extrabold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded">
+              <span className="font-mono text-xs font-extrabold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800 px-2 py-0.5 rounded whitespace-nowrap">
                 {detail.claimNo}
               </span>
-              <span className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${stMeta.cls}`}>
+              <span className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold whitespace-nowrap ${stMeta.cls}`}>
                 {stMeta.label}
               </span>
-              <span className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${consentMeta.cls}`}>
+              <span className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap ${consentMeta.cls}`}>
                 {consentMeta.label}
               </span>
               {detail.hasUnverifiedItems && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[10px] font-bold text-amber-900">
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 dark:bg-amber-950/60 px-2.5 py-0.5 text-[10px] font-bold text-amber-900 dark:text-amber-300 whitespace-nowrap">
                   <AlertTriangle size={11} />
-                  Có {detail.unverifiedItemsCount} món chưa xác minh (tham khảo)
+                  {tr(
+                    `Có ${detail.unverifiedItemsCount} món chưa xác minh (tham khảo)`,
+                    `${detail.unverifiedItemsCount} unverified ${detail.unverifiedItemsCount === 1 ? "item" : "items"} (reference)`
+                  )}
                 </span>
               )}
             </div>
-            <h3 className="mt-2 text-base font-bold text-slate-900">{detail.title}</h3>
+            <h3 className="mt-2 text-base font-bold text-slate-900 dark:text-slate-100">{detail.title}</h3>
           </div>
-          <div className="text-right text-[11px] text-slate-500">
-            <div>Tạo lúc: {formatClaimDateTime(detail.createdAt)}</div>
-            <div>Cập nhật: {formatClaimDateTime(detail.updatedAt)}</div>
+          <div className="text-right text-[11px] text-slate-500 dark:text-slate-400 whitespace-nowrap">
+            <div>
+              {tr("Tạo lúc", "Created")}: {formatClaimDateTime(detail.createdAt, isVi)}
+            </div>
+            <div>
+              {tr("Cập nhật", "Updated")}: {formatClaimDateTime(detail.updatedAt, isVi)}
+            </div>
           </div>
         </div>
 
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4 text-xs pt-2 border-t border-slate-200/70">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 text-xs pt-2.5 border-t border-slate-200/70 dark:border-slate-700/70">
           <div>
-            <span className="text-slate-400 block text-[10px] font-bold uppercase">Cơ sở &amp; Ô kho</span>
-            <strong className="text-slate-800">
-              {detail.facilityName || `Facility #${detail.facilityId}`}
-              {detail.unitCode ? ` • Ô ${detail.unitCode}` : ""}
+            <span className="text-slate-400 dark:text-slate-500 block text-[10px] font-bold uppercase">
+              {tr("Cơ sở & Ô kho", "Facility & Unit")}
+            </span>
+            <strong className="text-slate-800 dark:text-slate-100">
+              {detail.facilityName || tr(`Cơ sở #${detail.facilityId}`, `Facility #${detail.facilityId}`)}
+              {detail.unitCode ? ` • ${tr("Ô", "Unit")} ${detail.unitCode}` : ""}
             </strong>
           </div>
           <div>
-            <span className="text-slate-400 block text-[10px] font-bold uppercase">Khách hàng</span>
-            <strong className="text-slate-800">
-              {detail.customerName || `Customer #${detail.customerId}`}
+            <span className="text-slate-400 dark:text-slate-500 block text-[10px] font-bold uppercase">
+              {tr("Khách hàng", "Customer")}
+            </span>
+            <strong className="text-slate-800 dark:text-slate-100">
+              {detail.customerName || tr(`Khách hàng #${detail.customerId}`, `Customer #${detail.customerId}`)}
             </strong>
           </div>
           <div>
-            <span className="text-slate-400 block text-[10px] font-bold uppercase">Hợp đồng &amp; Ticket</span>
-            <strong className="font-mono text-slate-800">
+            <span className="text-slate-400 dark:text-slate-500 block text-[10px] font-bold uppercase">
+              {tr("Hợp đồng & Phiếu hỗ trợ", "Agreement & Ticket")}
+            </span>
+            <strong className="font-mono text-slate-800 dark:text-slate-100">
               {detail.agreementNo || `#${detail.agreementId}`}
               {detail.ticketNo ? ` / ${detail.ticketNo}` : ""}
             </strong>
           </div>
           <div>
-            <span className="text-slate-400 block text-[10px] font-bold uppercase">Thời điểm sự cố</span>
-            <strong className="text-slate-800">{formatClaimDateTime(detail.incidentOccurredAt)}</strong>
+            <span className="text-slate-400 dark:text-slate-500 block text-[10px] font-bold uppercase">
+              {tr("Thời điểm sự cố", "Incident Time")}
+            </span>
+            <strong className="text-slate-800 dark:text-slate-100">
+              {formatClaimDateTime(detail.incidentOccurredAt, isVi)}
+            </strong>
           </div>
         </div>
       </div>
 
       {/* 4 Strictly Separated Financial Figures (G3-POLICY-01: NO auto-formula!) */}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-xl border border-slate-200 bg-white p-3.5">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-            1. Khách hàng yêu cầu
+        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            {tr("1. Khách hàng yêu cầu", "1. Customer Requested")}
           </span>
-          <strong className="mt-1 block text-lg font-extrabold text-slate-900">
-            {formatMoneyOrEmpty(detail.requestedAmount)}
+          <strong className="mt-1 block text-lg font-extrabold text-slate-900 dark:text-slate-100">
+            {formatMoneyOrEmpty(detail.requestedAmount, isVi)}
           </strong>
-          <span className="text-[11px] text-slate-400">Số tiền khách tự kê khai (tùy chọn)</span>
-        </div>
-
-        <div className="rounded-xl border border-indigo-200 bg-indigo-50/40 p-3.5">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-700">
-            2. Mức đánh giá thủ công
-          </span>
-          <strong className="mt-1 block text-lg font-extrabold text-indigo-950">
-            {formatMoneyOrEmpty(detail.assessedAmount)}
-          </strong>
-          <span className="text-[11px] text-indigo-700">
-            {detail.assessedByName ? `Bởi ${detail.assessedByName}` : "Chưa có đánh giá Manager"}
+          <span className="text-[11px] text-slate-400 dark:text-slate-500">
+            {tr("Số tiền khách tự kê khai (tùy chọn)", "Customer-declared amount (optional)")}
           </span>
         </div>
 
-        <div className="rounded-xl border border-amber-200 bg-amber-50/40 p-3.5">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-amber-800">
-            3. Cấn trừ công nợ
+        <div className="rounded-xl border border-indigo-200 dark:border-indigo-900/60 bg-indigo-50/40 dark:bg-indigo-950/30 p-3.5">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">
+            {tr("2. Mức đánh giá thủ công", "2. Manual Assessment")}
           </span>
-          <strong className="mt-1 block text-lg font-extrabold text-amber-950">
+          <strong className="mt-1 block text-lg font-extrabold text-indigo-950 dark:text-indigo-100">
+            {formatMoneyOrEmpty(detail.assessedAmount, isVi)}
+          </strong>
+          <span className="text-[11px] text-indigo-700 dark:text-indigo-300">
+            {detail.assessedByName
+              ? tr(`Bởi ${detail.assessedByName}`, `By ${detail.assessedByName}`)
+              : tr("Chưa có đánh giá quản lý", "No manager assessment yet")}
+          </span>
+        </div>
+
+        <div className="rounded-xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/40 dark:bg-amber-950/30 p-3.5">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">
+            {tr("3. Cấn trừ công nợ", "3. Debt Offset")}
+          </span>
+          <strong className="mt-1 block text-lg font-extrabold text-amber-950 dark:text-amber-100">
             {detail.offsetAmount != null
-              ? moneyFmt.format(detail.offsetAmount)
+              ? formatClaimMoney(detail.offsetAmount, isVi)
               : detail.offsetProposedAmount != null
-              ? `${moneyFmt.format(detail.offsetProposedAmount)} (đề xuất)`
-              : "0 đ"}
+              ? `${formatClaimMoney(detail.offsetProposedAmount, isVi)} (${tr("đề xuất", "proposed")})`
+              : formatClaimMoney(0, isVi)}
           </strong>
-          <span className="text-[11px] text-amber-800">
+          <span className="text-[11px] text-amber-800 dark:text-amber-300">
             {detail.offsetTargetInvoiceNo
-              ? `HĐơn: ${detail.offsetTargetInvoiceNo}`
+              ? tr(`HĐơn: ${detail.offsetTargetInvoiceNo}`, `Invoice: ${detail.offsetTargetInvoiceNo}`)
               : detail.offsetTargetInvoiceId
-              ? `Invoice #${detail.offsetTargetInvoiceId}`
-              : "Không gắn hóa đơn"}
+              ? tr(`Hóa đơn #${detail.offsetTargetInvoiceId}`, `Invoice #${detail.offsetTargetInvoiceId}`)
+              : tr("Không gắn hóa đơn", "No linked invoice")}
           </span>
         </div>
 
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-3.5">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800">
-            4. Chi trả thực tế (Tiền mặt/CK)
+        <div className="rounded-xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/40 dark:bg-emerald-950/30 p-3.5">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
+            {tr("4. Chi trả thực tế (Tiền mặt/CK)", "4. Actual Payout (Cash/Transfer)")}
           </span>
-          <strong className="mt-1 block text-lg font-extrabold text-emerald-950">
-            {detail.cashPayoutAmount != null ? moneyFmt.format(detail.cashPayoutAmount) : "Chưa chi"}
+          <strong className="mt-1 block text-lg font-extrabold text-emerald-950 dark:text-emerald-100">
+            {detail.cashPayoutAmount != null
+              ? formatClaimMoney(detail.cashPayoutAmount, isVi)
+              : tr("Chưa chi", "Not paid")}
           </strong>
-          <span className="text-[11px] text-emerald-800 truncate block" title={detail.payoutReference || ""}>
-            {detail.payoutReference ? `UNC: ${detail.payoutReference}` : "Tách biệt hoàn toàn khỏi Refunds"}
+          <span
+            className="text-[11px] text-emerald-800 dark:text-emerald-300 truncate block"
+            title={detail.payoutReference || ""}
+          >
+            {detail.payoutReference
+              ? `${tr("UNC", "Ref")}: ${detail.payoutReference}`
+              : tr("Tách biệt hoàn toàn khỏi hoàn tiền (Refunds)", "Strictly separated from Refunds")}
           </span>
         </div>
       </div>
 
       {/* Incident Description + Staff Field Report + Manager Assessment + Final Decision */}
       <div className="grid gap-4 lg:grid-cols-2">
-        <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-3 text-xs">
-          <h4 className="font-bold text-slate-900 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
-            <FileText size={14} className="text-blue-600" />
-            Mô tả sự cố &amp; Biên bản hiện trường (Staff)
+        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3 text-xs">
+          <h4 className="font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
+            <FileText size={14} className="text-blue-600 dark:text-blue-400" />
+            {tr("Mô tả sự cố & Biên bản hiện trường (Nhân viên)", "Incident Description & Field Report (Staff)")}
           </h4>
           <div>
-            <span className="font-semibold text-slate-700 block">Khách hàng trình bày:</span>
-            <p className="mt-0.5 text-slate-600 whitespace-pre-wrap leading-relaxed">
+            <span className="font-semibold text-slate-700 dark:text-slate-300 block">
+              {tr("Khách hàng trình bày:", "Customer Statement:")}
+            </span>
+            <p className="mt-0.5 text-slate-600 dark:text-slate-400 whitespace-pre-wrap leading-relaxed">
               {detail.incidentDescription || "—"}
             </p>
           </div>
-          <div className="border-t border-slate-100 pt-2.5">
-            <span className="font-semibold text-slate-700 block">
-              Biên bản hiện trường Staff{" "}
+          <div className="border-t border-slate-100 dark:border-slate-800 pt-2.5">
+            <span className="font-semibold text-slate-700 dark:text-slate-300 block">
+              {tr("Biên bản hiện trường nhân viên", "Staff Field Report")}{" "}
               {detail.incidentReportedByName ? `(${detail.incidentReportedByName})` : ""}:
             </span>
             {detail.incidentReportSummary ? (
-              <div className="mt-1 space-y-1 text-slate-600">
-                <p className="font-semibold text-slate-900">{detail.incidentReportSummary}</p>
+              <div className="mt-1 space-y-1 text-slate-600 dark:text-slate-400">
+                <p className="font-semibold text-slate-900 dark:text-slate-100">{detail.incidentReportSummary}</p>
                 {detail.incidentReportDetails && (
                   <p className="whitespace-pre-wrap">{detail.incidentReportDetails}</p>
                 )}
-                <p className="text-[11px] text-slate-400">
-                  Ghi nhận: {formatClaimDateTime(detail.incidentObservedAt || detail.incidentReportedAt)}
-                  {detail.incidentInspectionId ? ` • Biên bản kiểm tra #${detail.incidentInspectionId}` : ""}
+                <p className="text-[11px] text-slate-400 dark:text-slate-500">
+                  {tr("Ghi nhận", "Recorded")}:{" "}
+                  {formatClaimDateTime(detail.incidentObservedAt || detail.incidentReportedAt, isVi)}
+                  {detail.incidentInspectionId
+                    ? ` • ${tr("Biên bản kiểm tra", "Inspection Report")} #${detail.incidentInspectionId}`
+                    : ""}
                 </p>
               </div>
             ) : (
-              <p className="mt-1 text-slate-400 italic">Staff chưa lập biên bản hiện trường.</p>
+              <p className="mt-1 text-slate-400 dark:text-slate-500 italic">
+                {tr("Nhân viên chưa lập biên bản hiện trường.", "No staff field report submitted yet.")}
+              </p>
             )}
           </div>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-3 text-xs">
-          <h4 className="font-bold text-slate-900 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
-            <ShieldCheck size={14} className="text-indigo-600" />
-            Đánh giá Manager &amp; Quyết định Operations
+        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3 text-xs">
+          <h4 className="font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
+            <ShieldCheck size={14} className="text-indigo-600 dark:text-indigo-400" />
+            {tr("Đánh giá Quản lý & Quyết định Vận hành", "Manager Assessment & Operations Decision")}
           </h4>
           <div>
-            <span className="font-semibold text-slate-700 block">Kết luận trách nhiệm &amp; nguyên nhân:</span>
+            <span className="font-semibold text-slate-700 dark:text-slate-300 block">
+              {tr("Kết luận trách nhiệm & nguyên nhân:", "Liability Finding & Root Cause:")}
+            </span>
             {detail.rootCauseSummary || detail.liabilityFinding ? (
-              <div className="mt-1 space-y-1 text-slate-600">
-                <span className="inline-block rounded bg-indigo-50 px-2 py-0.5 font-semibold text-indigo-800 border border-indigo-200">
-                  {LIABILITY_LABELS[detail.liabilityFinding] || detail.liabilityFinding || "—"}
+              <div className="mt-1 space-y-1 text-slate-600 dark:text-slate-400">
+                <span className="inline-block rounded bg-indigo-50 dark:bg-indigo-950/50 px-2 py-0.5 font-semibold text-indigo-800 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+                  {getLiabilityLabel(detail.liabilityFinding, isVi)}
                 </span>
-                {detail.rootCauseSummary && <p className="text-slate-900 font-medium">{detail.rootCauseSummary}</p>}
-                {detail.assessmentNotes && <p className="text-slate-600">{detail.assessmentNotes}</p>}
-                <p className="text-[11px] text-slate-400">
-                  Đánh giá bởi: {detail.assessedByName || "—"} • {formatClaimDateTime(detail.assessedAt)}
+                {detail.rootCauseSummary && (
+                  <p className="text-slate-900 dark:text-slate-100 font-medium">{detail.rootCauseSummary}</p>
+                )}
+                {detail.assessmentNotes && <p className="text-slate-600 dark:text-slate-400">{detail.assessmentNotes}</p>}
+                <p className="text-[11px] text-slate-400 dark:text-slate-500">
+                  {tr("Đánh giá bởi", "Assessed by")}: {detail.assessedByName || "—"} •{" "}
+                  {formatClaimDateTime(detail.assessedAt, isVi)}
                 </p>
               </div>
             ) : (
-              <p className="mt-1 text-slate-400 italic">Chưa có đánh giá của Facility Manager.</p>
+              <p className="mt-1 text-slate-400 dark:text-slate-500 italic">
+                {tr("Chưa có đánh giá của Quản lý cơ sở.", "No facility manager assessment yet.")}
+              </p>
             )}
           </div>
 
           {detail.offsetConsentNote && (
-            <div className="border-t border-slate-100 pt-2">
-              <span className="font-semibold text-slate-700">Phản hồi cấn trừ của khách:</span>{" "}
-              <span className="text-slate-600">{detail.offsetConsentNote}</span>
-              <span className="block text-[11px] text-slate-400">
-                Lúc: {formatClaimDateTime(detail.offsetConsentedAt)}
+            <div className="border-t border-slate-100 dark:border-slate-800 pt-2">
+              <span className="font-semibold text-slate-700 dark:text-slate-300">
+                {tr("Phản hồi cấn trừ của khách:", "Customer Offset Response:")}
+              </span>{" "}
+              <span className="text-slate-600 dark:text-slate-400">{detail.offsetConsentNote}</span>
+              <span className="block text-[11px] text-slate-400 dark:text-slate-500">
+                {tr("Lúc", "At")}: {formatClaimDateTime(detail.offsetConsentedAt, isVi)}
               </span>
             </div>
           )}
 
           {detail.finalDecisionAt && (
-            <div className="border-t border-slate-100 pt-2">
-              <span className="font-semibold text-slate-700">
-                Quyết định cuối ({detail.finalDecisionRole || "Operations"}):
+            <div className="border-t border-slate-100 dark:border-slate-800 pt-2">
+              <span className="font-semibold text-slate-700 dark:text-slate-300">
+                {tr("Quyết định cuối", "Final Decision")} ({detail.finalDecisionRole || "Operations"}):
               </span>{" "}
-              <span className="text-slate-600">{detail.finalDecisionNote || "—"}</span>
-              <span className="block text-[11px] text-slate-400">
-                Lúc: {formatClaimDateTime(detail.finalDecisionAt)}
+              <span className="text-slate-600 dark:text-slate-400">{detail.finalDecisionNote || "—"}</span>
+              <span className="block text-[11px] text-slate-400 dark:text-slate-500">
+                {tr("Lúc", "At")}: {formatClaimDateTime(detail.finalDecisionAt, isVi)}
               </span>
             </div>
           )}
 
           {detail.payoutPaidAt && (
-            <div className="border-t border-slate-100 pt-2">
-              <span className="font-semibold text-emerald-800 flex items-center gap-1">
-                <CheckCircle2 size={13} /> Chứng từ chi trả / quyết toán:
+            <div className="border-t border-slate-100 dark:border-slate-800 pt-2">
+              <span className="font-semibold text-emerald-800 dark:text-emerald-300 flex items-center gap-1">
+                <CheckCircle2 size={13} /> {tr("Chứng từ chi trả / quyết toán:", "Payout / Settlement Proof:")}
               </span>
-              <div className="mt-1 text-slate-600 space-y-0.5">
-                <div>Mã GD / UNC: <strong className="font-mono">{detail.payoutReference || "—"}</strong></div>
-                <div>Thời điểm chi: {formatClaimDateTime(detail.payoutPaidAt)}</div>
+              <div className="mt-1 text-slate-600 dark:text-slate-400 space-y-0.5">
+                <div>
+                  {tr("Mã GD / UNC", "Transaction / Voucher Ref")}:{" "}
+                  <strong className="font-mono text-slate-900 dark:text-slate-100">
+                    {detail.payoutReference || "—"}
+                  </strong>
+                </div>
+                <div>
+                  {tr("Thời điểm chi", "Paid At")}: {formatClaimDateTime(detail.payoutPaidAt, isVi)}
+                </div>
                 {detail.proofDocumentUrl && (
                   <a
                     href={detail.proofDocumentUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1 font-semibold text-blue-600 hover:underline"
+                    className="inline-flex items-center gap-1 font-semibold text-blue-600 dark:text-blue-400 hover:underline"
                   >
-                    Xem chứng từ quyết toán <ExternalLink size={12} />
+                    {tr("Xem chứng từ quyết toán", "View settlement proof")} <ExternalLink size={12} />
                   </a>
                 )}
               </div>
@@ -312,35 +478,49 @@ export default function CompensationClaimDetailView({ detail, auditTrail = [] })
           )}
 
           {detail.withdrawnAt && (
-            <div className="border-t border-slate-100 pt-2 text-slate-500">
-              <strong>Khách rút đơn lúc {formatClaimDateTime(detail.withdrawnAt)}:</strong>{" "}
-              {detail.withdrawReason || "Không ghi lý do"}
+            <div className="border-t border-slate-100 dark:border-slate-800 pt-2 text-slate-500 dark:text-slate-400">
+              <strong>
+                {tr(
+                  `Khách rút đơn lúc ${formatClaimDateTime(detail.withdrawnAt, isVi)}:`,
+                  `Customer withdrew at ${formatClaimDateTime(detail.withdrawnAt, isVi)}:`
+                )}
+              </strong>{" "}
+              {detail.withdrawReason || tr("Không ghi lý do", "No reason provided")}
             </div>
           )}
         </div>
       </div>
 
       {/* Claimed Items + Stored Items Snapshot Viewer */}
-      <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-50 px-4 py-2.5 border-b border-slate-200">
-          <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
-            <Package size={14} className="text-blue-600" />
-            <span>Hàng hóa bị ảnh hưởng ({detail.items?.length || 0} dòng)</span>
+      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-50 dark:bg-slate-800/60 px-4 py-2.5 border-b border-slate-200 dark:border-slate-800">
+          <div className="flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-slate-100">
+            <Package size={14} className="text-blue-600 dark:text-blue-400" />
+            <span>
+              {tr(
+                `Hàng hóa bị ảnh hưởng (${detail.items?.length || 0} dòng)`,
+                `Affected Items (${detail.items?.length || 0})`
+              )}
+            </span>
           </div>
           {detail.storedItemsSnapshotJson && (
             <button
               type="button"
               onClick={() => setShowSnapshot((p) => !p)}
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1 text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 cursor-pointer whitespace-nowrap"
             >
-              <span>{showSnapshot ? "Ẩn Snapshot kho đồ" : "Xem Snapshot kho đồ lúc nộp đơn"}</span>
+              <span>
+                {showSnapshot
+                  ? tr("Ẩn Snapshot kho đồ", "Hide Inventory Snapshot")
+                  : tr("Xem Snapshot kho đồ lúc nộp đơn", "View Submission Inventory Snapshot")}
+              </span>
               {showSnapshot ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
             </button>
           )}
         </div>
 
         {showSnapshot && parsedSnapshot && (
-          <div className="border-b border-slate-200 bg-slate-900 p-3">
+          <div className="border-b border-slate-200 dark:border-slate-800 bg-slate-900 p-3">
             <pre className="max-h-56 overflow-auto font-mono text-[11px] text-emerald-300">
               {parsedSnapshot}
             </pre>
@@ -350,21 +530,21 @@ export default function CompensationClaimDetailView({ detail, auditTrail = [] })
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50/50 text-[11px] font-bold text-slate-500">
-                <th className="px-3 py-2">Tên hàng hóa</th>
-                <th className="px-3 py-2">Nguồn</th>
-                <th className="px-3 py-2">Trạng thái xác minh</th>
-                <th className="px-3 py-2 text-right">SL</th>
-                <th className="px-3 py-2 text-right">Giá trị khai báo</th>
-                <th className="px-3 py-2 text-right">Khách đề xuất</th>
-                <th className="px-3 py-2">Mô tả thiệt hại</th>
+              <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                <th className="px-3 py-2 whitespace-nowrap">{tr("Tên hàng hóa", "Item Name")}</th>
+                <th className="px-3 py-2 whitespace-nowrap">{tr("Nguồn", "Source")}</th>
+                <th className="px-3 py-2 whitespace-nowrap">{tr("Trạng thái xác minh", "Verification Status")}</th>
+                <th className="px-3 py-2 text-right whitespace-nowrap">{tr("SL", "Qty")}</th>
+                <th className="px-3 py-2 text-right whitespace-nowrap">{tr("Giá trị khai báo", "Declared Value")}</th>
+                <th className="px-3 py-2 text-right whitespace-nowrap">{tr("Khách đề xuất", "Requested")}</th>
+                <th className="px-3 py-2">{tr("Mô tả thiệt hại", "Damage Description")}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {!detail.items?.length ? (
                 <tr>
-                  <td colSpan={7} className="py-6 text-center text-slate-400">
-                    Không có dòng hàng hóa chi tiết.
+                  <td colSpan={7} className="py-6 text-center text-slate-400 dark:text-slate-500">
+                    {tr("Không có dòng hàng hóa chi tiết.", "No itemized entries recorded.")}
                   </td>
                 </tr>
               ) : (
@@ -373,36 +553,46 @@ export default function CompensationClaimDetailView({ detail, auditTrail = [] })
                     String(item.verificationStatusSnapshot || "").toLowerCase() === "verified";
                   return (
                     <tr key={item.id}>
-                      <td className="px-3 py-2 font-semibold text-slate-900">
+                      <td className="px-3 py-2 font-semibold text-slate-900 dark:text-slate-100">
                         {item.itemNameSnapshot}
                         {item.categorySnapshot && (
-                          <span className="ml-1.5 text-[10px] text-slate-400">({item.categorySnapshot})</span>
+                          <span className="ml-1.5 text-[10px] text-slate-400 dark:text-slate-500">
+                            ({item.categorySnapshot})
+                          </span>
                         )}
                       </td>
-                      <td className="px-3 py-2 font-mono text-[11px] text-slate-600">{item.itemSource}</td>
-                      <td className="px-3 py-2">
+                      <td className="px-3 py-2 font-mono text-[11px] text-slate-600 dark:text-slate-400 whitespace-nowrap">
+                        {item.itemSource}
+                      </td>
+                      <td className="px-3 py-2 whitespace-nowrap">
                         <span
-                          className={`rounded-full px-2 py-0.5 text-[10px] font-bold border ${
+                          className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-bold border whitespace-nowrap ${
                             isVerified
-                              ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                              : "bg-amber-50 text-amber-800 border-amber-200"
+                              ? "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800"
+                              : "bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800"
                           }`}
                         >
-                          {isVerified ? "Đã xác minh (verified)" : item.verificationStatusSnapshot || "unverified"}
+                          {isVerified
+                            ? tr("Đã xác minh", "Verified")
+                            : item.verificationStatusSnapshot || tr("Chưa xác minh", "Unverified")}
                         </span>
                       </td>
-                      <td className="px-3 py-2 text-right font-semibold">{item.quantityClaimed}</td>
-                      <td className="px-3 py-2 text-right text-slate-600">
+                      <td className="px-3 py-2 text-right font-semibold text-slate-800 dark:text-slate-200">
+                        {item.quantityClaimed}
+                      </td>
+                      <td className="px-3 py-2 text-right text-slate-600 dark:text-slate-400 whitespace-nowrap">
                         {item.declaredEstimatedValueSnapshot != null
-                          ? moneyFmt.format(item.declaredEstimatedValueSnapshot)
+                          ? formatClaimMoney(item.declaredEstimatedValueSnapshot, isVi)
                           : "—"}
                       </td>
-                      <td className="px-3 py-2 text-right font-semibold text-slate-900">
+                      <td className="px-3 py-2 text-right font-semibold text-slate-900 dark:text-slate-100 whitespace-nowrap">
                         {item.requestedItemAmount != null
-                          ? moneyFmt.format(item.requestedItemAmount)
+                          ? formatClaimMoney(item.requestedItemAmount, isVi)
                           : "—"}
                       </td>
-                      <td className="px-3 py-2 text-slate-600">{item.damageDescription || "—"}</td>
+                      <td className="px-3 py-2 text-slate-600 dark:text-slate-400">
+                        {item.damageDescription || "—"}
+                      </td>
                     </tr>
                   );
                 })
@@ -413,28 +603,35 @@ export default function CompensationClaimDetailView({ detail, auditTrail = [] })
       </div>
 
       {/* Evidences */}
-      <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
-        <div className="bg-slate-50 px-4 py-2.5 border-b border-slate-200 flex items-center gap-2 text-xs font-bold text-slate-800">
-          <Paperclip size={14} className="text-blue-600" />
-          <span>Chứng cứ &amp; Tài liệu đính kèm ({detail.evidences?.length || 0})</span>
+      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
+        <div className="bg-slate-50 dark:bg-slate-800/60 px-4 py-2.5 border-b border-slate-200 dark:border-slate-800 flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-slate-100">
+          <Paperclip size={14} className="text-blue-600 dark:text-blue-400" />
+          <span>
+            {tr(
+              `Chứng cứ & Tài liệu đính kèm (${detail.evidences?.length || 0})`,
+              `Evidence & Attachments (${detail.evidences?.length || 0})`
+            )}
+          </span>
         </div>
         {!detail.evidences?.length ? (
-          <p className="py-5 text-center text-xs text-slate-400">Chưa có chứng cứ đính kèm.</p>
+          <p className="py-5 text-center text-xs text-slate-400 dark:text-slate-500">
+            {tr("Chưa có chứng cứ đính kèm.", "No supporting documents attached.")}
+          </p>
         ) : (
-          <div className="divide-y divide-slate-100">
+          <div className="divide-y divide-slate-100 dark:divide-slate-800">
             {detail.evidences.map((ev) => (
               <div key={ev.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-xs">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-700">
+                    <span className="rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-700 dark:text-slate-300">
                       {ev.documentType}
                     </span>
-                    <strong className="text-slate-900">{ev.title}</strong>
-                    <span className="text-[11px] text-slate-400">({ev.fileName})</span>
+                    <strong className="text-slate-900 dark:text-slate-100">{ev.title}</strong>
+                    <span className="text-[11px] text-slate-400 dark:text-slate-500">({ev.fileName})</span>
                   </div>
-                  <div className="text-[11px] text-slate-500 mt-0.5">
-                    Bởi {ev.uploadedByName || `User #${ev.uploadedBy}`} ({ev.uploadedByRole}) •{" "}
-                    {formatClaimDateTime(ev.createdAt)}
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                    {tr("Bởi", "By")} {ev.uploadedByName || `${tr("Người dùng", "User")} #${ev.uploadedBy}`} (
+                    {ev.uploadedByRole}) • {formatClaimDateTime(ev.createdAt, isVi)}
                     {ev.description ? ` — ${ev.description}` : ""}
                   </div>
                 </div>
@@ -442,9 +639,9 @@ export default function CompensationClaimDetailView({ detail, auditTrail = [] })
                   href={ev.objectUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-700 hover:bg-blue-100"
+                  className="inline-flex items-center gap-1 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/50 px-2.5 py-1 text-[11px] font-semibold text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/60 whitespace-nowrap"
                 >
-                  Mở tệp <ExternalLink size={12} />
+                  {tr("Mở tệp", "Open file")} <ExternalLink size={12} />
                 </a>
               </div>
             ))}
@@ -453,39 +650,49 @@ export default function CompensationClaimDetailView({ detail, auditTrail = [] })
       </div>
 
       {/* Audit Trail Timeline */}
-      <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
-        <div className="bg-slate-50 px-4 py-2.5 border-b border-slate-200 flex items-center justify-between text-xs font-bold text-slate-800">
+      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
+        <div className="bg-slate-50 dark:bg-slate-800/60 px-4 py-2.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs font-bold text-slate-800 dark:text-slate-100">
           <span className="inline-flex items-center gap-2">
-            <History size={14} className="text-slate-600" />
-            Nhật ký kiểm toán hồ sơ (Audit Trail)
+            <History size={14} className="text-slate-600 dark:text-slate-400" />
+            {tr("Nhật ký kiểm toán hồ sơ (Audit Trail)", "Claim Audit Trail")}
           </span>
-          <span className="text-[11px] font-normal text-slate-500">{timeline.length} sự kiện</span>
+          <span className="text-[11px] font-normal text-slate-500 dark:text-slate-400 whitespace-nowrap">
+            {tr(`${timeline.length} sự kiện`, `${timeline.length} ${timeline.length === 1 ? "event" : "events"}`)}
+          </span>
         </div>
         {timeline.length === 0 ? (
-          <p className="py-5 text-center text-xs text-slate-400">Chưa có bản ghi kiểm toán.</p>
+          <p className="py-5 text-center text-xs text-slate-400 dark:text-slate-500">
+            {tr("Chưa có bản ghi kiểm toán.", "No audit records yet.")}
+          </p>
         ) : (
-          <div className="divide-y divide-slate-100 max-h-72 overflow-y-auto">
+          <div className="divide-y divide-slate-100 dark:divide-slate-800 max-h-72 overflow-y-auto">
             {timeline.map((log) => {
               const isOpen = expandedAuditId === log.auditLogId;
               return (
                 <div key={log.auditLogId} className="px-4 py-2.5 text-xs">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-[10px] font-bold rounded bg-blue-50 text-blue-700 border border-blue-200 px-2 py-0.5">
+                      <span className="font-mono text-[10px] font-bold rounded bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 px-2 py-0.5 whitespace-nowrap">
                         {log.action}
                       </span>
-                      <strong className="text-slate-800">{log.actorName || `User #${log.actorUserId ?? "System"}`}</strong>
-                      <span className="text-[11px] text-slate-400">({log.actorRole || "system"})</span>
+                      <strong className="text-slate-800 dark:text-slate-100">
+                        {log.actorName || `${tr("Người dùng", "User")} #${log.actorUserId ?? tr("Hệ thống", "System")}`}
+                      </strong>
+                      <span className="text-[11px] text-slate-400 dark:text-slate-500">
+                        ({log.actorRole || "system"})
+                      </span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className="text-[11px] text-slate-500">{formatClaimDateTime(log.occurredAt)}</span>
+                      <span className="text-[11px] text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                        {formatClaimDateTime(log.occurredAt, isVi)}
+                      </span>
                       {(log.oldValuesJson || log.newValuesJson) && (
                         <button
                           type="button"
                           onClick={() => setExpandedAuditId(isOpen ? null : log.auditLogId)}
-                          className="text-[11px] font-semibold text-blue-600 hover:underline cursor-pointer"
+                          className="text-[11px] font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer whitespace-nowrap"
                         >
-                          {isOpen ? "Ẩn JSON" : "Chi tiết"}
+                          {isOpen ? tr("Ẩn JSON", "Hide JSON") : tr("Chi tiết", "Details")}
                         </button>
                       )}
                     </div>
@@ -493,13 +700,13 @@ export default function CompensationClaimDetailView({ detail, auditTrail = [] })
                   {isOpen && (
                     <div className="mt-2 grid gap-2 sm:grid-cols-2">
                       {log.oldValuesJson && (
-                        <pre className="rounded bg-slate-50 border border-slate-200 p-2 font-mono text-[10px] text-slate-600 overflow-auto max-h-36">
-                          OLD: {log.oldValuesJson}
+                        <pre className="rounded bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-2 font-mono text-[10px] text-slate-600 dark:text-slate-300 overflow-auto max-h-36">
+                          {tr("CŨ", "OLD")}: {log.oldValuesJson}
                         </pre>
                       )}
                       {log.newValuesJson && (
-                        <pre className="rounded bg-slate-50 border border-slate-200 p-2 font-mono text-[10px] text-slate-800 overflow-auto max-h-36">
-                          NEW: {log.newValuesJson}
+                        <pre className="rounded bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-2 font-mono text-[10px] text-slate-800 dark:text-slate-100 overflow-auto max-h-36">
+                          {tr("MỚI", "NEW")}: {log.newValuesJson}
                         </pre>
                       )}
                     </div>

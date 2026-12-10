@@ -10,7 +10,8 @@ import { ADMIN_ROLES, MANAGER_ROLES, OPERATIONS_ROLES, STAFF_ROLES, hasAnyRole }
  */
 export function RequireAuth({ allowedRoles, children }) {
   const { user, loading, logout } = useAuth();
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
+  const isVi = lang === "vi";
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -22,7 +23,7 @@ export function RequireAuth({ allowedRoles, children }) {
             progress_activity
           </span>
           <span className="text-[13px] font-semibold text-[#58657a] dark:text-zinc-400">
-            {t("common.checking_credentials", "Đang xác thực thông tin đăng nhập...")}
+            {t("common.checking_credentials", isVi ? "Đang xác thực thông tin đăng nhập..." : "Verifying credentials...")}
           </span>
         </div>
       </div>
@@ -55,22 +56,28 @@ export function RequireAuth({ allowedRoles, children }) {
               <span className="material-symbols-outlined text-[28px]">lock</span>
             </div>
             <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">
-              {t("common.access_restricted", "Quyền truy cập bị giới hạn")}
+              {t("common.access_restricted", isVi ? "Quyền truy cập bị giới hạn" : "Access Restricted")}
             </h2>
             <p className="mt-2 text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
               {isTargetingAdmin
-                ? "Trang này yêu cầu quyền Quản trị viên hệ thống (System Administrator). Tài khoản hiện tại của bạn không có quyền truy cập."
+                ? isVi
+                  ? "Trang này yêu cầu quyền Quản trị viên hệ thống. Tài khoản hiện tại của bạn không có quyền truy cập."
+                  : "This page requires System Administrator privileges. Your current account does not have access."
                 : isTargetingOperations
-                ? "Trang này yêu cầu quyền Quản lý Vận hành Kinh doanh (Business Operations Manager). Tài khoản hiện tại của bạn không có quyền truy cập."
-                : "Bạn không có quyền thực hiện hoặc xem nội dung của trang này."}
+                ? isVi
+                  ? "Trang này yêu cầu quyền Quản lý Điều hành Kinh doanh. Tài khoản hiện tại của bạn không có quyền truy cập."
+                  : "This page requires Business Operations Manager privileges. Your current account does not have access."
+                : isVi
+                ? "Bạn không có quyền thực hiện hoặc xem nội dung của trang này."
+                : "You do not have permission to view or perform actions on this page."}
             </p>
 
             <div className="mt-3 rounded-lg bg-zinc-50 dark:bg-zinc-800/60 p-2.5 text-left text-[11px] text-zinc-600 dark:text-zinc-300 space-y-1">
               <div>
-                <strong>Tài khoản:</strong> {user.email}
+                <strong>{isVi ? "Tài khoản:" : "Account:"}</strong> {user.email}
               </div>
               <div>
-                <strong>Vai trò:</strong> {user.roles?.join(", ") || "User"}
+                <strong>{isVi ? "Vai trò:" : "Role:"}</strong> {user.roles?.join(", ") || (isVi ? "Người dùng" : "User")}
               </div>
             </div>
 
@@ -84,7 +91,9 @@ export function RequireAuth({ allowedRoles, children }) {
                   }}
                   className="w-full rounded-xl bg-zinc-900 dark:bg-zinc-100 py-2.5 text-xs font-bold text-white dark:text-zinc-900 shadow-sm hover:opacity-90 transition cursor-pointer"
                 >
-                  Đăng nhập bằng tài khoản Quản trị viên (admin@gmail.com)
+                  {isVi
+                    ? "Đăng nhập bằng tài khoản Quản trị viên (admin@gmail.com)"
+                    : "Sign in as System Administrator (admin@gmail.com)"}
                 </button>
               )}
               {isTargetingOperations && (
@@ -96,7 +105,9 @@ export function RequireAuth({ allowedRoles, children }) {
                   }}
                   className="w-full rounded-xl bg-zinc-900 dark:bg-zinc-100 py-2.5 text-xs font-bold text-white dark:text-zinc-900 shadow-sm hover:opacity-90 transition cursor-pointer"
                 >
-                  Đăng nhập bằng tài khoản Điều hành (operations@gmail.com)
+                  {isVi
+                    ? "Đăng nhập bằng tài khoản Điều hành (operations@gmail.com)"
+                    : "Sign in as Business Operations (operations@gmail.com)"}
                 </button>
               )}
               {isOperations && (
@@ -104,7 +115,7 @@ export function RequireAuth({ allowedRoles, children }) {
                   to="/ops-overview"
                   className="w-full rounded-xl border border-zinc-200 dark:border-zinc-700 py-2.5 text-xs font-bold text-zinc-800 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-800 transition"
                 >
-                  Về Cổng Điều hành Kinh doanh (Operations)
+                  {isVi ? "Về Cổng Điều hành Kinh doanh" : "Go to Business Operations Console"}
                 </Link>
               )}
               {isAdmin && (
@@ -112,7 +123,7 @@ export function RequireAuth({ allowedRoles, children }) {
                   to="/admin-users"
                   className="w-full rounded-xl border border-zinc-200 dark:border-zinc-700 py-2.5 text-xs font-bold text-zinc-800 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-800 transition"
                 >
-                  Về Cổng Quản trị Hệ thống (Users & Roles)
+                  {isVi ? "Về Cổng Quản trị Hệ thống" : "Go to System Admin Console"}
                 </Link>
               )}
               {isManager && (
@@ -120,7 +131,7 @@ export function RequireAuth({ allowedRoles, children }) {
                   to="/manager-dashboard"
                   className="w-full rounded-xl border border-zinc-200 dark:border-zinc-700 py-2.5 text-xs font-bold text-zinc-800 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-800 transition"
                 >
-                  Về Bảng điều khiển Quản lý cơ sở
+                  {isVi ? "Về Bảng điều khiển Quản lý cơ sở" : "Go to Facility Manager Dashboard"}
                 </Link>
               )}
               {isStaff && !isManager && (
@@ -128,14 +139,14 @@ export function RequireAuth({ allowedRoles, children }) {
                   to="/staff-dashboard"
                   className="w-full rounded-xl border border-zinc-200 dark:border-zinc-700 py-2.5 text-xs font-bold text-zinc-800 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-800 transition"
                 >
-                  Về Bảng điều khiển Nhân viên
+                  {isVi ? "Về Bảng điều khiển Nhân viên" : "Go to Staff Dashboard"}
                 </Link>
               )}
               <Link
                 to="/"
                 className="w-full py-2 text-xs font-semibold text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 transition"
               >
-                Về Trang chủ
+                {isVi ? "Về Trang chủ" : "Back to Home"}
               </Link>
             </div>
           </div>

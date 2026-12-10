@@ -227,8 +227,8 @@ function findBestUnitTypeId(unitTypes, categoryName, areaM2) {
   return best ? String(best.id) : "1";
 }
 
-// Chuẩn hóa nhãn Loại kho (Việt hóa nếu fallback từ UnitType tiếng Anh hoặc tên kỹ thuật)
-function getDisplayCategoryName(unit) {
+// Chuẩn hóa nhãn Loại kho (giữ tên chuẩn cho pricing config và hiển thị song ngữ)
+function getCanonicalCategoryName(unit) {
   if (!unit) return "Kho hàng khô";
   const rawCat = String(unit.storageCategory || unit.categoryName || unit.unitTypeName || "").trim();
   if (!rawCat) return "Kho hàng khô";
@@ -242,14 +242,35 @@ function getDisplayCategoryName(unit) {
   return rawCat;
 }
 
-// Tách nhãn Loại kho & Kích thước từ thông tin thực tế của ô kho
-function getUnitTypeAndSizeLabels(unitTypes, unit) {
-  const typeLabel = getDisplayCategoryName(unit);
-  const len = Number(unit.customLengthM ?? unit.lengthM ?? 2);
-  const wid = Number(unit.customWidthM ?? unit.widthM ?? 1.5);
-  const area = Number(unit.customAreaM2 ?? unit.areaM2 ?? (len * wid).toFixed(2));
-  const sizeLabel = `${len}m × ${wid}m (${area} m²)`;
-  return { typeLabel, sizeLabel };
+function getDisplayCategoryName(unit, isVi = true) {
+  const canonical = getCanonicalCategoryName(unit);
+  if (isVi) return canonical;
+  const lower = canonical.toLowerCase();
+  if (lower.includes("mát") || lower.includes("điều hòa") || lower.includes("climate")) return "Climate-Controlled";
+  if (lower.includes("lạnh") || lower.includes("thủy hải sản") || lower.includes("cold") || lower.includes("seafood")) return "Cold / Seafood Storage";
+  if (lower.includes("sưởi") || lower.includes("warm") || lower.includes("heat")) return "Heated Storage";
+  if (lower.includes("hóa chất") || lower.includes("chemical")) return "Chemical Storage";
+  if (lower.includes("khô") || lower.includes("dry")) return "Dry Storage";
+  if (lower.includes("locker") || lower.includes("tủ")) return "Smart Locker";
+  return canonical;
+}
+
+function formatMapStatusLabel(status, isVi = true) {
+  const key = String(status || "").toLowerCase().trim();
+  if (isVi) {
+    if (key === "available") return "trống";
+    if (key === "occupied") return "đang thuê";
+    if (key === "reserved") return "đã đặt";
+    if (key === "pending_inspection") return "nghiệm thu";
+    if (key === "out_of_service") return "tạm ngưng";
+    if (key === "maintenance") return "bảo trì";
+    if (key === "cleaning") return "vệ sinh";
+    return STATUS_VI_MAP[key] || key;
+  }
+  if (key === "pending_inspection") return "pending";
+  if (key === "out_of_service") return "out of svc";
+  if (key === "maintenance") return "maint.";
+  return STATUS_EN_MAP[key]?.toLowerCase() || key;
 }
 
 function mapStatusStyle(status) {
@@ -258,14 +279,6 @@ function mapStatusStyle(status) {
   if (key === "occupied") return "border-indigo-300 bg-indigo-50 text-indigo-800 shadow-xs";
   if (key === "reserved") return "border-amber-300 bg-amber-50 text-amber-800 shadow-xs";
   return "border-rose-300 bg-rose-50 text-rose-800 shadow-xs";
-}
-
-function formatMapStatusLabel(status) {
-  const key = String(status || "").toLowerCase().trim();
-  if (key === "pending_inspection") return "pending";
-  if (key === "out_of_service") return "out of svc";
-  if (key === "maintenance") return "maint.";
-  return key;
 }
 
 function getNextUnitCode(existingUnits, zone = "A", floor = "1", offset = 0) {
@@ -370,7 +383,7 @@ export default function ManagerUnits() {
       });
       setUnits(page?.items ?? []);
     } catch (err) {
-      setError(err?.message || "Không thể tải danh sách ô kho.");
+      setError(err?.message || (isVi ? "Không thể tải danh sách ô kho." : "Unable to load storage units."));
     } finally {
       setLoadingUnits(false);
     }
@@ -386,7 +399,7 @@ export default function ManagerUnits() {
     try {
       setLayout(await managerService.getMapLayout(facilityId));
     } catch (err) {
-      setError(err?.message || "Không thể tải sơ đồ mặt bằng.");
+      setError(err?.message || (isVi ? "Không thể tải sơ đồ mặt bằng." : "Unable to load floor plan."));
     } finally {
       setLoadingLayout(false);
     }
@@ -476,7 +489,7 @@ export default function ManagerUnits() {
     setEditingUnitId(unit.id);
     setPendingDrop(null);
     const { notes, imageUrl } = parseNotesAndImage(unit.notes, unit.imageUrl);
-    const cat = getDisplayCategoryName(unit);
+    const cat = getCanonicalCategoryName(unit);
     const len = Number(unit.customLengthM ?? unit.lengthM) || 2;
     const wid = Number(unit.customWidthM ?? unit.widthM) || 1.5;
     const hei = Number(unit.customHeightM ?? unit.heightM) || 2.5;
@@ -848,13 +861,13 @@ export default function ManagerUnits() {
   const zoneAreas = useMemo(() => {
     if (!layout?.areas?.length) {
       return [
-        { code: "F1-ZA", name: "Floor 1 - Zone A", areaId: 1 },
-        { code: "F1-ZB", name: "Floor 1 - Zone B", areaId: 2 },
-        { code: "F2-ZA", name: "Floor 2 - Zone A", areaId: 3 },
+        { code: "F1-ZA", name: isVi ? "Tầng 1 - Khu A" : "Floor 1 - Zone A", areaId: 1 },
+        { code: "F1-ZB", name: isVi ? "Tầng 1 - Khu B" : "Floor 1 - Zone B", areaId: 2 },
+        { code: "F2-ZA", name: isVi ? "Tầng 2 - Khu A" : "Floor 2 - Zone A", areaId: 3 },
       ];
     }
     return layout.areas;
-  }, [layout]);
+  }, [layout, isVi]);
 
   const selectedUnit = useMemo(() => {
     if (!selectedMapUnitId) return null;
@@ -960,14 +973,15 @@ export default function ManagerUnits() {
                   </tr>
                 ) : (
                   units.map((unit) => {
-                    const displayCategory = getDisplayCategoryName(unit);
+                    const canonicalCategory = getCanonicalCategoryName(unit);
+                    const displayCategory = getDisplayCategoryName(unit, isVi);
                     const len = Number(unit.customLengthM ?? unit.lengthM ?? 2);
                     const wid = Number(unit.customWidthM ?? unit.widthM ?? 1.5);
                     const area = Number(unit.customAreaM2 ?? unit.areaM2 ?? (len * wid).toFixed(2));
                     const displaySize = `${len}m × ${wid}m (${area} m²)`;
 
                     const matchedCat = (pricingConfig.categories || []).find(
-                      (c) => c.name?.toLowerCase() === displayCategory.toLowerCase()
+                      (c) => c.name?.toLowerCase() === canonicalCategory.toLowerCase()
                     );
                     const surcharge = Number(matchedCat?.surchargeAmount ?? unit.categorySurcharge ?? 0);
                     const basePerSqm = Number(unit.basePricePerSqm ?? pricingConfig.pricePerSquareMeter ?? 100);
@@ -975,17 +989,17 @@ export default function ManagerUnits() {
 
                     return (
                     <tr key={unit.id} className="hover:bg-slate-50/70 transition-colors">
-                      <td className="px-3.5 py-2.5 font-bold text-slate-900">{unit.unitCode}</td>
+                      <td className="px-3.5 py-2.5 font-bold text-slate-900 whitespace-nowrap">{unit.unitCode}</td>
                       <td className="px-3.5 py-2.5 font-semibold text-slate-800" title={displayCategory}>
-                        <span className="inline-flex items-center rounded-md bg-slate-100 border border-slate-200 px-2 py-0.5 text-[11px] font-bold text-slate-800">
+                        <span className="inline-flex items-center whitespace-nowrap rounded-md bg-slate-100 border border-slate-200 px-2 py-0.5 text-[11px] font-bold text-slate-800">
                           {displayCategory}
                         </span>
                       </td>
-                      <td className="px-3.5 py-2.5 text-slate-700 font-mono text-[11px]" title={displaySize}>{displaySize}</td>
-                      <td className="px-3.5 py-2.5 text-right font-mono text-xs font-bold text-blue-600">
+                      <td className="px-3.5 py-2.5 text-slate-700 font-mono text-[11px] whitespace-nowrap" title={displaySize}>{displaySize}</td>
+                      <td className="px-3.5 py-2.5 text-right font-mono text-xs font-bold text-blue-600 whitespace-nowrap">
                         {formatVnd(calculatedPrice)}
                       </td>
-                      <td className="px-3.5 py-2.5 text-slate-600">
+                      <td className="px-3.5 py-2.5 text-slate-600 whitespace-nowrap">
                         <span className="font-semibold text-slate-800">{unit.zoneLabel || "A"}</span> / {isVi ? "Tầng" : "Floor"} {unit.floorLabel || "1"}
                       </td>
                       <td className="px-3.5 py-2.5">
@@ -996,7 +1010,7 @@ export default function ManagerUnits() {
                           className="w-40"
                         />
                       </td>
-                      <td className="px-3.5 py-2.5">
+                      <td className="px-3.5 py-2.5 whitespace-nowrap">
                         <label className="inline-flex items-center gap-1.5 cursor-pointer text-xs">
                           <input
                             type="checkbox"
@@ -1009,11 +1023,11 @@ export default function ManagerUnits() {
                           </span>
                         </label>
                       </td>
-                      <td className="px-3.5 py-2.5 text-right space-x-1.5">
+                      <td className="px-3.5 py-2.5 text-right whitespace-nowrap space-x-1.5">
                         <button
                           type="button"
                           onClick={() => openEditUnit(unit)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
+                          className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
                         >
                           {t("common.edit", isVi ? "Sửa" : "Edit")}
                         </button>
@@ -1021,7 +1035,7 @@ export default function ManagerUnits() {
                           type="button"
                           disabled={isDeletingUnit}
                           onClick={() => handleDeleteUnit(unit.id)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100 transition cursor-pointer disabled:opacity-40"
+                          className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100 transition cursor-pointer disabled:opacity-40"
                         >
                           <Trash2 size={12} />
                           <span>{t("common.delete", isVi ? "Xóa" : "Delete")}</span>
@@ -1104,7 +1118,7 @@ export default function ManagerUnits() {
                 <div className="relative min-h-[480px] min-w-[820px] overflow-hidden rounded-xl border border-white/80 bg-[linear-gradient(rgba(65,103,146,0.12)_1px,transparent_1px),linear-gradient(90deg,rgba(65,103,146,0.12)_1px,transparent_1px)] bg-[size:32px_32px]">
                   {/* Floor Plan Badge */}
                   <div className="absolute left-5 top-3.5 z-20 rounded-lg bg-slate-900/90 px-3.5 py-1.5 text-[10px] font-bold text-white shadow-md">
-                    {layout?.facilityName || "FACILITY"} · {isVi ? "BẢN ĐỒ MẶT BẰNG" : "FLOOR PLAN"}
+                    {layout?.facilityName || (isVi ? "CƠ SỞ" : "FACILITY")} · {isVi ? "BẢN ĐỒ MẶT BẰNG" : "FLOOR PLAN"}
                   </div>
 
                   {/* Legend */}
@@ -1202,7 +1216,7 @@ export default function ManagerUnits() {
                                       );
                                     }}
                                     onClick={() => setSelectedMapUnitId(occupyingUnit.unitId)}
-                                    title={`${occupyingUnit.unitCode} (${occupyingUnit.physicalStatus}) - ${isVi ? "Kéo để đổi ô lưới" : "Drag to change slot"}`}
+                                    title={`${occupyingUnit.unitCode} (${isVi ? (STATUS_VI_MAP[occupyingUnit.physicalStatus] || occupyingUnit.physicalStatus) : (STATUS_EN_MAP[occupyingUnit.physicalStatus] || occupyingUnit.physicalStatus)}) - ${isVi ? "Kéo để đổi ô lưới" : "Drag to change slot"}`}
                                     className={`absolute flex flex-col items-center justify-center rounded-lg border text-[10px] font-bold tracking-tight transition duration-150 cursor-grab hover:scale-102 hover:shadow-md overflow-hidden ${mapStatusStyle(occupyingUnit.physicalStatus)} ${
                                       selected ? "ring-2 ring-blue-600 shadow-md z-20" : "z-10 shadow-xs"
                                     }`}
@@ -1214,7 +1228,7 @@ export default function ManagerUnits() {
                                     }}
                                   >
                                     <span className="truncate max-w-full px-1">{occupyingUnit.unitCode}</span>
-                                    <span className="truncate max-w-full px-0.5 text-[8px] font-normal opacity-75">{formatMapStatusLabel(occupyingUnit.physicalStatus)}</span>
+                                    <span className="truncate max-w-full px-0.5 text-[8px] font-normal opacity-75">{formatMapStatusLabel(occupyingUnit.physicalStatus, isVi)}</span>
                                   </div>
                                 );
                               }
@@ -1265,8 +1279,8 @@ export default function ManagerUnits() {
                     <span className="font-bold text-blue-900 text-sm">
                       {isVi ? `Đang chọn: ${selectedUnit.unitCode}` : `Selected: ${selectedUnit.unitCode}`}
                     </span>
-                    <span className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${mapStatusStyle(selectedUnit.physicalStatus)}`}>
-                      {selectedUnit.physicalStatus}
+                    <span className={`whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-semibold border ${mapStatusStyle(selectedUnit.physicalStatus)}`}>
+                      {isVi ? (STATUS_VI_MAP[selectedUnit.physicalStatus] || selectedUnit.physicalStatus) : (STATUS_EN_MAP[selectedUnit.physicalStatus] || selectedUnit.physicalStatus)}
                     </span>
                   </div>
 
@@ -1316,7 +1330,7 @@ export default function ManagerUnits() {
                   type="button"
                   onClick={() => { setShowUnitForm(false); setPendingDrop(null); }}
                   className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer"
-                  aria-label="Close modal"
+                  aria-label={isVi ? "Đóng hộp thoại" : "Close modal"}
                 >
                   <X size={18} />
                 </button>
@@ -1380,7 +1394,7 @@ export default function ManagerUnits() {
                         step="0.1"
                         min="0.5"
                         required
-                        placeholder="VD: 10"
+                        placeholder={isVi ? "VD: 10" : "e.g. 10"}
                         value={unitForm.lengthM}
                         onChange={(e) => setUnitForm((p) => ({ ...p, lengthM: e.target.value === "" ? "" : Number(e.target.value) }))}
                         className="w-full rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-xs font-semibold text-slate-900 dark:text-zinc-100 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
@@ -1395,7 +1409,7 @@ export default function ManagerUnits() {
                         step="0.1"
                         min="0.5"
                         required
-                        placeholder="VD: 2"
+                        placeholder={isVi ? "VD: 2" : "e.g. 2"}
                         value={unitForm.widthM}
                         onChange={(e) => setUnitForm((p) => ({ ...p, widthM: e.target.value === "" ? "" : Number(e.target.value) }))}
                         className="w-full rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-xs font-semibold text-slate-900 dark:text-zinc-100 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
@@ -1409,7 +1423,7 @@ export default function ManagerUnits() {
                         type="number"
                         step="0.1"
                         min="0.5"
-                        placeholder="VD: 2.5"
+                        placeholder={isVi ? "VD: 2.5" : "e.g. 2.5"}
                         value={unitForm.heightM}
                         onChange={(e) => setUnitForm((p) => ({ ...p, heightM: e.target.value === "" ? "" : Number(e.target.value) }))}
                         className="w-full rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-xs font-semibold text-slate-900 dark:text-zinc-100 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
@@ -1509,7 +1523,7 @@ export default function ManagerUnits() {
                     <div className="mt-2 flex items-center gap-3 rounded-xl border border-slate-200 p-2 bg-slate-50">
                       <img
                         src={unitForm.imageUrl}
-                        alt="Preview kho"
+                        alt={isVi ? "Xem trước ảnh kho" : "Unit preview"}
                         className="h-12 w-16 rounded-lg object-cover border border-slate-200 shrink-0"
                         onError={(e) => { e.currentTarget.style.display = 'none'; }}
                       />

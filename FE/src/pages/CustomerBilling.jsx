@@ -10,7 +10,9 @@ import PageBackground from "../components/PageBackground";
 
 function CustomerBilling() {
   const navigate = useNavigate();
-  const { t, translateStatus } = useLanguage();
+  const { t, translateStatus, lang } = useLanguage();
+  const isVi = lang === "vi";
+  const tr = (vi, en) => (isVi ? vi : en);
   const {
     invoiceTabs,
     activeTab,
@@ -30,15 +32,26 @@ function CustomerBilling() {
     if (actionLoading || !inv.canCancel) return;
     const isPaidRsv = inv.reservationId && inv.status === "paid";
     const confirmMsg = isPaidRsv
-      ? "Bạn có chắc chắn muốn hủy đơn đặt chỗ đã thanh toán này? Yêu cầu hoàn tiền sẽ được tự động gửi đến Quản lý cơ sở để xử lý hoàn tiền cho bạn."
-      : "Bạn có chắc chắn muốn hủy giao dịch chờ thanh toán này?";
+      ? tr(
+          "Bạn có chắc chắn muốn hủy đơn đặt chỗ đã thanh toán này? Yêu cầu hoàn tiền sẽ được tự động gửi đến Quản lý cơ sở để xử lý hoàn tiền cho bạn.",
+          "Are you sure you want to cancel this paid reservation? A refund request will automatically be sent to the Facility Manager."
+        )
+      : tr(
+          "Bạn có chắc chắn muốn hủy giao dịch chờ thanh toán này?",
+          "Are you sure you want to cancel this pending payment?"
+        );
     if (!window.confirm(confirmMsg)) return;
     setActionLoading(inv.id);
     try {
       if (inv.renewalId) {
         await rentalService.cancelRenewal(inv.renewalId);
       } else if (inv.reservationId) {
-        await reservationService.cancelReservation(inv.reservationId, isPaidRsv ? "Khách hàng hủy đơn đặt chỗ đã thanh toán trên trang Billing" : "Khách hàng hủy trên trang Billing");
+        await reservationService.cancelReservation(
+          inv.reservationId,
+          isPaidRsv
+            ? tr("Khách hàng hủy đơn đặt chỗ đã thanh toán trên trang Billing", "Customer cancelled paid reservation from Billing page")
+            : tr("Khách hàng hủy trên trang Billing", "Customer cancelled from Billing page")
+        );
       } else if (inv.invoiceId) {
         await rentalService.cancelInvoice(inv.invoiceId);
       }
@@ -47,7 +60,7 @@ function CustomerBilling() {
       }
     } catch (err) {
       await reloadInvoices();
-      alert(err?.message || "Không thể hủy giao dịch. Vui lòng thử lại.");
+      alert(err?.message || tr("Không thể hủy giao dịch. Vui lòng thử lại.", "Unable to cancel transaction. Please try again."));
     } finally {
       setActionLoading(null);
     }
@@ -219,8 +232,8 @@ function CustomerBilling() {
                           <span className="inline-flex items-center gap-1.5 rounded-full whitespace-nowrap border border-[#fecdca] bg-[#fff1f1] px-2.5 py-0.5 text-[11px] font-bold text-[#b3261e]">
                             <span className="h-1.5 w-1.5 rounded-full bg-[#d92d20]"></span>
                             {inv.rawStatus === "cancelled"
-                              ? t("status.cancelled", "Đã hủy")
-                              : t("billing.payment_failed", "Thất bại")}
+                              ? t("status.cancelled", tr("Đã hủy", "Cancelled"))
+                              : t("billing.payment_failed", tr("Thất bại", "Failed"))}
                           </span>
                         ) : inv.status === "expired" ? (
                           <span className="inline-flex items-center gap-1.5 rounded-full whitespace-nowrap border border-[#fecdca] bg-[#fff5f5] px-2.5 py-0.5 text-[11px] font-bold text-[#b42318]">
@@ -230,7 +243,7 @@ function CustomerBilling() {
                         ) : (
                           <span className="inline-flex items-center gap-1.5 rounded-full whitespace-nowrap border border-[#fedf89] bg-[#fffcf5] px-2.5 py-0.5 text-[11px] font-bold text-[#b54708]">
                             <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#f79009] animate-pulse"></span>
-                            {inv.requiresReconciliation ? t("billing.awaiting_reconciliation", "Đã nhận được thanh toán · Đang chờ đối chiếu") : translateStatus(inv.status)}
+                            {inv.requiresReconciliation ? t("billing.awaiting_reconciliation", tr("Đã nhận được thanh toán · Đang chờ đối chiếu", "Payment received · Awaiting reconciliation")) : translateStatus(inv.status)}
                           </span>
                         )}
                       </td>
@@ -277,13 +290,13 @@ function CustomerBilling() {
                               type="button"
                               onClick={() => handleCancelInvoice(inv)}
                               disabled={actionLoading === inv.id}
-                              className="inline-flex h-8 items-center justify-center gap-1 rounded-[8px] border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 px-2.5 text-[12px] font-semibold shadow-xs transition active:scale-[0.98] disabled:opacity-50 cursor-pointer"
-                              title="Hủy đặt chỗ & Yêu cầu hoàn tiền"
+                              className="inline-flex h-8 whitespace-nowrap items-center justify-center gap-1 rounded-[8px] border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 px-2.5 text-[12px] font-semibold shadow-xs transition active:scale-[0.98] disabled:opacity-50 cursor-pointer"
+                              title={tr("Hủy đặt chỗ & Yêu cầu hoàn tiền", "Cancel reservation & request refund")}
                             >
                               <span className="material-symbols-outlined text-[15px]">
                                 cancel
                               </span>
-                              {actionLoading === inv.id ? t("common.loading", "...") : t("common.cancel", "Hủy đặt chỗ")}
+                              {actionLoading === inv.id ? t("common.loading", "...") : t("common.cancel", tr("Hủy đặt chỗ", "Cancel"))}
                             </button>
                           )}
                           {inv.isRenewal && (inv.status === "expired" || inv.status === "failed") && (

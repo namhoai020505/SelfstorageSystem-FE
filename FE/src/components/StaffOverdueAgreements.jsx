@@ -4,11 +4,6 @@ import staffAgreementService from "../api/staffAgreementService";
 import StaffLockAccess from "./StaffLockAccess";
 import { useAuth } from "../context/AuthContext";
 
-function formatMoney(value) {
-  if (value == null) return "—";
-  return new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(value);
-}
-
 function overdueDays(endDate) {
   if (!endDate) return null;
   const end = new Date(`${endDate}T00:00:00`);
@@ -17,7 +12,10 @@ function overdueDays(endDate) {
 }
 
 export default function StaffOverdueAgreements({ initialFacilityId = "" }) {
-  const { t } = useLanguage();
+  const { t, lang, formatCurrency } = useLanguage();
+  const isVi = lang === "vi";
+  const tr = (vi, en) => (isVi ? vi : en);
+  const formatMoney = (value) => (value == null ? "—" : formatCurrency(value));
   const { user } = useAuth();
   const effectiveFacilityId = String(initialFacilityId || user?.facilityId || "");
   const [agreements, setAgreements] = useState([]);
@@ -33,7 +31,7 @@ export default function StaffOverdueAgreements({ initialFacilityId = "" }) {
       const data = await staffAgreementService.getOverdueAgreements(id);
       if (currentRequest === requestId.current) setAgreements(data);
     } catch (err) {
-      if (currentRequest === requestId.current) setError(err.message || "Unable to load overdue agreements.");
+      if (currentRequest === requestId.current) setError(err.message || tr("Không thể tải danh sách hợp đồng quá hạn.", "Unable to load overdue agreements."));
     } finally {
       if (currentRequest === requestId.current) setLoading(false);
     }
@@ -51,8 +49,8 @@ export default function StaffOverdueAgreements({ initialFacilityId = "" }) {
         <div className="flex items-center gap-2">
           <h2 className="text-sm font-bold text-slate-900">{t("nav.overdue", "Công nợ quá hạn")}</h2>
           {!loading && (
-            <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-bold text-red-700">
-              {agreements.length} cases
+            <span className="whitespace-nowrap rounded-full bg-red-100 px-2 py-0.5 text-xs font-bold text-red-700">
+              {agreements.length} {tr("hợp đồng", "cases")}
             </span>
           )}
         </div>
@@ -60,9 +58,9 @@ export default function StaffOverdueAgreements({ initialFacilityId = "" }) {
           type="button"
           onClick={() => load(effectiveFacilityId)}
           disabled={loading}
-          className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition disabled:opacity-50"
+          className="whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition disabled:opacity-50"
         >
-          {loading ? "Refreshing..." : "Refresh"}
+          {loading ? tr("Đang tải...", "Refreshing...") : tr("Làm mới", "Refresh")}
         </button>
       </div>
 
@@ -81,17 +79,17 @@ export default function StaffOverdueAgreements({ initialFacilityId = "" }) {
               <article key={agreement.agreementId} className="rounded-xl border border-red-200 bg-red-50/50 p-3 text-xs">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
-                    <h3 className="font-bold">{agreement.agreementNo || `Agreement #${agreement.agreementId}`}</h3>
-                    <p className="text-[11px] text-[#58657a]">Unit {agreement.unitCode || agreement.storageUnitId}</p>
+                    <h3 className="font-bold">{agreement.agreementNo || `${tr("Hợp đồng", "Agreement")} #${agreement.agreementId}`}</h3>
+                    <p className="text-[11px] text-[#58657a]">{tr("Ô kho", "Unit")} {agreement.unitCode || agreement.storageUnitId}</p>
                   </div>
-                  <span className="rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-bold text-red-700">
-                    {days == null ? "Overdue" : `${days}d`}
+                  <span className="whitespace-nowrap rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-bold text-red-700">
+                    {days == null ? tr("Quá hạn", "Overdue") : tr(`${days} ngày`, `${days}d`)}
                   </span>
                 </div>
                 <div className="mt-2.5 grid grid-cols-2 gap-x-2 gap-y-1 text-xs">
                   <span className="font-semibold text-slate-800 truncate">{agreement.customerName || agreement.customerId}</span>
                   <span className="text-right text-slate-500">{agreement.customerPhone || "—"}</span>
-                  <span className="text-slate-500">End: {agreement.endDate || "—"}</span>
+                  <span className="text-slate-500">{tr("Hết hạn:", "End:")} {agreement.endDate || "—"}</span>
                   <span className="text-right font-bold text-red-700">{formatMoney(agreement.outstandingBalance)}</span>
                 </div>
                 {days > 1 && !["locked", "suspended", "revoked"].includes(String(agreement.credentialStatus).toLowerCase()) && (

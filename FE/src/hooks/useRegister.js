@@ -1,12 +1,16 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { useLanguage } from "../context/LanguageContext";
 import { getDefaultRouteForUser } from "../constants/roles";
 
 // Application layer: encapsulates Register page state, side effects and API data wiring.
 export function useRegister() {
   const navigate = useNavigate();
   const { register, verifyOtp, resendOtp } = useAuth();
+  const { lang } = useLanguage();
+  const isVi = lang === "vi";
+  const tr = (vi, en) => (isVi ? vi : en);
 
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -57,27 +61,27 @@ export function useRegister() {
     const cleanCccd = identityNumber.trim();
 
     if (!cleanFullName || !cleanEmail || !password || !cleanPhone || !cleanCccd) {
-      setErrorMessage("Vui lòng nhập đầy đủ Họ tên, Email, SĐT, CCCD và Mật khẩu (*).");
+      setErrorMessage(tr("Vui lòng nhập đầy đủ Họ tên, Email, SĐT, CCCD và Mật khẩu (*).", "Please fill in Full Name, Email, Phone, National ID, and Password (*)."));
       return;
     }
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      setErrorMessage("Địa chỉ email không đúng định dạng.");
+      setErrorMessage(tr("Địa chỉ email không đúng định dạng.", "Invalid email address format."));
       return;
     }
 
     if (!/^\d{9,12}$/.test(cleanCccd)) {
-      setErrorMessage("Số CCCD phải gồm 9–12 chữ số.");
+      setErrorMessage(tr("Số CCCD phải gồm 9–12 chữ số.", "National ID (CCCD) must be 9–12 digits."));
       return;
     }
 
     if (password.length < 6) {
-      setErrorMessage("Password must be at least 6 characters long.");
+      setErrorMessage(tr("Mật khẩu phải có tối thiểu 6 ký tự.", "Password must be at least 6 characters long."));
       return;
     }
 
     if (password !== confirmPassword) {
-      setErrorMessage("Passwords do not match. Please verify your password.");
+      setErrorMessage(tr("Mật khẩu xác nhận không khớp. Vui lòng kiểm tra lại.", "Passwords do not match. Please verify your password."));
       return;
     }
 
@@ -92,12 +96,12 @@ export function useRegister() {
       });
 
       setSuccessMessage(
-        res?.message || "Registration successful! A 6-digit OTP code has been sent to your email."
+        res?.message || tr("Đăng ký thành công! Mã OTP 6 chữ số đã được gửi tới email của bạn.", "Registration successful! A 6-digit OTP code has been sent to your email.")
       );
       setIsOtpStep(true);
       setResendCooldown(Number(res?.data?.cooldownSeconds ?? res?.cooldownSeconds ?? 60) || 60);
     } catch (err) {
-      setErrorMessage(err?.message || "Registration failed. Please try again.");
+      setErrorMessage(err?.message || tr("Đăng ký thất bại. Vui lòng thử lại.", "Registration failed. Please try again."));
     } finally {
       setLoading(false);
     }
@@ -110,14 +114,14 @@ export function useRegister() {
 
     const cleanCode = otpCode.trim();
     if (!cleanCode || cleanCode.length !== 6) {
-      setErrorMessage("Please enter the complete 6-digit OTP code.");
+      setErrorMessage(tr("Vui lòng nhập đủ mã OTP gồm 6 chữ số.", "Please enter the complete 6-digit OTP code."));
       return;
     }
 
     setOtpLoading(true);
     try {
       const res = await verifyOtp(email.trim(), cleanCode);
-      setSuccessMessage(res?.message || "Account activated successfully! Redirecting...");
+      setSuccessMessage(res?.message || tr("Kích hoạt tài khoản thành công! Đang chuyển hướng...", "Account activated successfully! Redirecting..."));
 
       const user = res?.data?.user;
 
@@ -125,7 +129,7 @@ export function useRegister() {
         navigate(getDefaultRouteForUser(user));
       }, 800);
     } catch (err) {
-      setErrorMessage(err?.message || "Invalid or expired OTP code.");
+      setErrorMessage(err?.message || tr("Mã OTP không hợp lệ hoặc đã hết hạn.", "Invalid or expired OTP code."));
     } finally {
       setOtpLoading(false);
     }
@@ -139,10 +143,10 @@ export function useRegister() {
     setResendLoading(true);
     try {
       const res = await resendOtp(email.trim());
-      setSuccessMessage(res?.message || "A new OTP code has been sent to your email.");
+      setSuccessMessage(res?.message || tr("Mã OTP mới đã được gửi tới email của bạn.", "A new OTP code has been sent to your email."));
       setResendCooldown(Number(res?.data?.cooldownSeconds ?? res?.cooldownSeconds ?? 60) || 60);
     } catch (err) {
-      setErrorMessage(err?.message || "Failed to resend OTP code. Please try again.");
+      setErrorMessage(err?.message || tr("Không thể gửi lại mã OTP. Vui lòng thử lại.", "Failed to resend OTP code. Please try again."));
     } finally {
       setResendLoading(false);
     }
@@ -152,7 +156,7 @@ export function useRegister() {
     setEmail(targetEmail);
     setIsOtpStep(true);
     setErrorMessage("");
-    setSuccessMessage("Please enter the OTP sent to " + targetEmail);
+    setSuccessMessage(tr(`Vui lòng nhập mã OTP đã gửi đến ${targetEmail}`, `Please enter the OTP sent to ${targetEmail}`));
   };
 
   return {

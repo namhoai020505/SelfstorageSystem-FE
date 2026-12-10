@@ -15,34 +15,39 @@ import {
 } from "lucide-react";
 import compensationClaimService from "../api/compensationClaimService";
 import { useManagerFacility } from "../context/ManagerFacilityContext";
+import { useLanguage } from "../context/LanguageContext";
 import CompensationClaimDetailView, {
-  CLAIM_STATUS_META,
-  LIABILITY_LABELS,
-  OFFSET_CONSENT_META,
+  getClaimStatusMeta,
+  getOffsetConsentMeta,
+  getLiabilityLabels,
   formatClaimDateTime,
   formatMoneyOrEmpty,
 } from "../components/CompensationClaimDetailView";
 
-const STATUS_OPTIONS = [
-  { value: "", label: "Tất cả trạng thái" },
-  { value: "submitted", label: "Mới gửi" },
-  { value: "evidence_gathering", label: "Thu thập chứng cứ" },
-  { value: "under_assessment", label: "Đang đánh giá" },
-  { value: "awaiting_final_approval", label: "Chờ Operations duyệt cuối" },
-  { value: "approved", label: "Đã duyệt cuối" },
-  { value: "partially_settled", label: "Chi trả một phần" },
-  { value: "settled", label: "Đã quyết toán" },
-  { value: "rejected", label: "Từ chối" },
-  { value: "withdrawn", label: "Khách rút đơn" },
-];
+function getStatusOptions(isVi) {
+  return [
+    { value: "", label: isVi ? "Tất cả trạng thái" : "All Statuses" },
+    { value: "submitted", label: isVi ? "Mới gửi" : "Submitted" },
+    { value: "evidence_gathering", label: isVi ? "Thu thập chứng cứ" : "Evidence Gathering" },
+    { value: "under_assessment", label: isVi ? "Đang đánh giá" : "Under Assessment" },
+    { value: "awaiting_final_approval", label: isVi ? "Chờ Operations duyệt cuối" : "Awaiting Final Approval" },
+    { value: "approved", label: isVi ? "Đã duyệt cuối" : "Approved" },
+    { value: "partially_settled", label: isVi ? "Chi trả một phần" : "Partially Settled" },
+    { value: "settled", label: isVi ? "Đã quyết toán" : "Settled" },
+    { value: "rejected", label: isVi ? "Từ chối" : "Rejected" },
+    { value: "withdrawn", label: isVi ? "Khách rút đơn" : "Withdrawn" },
+  ];
+}
 
-const EVIDENCE_DOC_TYPES = [
-  { value: "inspection_record", label: "Biên bản kiểm tra (inspection_record)" },
-  { value: "incident_report", label: "Biên bản sự cố (incident_report)" },
-  { value: "photo", label: "Ảnh minh chứng (photo)" },
-  { value: "receipt", label: "Hóa đơn / biên nhận (receipt)" },
-  { value: "other", label: "Tài liệu khác (other)" },
-];
+function getEvidenceDocTypes(isVi) {
+  return [
+    { value: "inspection_record", label: isVi ? "Biên bản kiểm tra" : "Inspection Record" },
+    { value: "incident_report", label: isVi ? "Biên bản sự cố" : "Incident Report" },
+    { value: "photo", label: isVi ? "Ảnh minh chứng" : "Photo Evidence" },
+    { value: "receipt", label: isVi ? "Hóa đơn / biên nhận" : "Receipt / Invoice" },
+    { value: "other", label: isVi ? "Tài liệu khác" : "Other Document" },
+  ];
+}
 
 const ASSESSABLE_STATUSES = new Set([
   "submitted",
@@ -52,6 +57,12 @@ const ASSESSABLE_STATUSES = new Set([
 ]);
 
 export default function ManagerCompensationClaims() {
+  const { lang } = useLanguage();
+  const isVi = lang === "vi";
+  const tr = (vi, en) => (isVi ? vi : en);
+  const statusOptions = getStatusOptions(isVi);
+  const evidenceDocTypes = getEvidenceDocTypes(isVi);
+  const liabilityLabels = getLiabilityLabels(isVi);
   const { activeFacility, facilityId, loading: facilityLoading } = useManagerFacility();
   const [filters, setFilters] = useState({
     status: "",
@@ -99,11 +110,11 @@ export default function ManagerCompensationClaims() {
       const res = await compensationClaimService.getManagerFacilityClaims(facilityId, filters);
       setData(res);
     } catch (err) {
-      setError(err?.message || "Không thể tải danh sách hồ sơ bồi thường.");
+      setError(err?.message || tr("Không thể tải danh sách hồ sơ bồi thường.", "Unable to load compensation claims."));
     } finally {
       setLoading(false);
     }
-  }, [facilityId, facilityLoading, filters]);
+  }, [facilityId, facilityLoading, filters, isVi]);
 
   useEffect(() => {
     loadClaims();
@@ -132,11 +143,11 @@ export default function ManagerCompensationClaims() {
         proofDocumentUrl: det.proofDocumentUrl || "",
       });
     } catch (err) {
-      setDetailError(err?.message || "Không thể tải chi tiết hồ sơ bồi thường.");
+      setDetailError(err?.message || tr("Không thể tải chi tiết hồ sơ bồi thường.", "Unable to load claim details."));
     } finally {
       setDetailLoading(false);
     }
-  }, []);
+  }, [isVi]);
 
   function openDetail(id) {
     setSelectedId(id);
@@ -149,11 +160,16 @@ export default function ManagerCompensationClaims() {
     if (!detail) return;
     setDetailError("");
     if (!assessmentForm.rootCauseSummary.trim()) {
-      setDetailError("Vui lòng nhập tóm tắt nguyên nhân gốc rễ (rootCauseSummary).");
+      setDetailError(tr("Vui lòng nhập tóm tắt nguyên nhân gốc rễ.", "Please enter a root cause summary."));
       return;
     }
     if (readyForFinalApproval && assessmentForm.assessedAmount === "") {
-      setDetailError("Vui lòng nhập mức đánh giá thủ công (assessedAmount) trước khi gửi Operations duyệt cuối.");
+      setDetailError(
+        tr(
+          "Vui lòng nhập mức đánh giá thủ công trước khi gửi Operations duyệt cuối.",
+          "Please enter a manual assessed amount before submitting for final approval."
+        )
+      );
       return;
     }
 
@@ -181,14 +197,20 @@ export default function ManagerCompensationClaims() {
       setDetail(updated);
       setNotice(
         readyForFinalApproval
-          ? `Đã gửi hồ sơ ${updated.claimNo} sang Business Operations Manager duyệt cuối.`
-          : `Đã lưu nháp đánh giá cho hồ sơ ${updated.claimNo}.`
+          ? tr(
+              `Đã gửi hồ sơ ${updated.claimNo} sang Business Operations Manager duyệt cuối.`,
+              `Submitted claim ${updated.claimNo} to Business Operations Manager for final approval.`
+            )
+          : tr(
+              `Đã lưu nháp đánh giá cho hồ sơ ${updated.claimNo}.`,
+              `Saved draft assessment for claim ${updated.claimNo}.`
+            )
       );
       setTimeout(() => setNotice(""), 4500);
       loadClaims();
       loadClaimDetail(detail.id);
     } catch (err) {
-      setDetailError(err?.message || "Không thể lưu đánh giá hồ sơ bồi thường.");
+      setDetailError(err?.message || tr("Không thể lưu đánh giá hồ sơ bồi thường.", "Unable to save claim assessment."));
     } finally {
       setSavingAssessment(false);
     }
@@ -211,11 +233,11 @@ export default function ManagerCompensationClaims() {
         fileSizeBytes: uploaded.fileSizeBytes,
       });
       setEvidenceTitle("");
-      setNotice("Đã đính kèm tài liệu chứng cứ vào hồ sơ.");
+      setNotice(tr("Đã đính kèm tài liệu chứng cứ vào hồ sơ.", "Evidence document attached to claim."));
       setTimeout(() => setNotice(""), 3500);
       loadClaimDetail(detail.id);
     } catch (err) {
-      setDetailError(err?.message || "Không thể tải lên chứng cứ.");
+      setDetailError(err?.message || tr("Không thể tải lên chứng cứ.", "Unable to upload evidence file."));
     } finally {
       setUploadingEvidence(false);
     }
@@ -227,18 +249,21 @@ export default function ManagerCompensationClaims() {
   return (
     <div className="reference-dashboard max-w-7xl mx-auto space-y-5">
       {/* Header */}
-      <div className="reference-toolbar">
+      <div className="reference-toolbar flex-wrap gap-3">
         <div>
-          <div className="flex items-center gap-3">
-            <h1>Hồ sơ Bồi thường Hàng hóa (Facility Manager)</h1>
+          <div className="flex flex-wrap items-center gap-3">
+            <h1>{tr("Hồ sơ Bồi thường Hàng hóa", "Goods Compensation Claims")}</h1>
             {activeFacility && (
-              <span className="reference-pill">
+              <span className="reference-pill whitespace-nowrap">
                 {activeFacility.code} — {activeFacility.name}
               </span>
             )}
           </div>
           <p className="reference-muted mt-0.5">
-            Tách biệt hoàn toàn khỏi Hoàn tiền cọc (Refunds). Manager xác minh nguyên nhân &amp; đề xuất đánh giá thủ công; Business Operations Manager duyệt cuối &amp; chi trả độc lập.
+            {tr(
+              "Tách biệt hoàn toàn khỏi Hoàn tiền cọc. Manager xác minh nguyên nhân & đề xuất đánh giá thủ công; Business Operations Manager duyệt cuối & chi trả độc lập.",
+              "Strictly separated from Deposit Refunds. Facility Manager investigates root cause & submits manual assessment; Business Operations Manager handles independent final approval & settlement."
+            )}
           </p>
         </div>
         <div className="reference-toolbar-actions">
@@ -247,7 +272,7 @@ export default function ManagerCompensationClaims() {
             onClick={loadClaims}
             disabled={loading}
             className="reference-refresh"
-            title="Làm mới"
+            title={tr("Làm mới", "Refresh")}
           >
             <RefreshCw size={15} className={loading ? "animate-spin" : ""} />
           </button>
@@ -275,7 +300,7 @@ export default function ManagerCompensationClaims() {
             onChange={(e) => setFilters({ ...filters, status: e.target.value, pageNumber: 1 })}
             className="reference-select !w-auto text-xs"
           >
-            {STATUS_OPTIONS.map((opt) => (
+            {statusOptions.map((opt) => (
               <option key={opt.value} value={opt.value}>
                 {opt.label}
               </option>
@@ -289,99 +314,97 @@ export default function ManagerCompensationClaims() {
             }
             className="reference-select !w-auto text-xs"
           >
-            <option value="">Tất cả trạng thái cấn trừ</option>
-            <option value="none">Không đề xuất cấn trừ</option>
-            <option value="pending_customer_consent">Chờ khách đồng thuận</option>
-            <option value="consented">Khách đã đồng ý</option>
-            <option value="declined">Khách từ chối</option>
+            <option value="">{tr("Tất cả trạng thái cấn trừ", "All Offset Consent Statuses")}</option>
+            <option value="none">{tr("Không đề xuất cấn trừ", "No Offset Proposed")}</option>
+            <option value="pending_customer_consent">{tr("Chờ khách đồng thuận", "Pending Customer Consent")}</option>
+            <option value="consented">{tr("Khách đã đồng ý", "Customer Consented")}</option>
+            <option value="declined">{tr("Khách từ chối", "Customer Declined")}</option>
           </select>
         </div>
       </section>
 
       {/* Claims Table */}
       <section className="reference-card reference-table-card">
-        <div className="reference-card-heading">
+        <div className="reference-card-heading flex-wrap gap-2">
           <div className="flex items-center gap-2">
             <Scale size={16} className="text-blue-600" />
-            <h2>Danh sách yêu cầu bồi thường tại cơ sở</h2>
+            <h2>{tr("Danh sách yêu cầu bồi thường tại cơ sở", "Facility Compensation Claims")}</h2>
           </div>
-          {data && <span className="reference-pill">{data.totalCount} hồ sơ</span>}
+          {data && <span className="reference-pill whitespace-nowrap">{data.totalCount} {tr("hồ sơ", "claims")}</span>}
         </div>
 
-        <div className="reference-table-scroll">
+        <div className="reference-table-scroll overflow-x-auto">
           <table className="reference-table">
             <thead>
               <tr>
-                <th>Mã hồ sơ</th>
-                <th>Tiêu đề &amp; Hợp đồng</th>
-                <th>Khách hàng</th>
-                <th>Món hàng</th>
-                <th>Yêu cầu / Đánh giá</th>
-                <th>Đồng thuận cấn trừ</th>
-                <th>Trạng thái</th>
-                <th className="text-right pr-6">Thao tác</th>
+                <th>{tr("Mã hồ sơ", "Claim #")}</th>
+                <th>{tr("Tiêu đề & Hợp đồng", "Title & Agreement")}</th>
+                <th>{tr("Khách hàng", "Customer")}</th>
+                <th>{tr("Món hàng", "Items")}</th>
+                <th>{tr("Yêu cầu / Đánh giá", "Requested / Assessed")}</th>
+                <th>{tr("Đồng thuận cấn trừ", "Offset Consent")}</th>
+                <th>{tr("Trạng thái", "Status")}</th>
+                <th className="text-right pr-6">{tr("Thao tác", "Actions")}</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
                   <td colSpan={8} className="py-10 text-center text-xs text-slate-400">
-                    Đang tải danh sách hồ sơ bồi thường...
+                    {tr("Đang tải danh sách hồ sơ bồi thường...", "Loading compensation claims...")}
                   </td>
                 </tr>
               ) : items.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="py-10 text-center text-xs text-slate-400">
-                    Chưa có hồ sơ bồi thường nào tại cơ sở này.
+                    {tr("Chưa có hồ sơ bồi thường nào tại cơ sở này.", "No compensation claims for this facility yet.")}
                   </td>
                 </tr>
               ) : (
                 items.map((claim) => {
-                  const st = CLAIM_STATUS_META[claim.status] || {
-                    label: claim.status,
-                    cls: "bg-slate-100 text-slate-700 border-slate-200",
-                  };
-                  const oc = OFFSET_CONSENT_META[claim.offsetConsentStatus] || {
-                    label: claim.offsetConsentStatus || "none",
-                    cls: "bg-slate-100 text-slate-600 border-slate-200",
-                  };
+                  const st = getClaimStatusMeta(claim.status, isVi);
+                  const oc = getOffsetConsentMeta(claim.offsetConsentStatus, isVi);
                   return (
                     <tr key={claim.id}>
-                      <td>
+                      <td className="whitespace-nowrap">
                         <div className="font-mono text-xs font-bold text-blue-700">{claim.claimNo}</div>
-                        <div className="text-[10px] text-slate-400">{formatClaimDateTime(claim.createdAt)}</div>
+                        <div className="text-[10px] text-slate-400">{formatClaimDateTime(claim.createdAt, isVi)}</div>
                       </td>
                       <td>
                         <div className="font-semibold text-slate-900 max-w-xs truncate">{claim.title}</div>
                         <div className="font-mono text-[11px] text-slate-500">
-                          {claim.agreementNo || `HĐ #${claim.agreementId}`}
-                          {claim.unitCode ? ` • Ô ${claim.unitCode}` : ""}
+                          {claim.agreementNo || tr(`HĐ #${claim.agreementId}`, `Agmt #${claim.agreementId}`)}
+                          {claim.unitCode ? ` • ${tr("Ô", "Unit")} ${claim.unitCode}` : ""}
                         </div>
                       </td>
                       <td className="text-xs font-medium text-slate-800">
                         {claim.customerName || `#${claim.customerId}`}
                       </td>
-                      <td className="text-xs">
-                        <div>{claim.itemCount} món • {claim.evidenceCount} chứng cứ</div>
+                      <td className="text-xs whitespace-nowrap">
+                        <div>
+                          {claim.itemCount} {tr("món", "items")} • {claim.evidenceCount} {tr("chứng cứ", "files")}
+                        </div>
                         {claim.hasUnverifiedItems && (
                           <span className="inline-block mt-0.5 rounded bg-amber-100 px-1.5 py-0.2 text-[10px] font-bold text-amber-800">
-                            {claim.unverifiedItemsCount} chưa xác minh
+                            {claim.unverifiedItemsCount} {tr("chưa xác minh", "unverified")}
                           </span>
                         )}
                       </td>
-                      <td className="text-xs">
-                        <div>YC: <strong>{formatMoneyOrEmpty(claim.requestedAmount)}</strong></div>
+                      <td className="text-xs whitespace-nowrap">
+                        <div>
+                          {tr("YC:", "Req:")} <strong>{formatMoneyOrEmpty(claim.requestedAmount, isVi)}</strong>
+                        </div>
                         <div className="text-indigo-700">
-                          ĐG: <strong>{formatMoneyOrEmpty(claim.assessedAmount)}</strong>
+                          {tr("ĐG:", "Assessed:")} <strong>{formatMoneyOrEmpty(claim.assessedAmount, isVi)}</strong>
                         </div>
                       </td>
                       <td>
-                        <span className={`inline-block rounded-full border px-2 py-0.5 text-[10px] font-bold ${oc.cls}`}>
+                        <span className={`inline-block whitespace-nowrap rounded-full border px-2 py-0.5 text-[10px] font-bold ${oc.cls}`}>
                           {oc.label}
                         </span>
                       </td>
                       <td>
-                        <span className={`inline-block rounded-full border px-2 py-0.5 text-[10px] font-bold ${st.cls}`}>
+                        <span className={`inline-block whitespace-nowrap rounded-full border px-2 py-0.5 text-[10px] font-bold ${st.cls}`}>
                           {st.label}
                         </span>
                       </td>
@@ -389,9 +412,9 @@ export default function ManagerCompensationClaims() {
                         <button
                           type="button"
                           onClick={() => openDetail(claim.id)}
-                          className="reference-button-secondary !py-1 !px-2.5 !text-[11px]"
+                          className="reference-button-secondary whitespace-nowrap !py-1 !px-2.5 !text-[11px]"
                         >
-                          <Eye size={13} /> Xem &amp; Đánh giá
+                          <Eye size={13} /> {tr("Xem & Đánh giá", "Review & Assess")}
                         </button>
                       </td>
                     </tr>
@@ -403,26 +426,29 @@ export default function ManagerCompensationClaims() {
         </div>
 
         {data && data.totalPages > 1 && (
-          <div className="reference-pagination">
+          <div className="reference-pagination flex-wrap gap-2">
             <span>
-              Trang {data.pageNumber} / {data.totalPages} ({data.totalCount} hồ sơ)
+              {tr(
+                `Trang ${data.pageNumber} / ${data.totalPages} (${data.totalCount} hồ sơ)`,
+                `Page ${data.pageNumber} / ${data.totalPages} (${data.totalCount} claims)`
+              )}
             </span>
             <div className="reference-pagination-buttons">
               <button
                 type="button"
                 disabled={filters.pageNumber <= 1}
                 onClick={() => setFilters({ ...filters, pageNumber: filters.pageNumber - 1 })}
-                className="reference-button-secondary !py-1 !px-2.5 text-xs"
+                className="reference-button-secondary whitespace-nowrap !py-1 !px-2.5 text-xs"
               >
-                <ChevronLeft size={14} /> Trước
+                <ChevronLeft size={14} /> {tr("Trước", "Prev")}
               </button>
               <button
                 type="button"
                 disabled={filters.pageNumber >= data.totalPages}
                 onClick={() => setFilters({ ...filters, pageNumber: filters.pageNumber + 1 })}
-                className="reference-button-secondary !py-1 !px-2.5 text-xs"
+                className="reference-button-secondary whitespace-nowrap !py-1 !px-2.5 text-xs"
               >
-                Sau <ChevronRight size={14} />
+                {tr("Sau", "Next")} <ChevronRight size={14} />
               </button>
             </div>
           </div>
@@ -436,10 +462,13 @@ export default function ManagerCompensationClaims() {
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
                 <h2 className="text-base font-bold text-slate-900">
-                  Chi tiết &amp; Đánh giá Hồ sơ Bồi thường (Facility Manager)
+                  {tr("Chi tiết & Đánh giá Hồ sơ Bồi thường", "Compensation Claim Detail & Assessment")}
                 </h2>
                 <p className="text-xs text-slate-500">
-                  Nhập đánh giá thủ công &amp; gửi sang Business Operations Manager duyệt cuối (không tự tính/áp trần công thức).
+                  {tr(
+                    "Nhập đánh giá thủ công & gửi sang Business Operations Manager duyệt cuối (không tự tính/áp trần công thức).",
+                    "Enter manual assessment & submit to Business Operations Manager for final approval (no auto-formula or auto-cap)."
+                  )}
                 </p>
               </div>
               <button
@@ -461,7 +490,7 @@ export default function ManagerCompensationClaims() {
             {detailLoading ? (
               <div className="py-12 text-center text-xs text-slate-400">
                 <RefreshCw size={22} className="mx-auto mb-2 animate-spin text-blue-600" />
-                Đang tải chi tiết hồ sơ...
+                {tr("Đang tải chi tiết hồ sơ...", "Loading claim details...")}
               </div>
             ) : detail ? (
               <>
@@ -472,7 +501,7 @@ export default function ManagerCompensationClaims() {
                   <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
                     <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
                       <Paperclip size={14} className="text-blue-600" />
-                      Bổ sung tài liệu / chứng cứ thẩm định (Manager)
+                      {tr("Bổ sung tài liệu / chứng cứ thẩm định (Manager)", "Attach Investigation Evidence (Manager)")}
                     </h3>
                     <div className="flex flex-wrap items-center gap-2.5">
                       <select
@@ -480,7 +509,7 @@ export default function ManagerCompensationClaims() {
                         onChange={(e) => setEvidenceDocType(e.target.value)}
                         className="reference-select !w-auto text-xs"
                       >
-                        {EVIDENCE_DOC_TYPES.map((dt) => (
+                        {evidenceDocTypes.map((dt) => (
                           <option key={dt.value} value={dt.value}>
                             {dt.label}
                           </option>
@@ -490,12 +519,12 @@ export default function ManagerCompensationClaims() {
                         type="text"
                         value={evidenceTitle}
                         onChange={(e) => setEvidenceTitle(e.target.value)}
-                        placeholder="Tiêu đề tài liệu (tùy chọn)..."
+                        placeholder={tr("Tiêu đề tài liệu (tùy chọn)...", "Document title (optional)...")}
                         className="reference-input flex-1 min-w-[200px] text-xs"
                       />
-                      <label className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 px-3 py-2 text-xs font-bold text-blue-700 cursor-pointer">
+                      <label className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 px-3 py-2 text-xs font-bold text-blue-700 cursor-pointer">
                         <Upload size={13} />
-                        <span>{uploadingEvidence ? "Đang tải lên..." : "Tải tệp đính kèm"}</span>
+                        <span>{uploadingEvidence ? tr("Đang tải lên...", "Uploading...") : tr("Tải tệp đính kèm", "Upload File")}</span>
                         <input
                           type="file"
                           className="hidden"
@@ -512,10 +541,13 @@ export default function ManagerCompensationClaims() {
                   <div className="rounded-xl border-2 border-indigo-200 bg-indigo-50/30 p-5 space-y-4">
                     <div>
                       <h3 className="text-sm font-bold text-indigo-950">
-                        Biểu mẫu Xác minh Nguyên nhân &amp; Đánh giá Thủ công (Facility Manager)
+                        {tr("Biểu mẫu Xác minh Nguyên nhân & Đánh giá Thủ công", "Root Cause Investigation & Manual Assessment Form")}
                       </h3>
                       <p className="text-xs text-slate-600 mt-0.5">
-                        Lưu ý Separation of Duties (Phương án A): Facility Manager chỉ lập đánh giá và đề xuất, không duyệt tài chính cuối hoặc chi trả.
+                        {tr(
+                          "Lưu ý Separation of Duties (Phương án A): Facility Manager chỉ lập đánh giá và đề xuất, không duyệt tài chính cuối hoặc chi trả.",
+                          "Separation of Duties (Option A): Facility Manager only investigates and proposes an assessment; final financial approval and payout are handled independently."
+                        )}
                       </p>
                     </div>
 
@@ -523,7 +555,10 @@ export default function ManagerCompensationClaims() {
                       <div className="flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs font-semibold text-amber-900">
                         <AlertTriangle size={15} className="shrink-0 text-amber-600" />
                         <span>
-                          Khách hàng đã đồng ý cấn trừ trước đó. Thay đổi Số tiền đánh giá, Đề xuất cấn trừ hoặc Hóa đơn đích sẽ tự động đặt lại đồng thuận cấn trừ của khách về trạng thái chờ xác nhận lại.
+                          {tr(
+                            "Khách hàng đã đồng ý cấn trừ trước đó. Thay đổi Số tiền đánh giá, Đề xuất cấn trừ hoặc Hóa đơn đích sẽ tự động đặt lại đồng thuận cấn trừ của khách về trạng thái chờ xác nhận lại.",
+                            "The customer previously consented to an invoice offset. Changing the assessed amount, proposed offset, or target invoice will reset customer consent to pending."
+                          )}
                         </span>
                       </div>
                     )}
@@ -531,7 +566,7 @@ export default function ManagerCompensationClaims() {
                     <div className="grid gap-3.5 sm:grid-cols-2">
                       <label className="block sm:col-span-2">
                         <span className="mb-1 block text-xs font-semibold text-slate-700">
-                          Tóm tắt nguyên nhân gốc rễ (Root Cause Summary) <span className="text-rose-500">*</span>
+                          {tr("Tóm tắt nguyên nhân gốc rễ", "Root Cause Summary")} <span className="text-rose-500">*</span>
                         </span>
                         <input
                           type="text"
@@ -541,13 +576,16 @@ export default function ManagerCompensationClaims() {
                             setAssessmentForm({ ...assessmentForm, rootCauseSummary: e.target.value })
                           }
                           className="reference-input"
-                          placeholder="VD: Khớp nối ống nước xuống cấp do chậm bảo trì định kỳ..."
+                          placeholder={tr(
+                            "VD: Khớp nối ống nước xuống cấp do chậm bảo trì định kỳ...",
+                            "e.g. Deteriorated pipe joint due to overdue maintenance..."
+                          )}
                         />
                       </label>
 
                       <label className="block">
                         <span className="mb-1 block text-xs font-semibold text-slate-700">
-                          Kết luận trách nhiệm (Liability Finding) <span className="text-rose-500">*</span>
+                          {tr("Kết luận trách nhiệm", "Liability Finding")} <span className="text-rose-500">*</span>
                         </span>
                         <select
                           value={assessmentForm.liabilityFinding}
@@ -556,7 +594,7 @@ export default function ManagerCompensationClaims() {
                           }
                           className="reference-select"
                         >
-                          {Object.entries(LIABILITY_LABELS).map(([val, lbl]) => (
+                          {Object.entries(liabilityLabels).map(([val, lbl]) => (
                             <option key={val} value={val}>
                               {lbl}
                             </option>
@@ -566,7 +604,10 @@ export default function ManagerCompensationClaims() {
 
                       <label className="block">
                         <span className="mb-1 block text-xs font-semibold text-slate-700">
-                          Mức đánh giá thủ công (VNĐ — bắt buộc khi gửi duyệt cuối)
+                          {tr(
+                            "Mức đánh giá thủ công (VNĐ — bắt buộc khi gửi duyệt cuối)",
+                            "Manual Assessed Amount (VND — required for final approval)"
+                          )}
                         </span>
                         <input
                           type="number"
@@ -577,13 +618,13 @@ export default function ManagerCompensationClaims() {
                             setAssessmentForm({ ...assessmentForm, assessedAmount: e.target.value })
                           }
                           className="reference-input"
-                          placeholder="Nhập thủ công (không tự tính công thức)"
+                          placeholder={tr("Nhập thủ công (không tự tính công thức)", "Enter manually (no auto-formula)")}
                         />
                       </label>
 
                       <label className="block">
                         <span className="mb-1 block text-xs font-semibold text-slate-700">
-                          Đề xuất cấn trừ công nợ (VNĐ — tùy chọn)
+                          {tr("Đề xuất cấn trừ công nợ (VNĐ — tùy chọn)", "Proposed Invoice Offset (VND — optional)")}
                         </span>
                         <input
                           type="number"
@@ -597,13 +638,13 @@ export default function ManagerCompensationClaims() {
                             })
                           }
                           className="reference-input"
-                          placeholder="Để trống nếu không đề xuất cấn trừ"
+                          placeholder={tr("Để trống nếu không đề xuất cấn trừ", "Leave blank if no offset is proposed")}
                         />
                       </label>
 
                       <label className="block">
                         <span className="mb-1 block text-xs font-semibold text-slate-700">
-                          ID Hóa đơn đích cấn trừ (Invoice ID — tùy chọn)
+                          {tr("ID Hóa đơn đích cấn trừ (tùy chọn)", "Target Offset Invoice ID (optional)")}
                         </span>
                         <input
                           type="number"
@@ -616,13 +657,13 @@ export default function ManagerCompensationClaims() {
                             })
                           }
                           className="reference-input"
-                          placeholder="VD: 900"
+                          placeholder={tr("VD: 900", "e.g. 900")}
                         />
                       </label>
 
                       <label className="block sm:col-span-2">
                         <span className="mb-1 block text-xs font-semibold text-slate-700">
-                          Ghi chú đánh giá chi tiết
+                          {tr("Ghi chú đánh giá chi tiết", "Detailed Assessment Notes")}
                         </span>
                         <textarea
                           rows={3}
@@ -631,7 +672,10 @@ export default function ManagerCompensationClaims() {
                             setAssessmentForm({ ...assessmentForm, assessmentNotes: e.target.value })
                           }
                           className="reference-input !h-auto py-2"
-                          placeholder="Đối chiếu hiện trường, chứng từ hóa đơn và đề xuất phương án..."
+                          placeholder={tr(
+                            "Đối chiếu hiện trường, chứng từ hóa đơn và đề xuất phương án...",
+                            "Cross-check field inspection, receipts, and recommended resolution..."
+                          )}
                         />
                       </label>
                     </div>
@@ -641,29 +685,33 @@ export default function ManagerCompensationClaims() {
                         type="button"
                         disabled={savingAssessment}
                         onClick={() => handleSaveAssessment(false)}
-                        className="reference-button-secondary"
+                        className="reference-button-secondary whitespace-nowrap"
                       >
                         <Save size={14} />
-                        <span>{savingAssessment ? "Đang lưu..." : "Lưu nháp đánh giá"}</span>
+                        <span>{savingAssessment ? tr("Đang lưu...", "Saving...") : tr("Lưu nháp đánh giá", "Save Draft")}</span>
                       </button>
                       <button
                         type="button"
                         disabled={savingAssessment}
                         onClick={() => handleSaveAssessment(true)}
-                        className="reference-button-primary"
+                        className="reference-button-primary whitespace-nowrap"
                       >
                         <Send size={14} />
                         <span>
                           {savingAssessment
-                            ? "Đang gửi..."
-                            : "Gửi Business Operations duyệt cuối"}
+                            ? tr("Đang gửi...", "Submitting...")
+                            : tr("Gửi Business Operations duyệt cuối", "Submit for Final Approval")}
                         </span>
                       </button>
                     </div>
                   </div>
                 ) : (
                   <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs text-slate-600">
-                    Hồ sơ đang ở trạng thái <strong>{detail.status}</strong> — không còn trong giai đoạn đánh giá của Facility Manager.
+                    {isVi ? (
+                      <>Hồ sơ đang ở trạng thái <strong>{getClaimStatusMeta(detail.status, true).label}</strong> — không còn trong giai đoạn đánh giá của Facility Manager.</>
+                    ) : (
+                      <>Claim is currently <strong>{getClaimStatusMeta(detail.status, false).label}</strong> — no longer in the Facility Manager assessment stage.</>
+                    )}
                   </div>
                 )}
               </>

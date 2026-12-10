@@ -8,7 +8,10 @@ import { MANAGER_ROLES, USER_ROLES } from "../constants/roles";
 
 export default function AdminStaffAssignmentForm({
   employee, userRoles, user, disabled, onSavingChange, onCreated, onClose }) {
-  const { t } = useLanguage();
+  const { t, lang, formatDate, formatCurrency } = useLanguage();
+  const isVi = lang === "vi";
+  const tr = (vi, en) => (isVi ? vi : en);
+
   const [facilityId, setFacilityId] = useState("");
   const [facilities, setFacilities] = useState([]);
   const [loadingFacilities, setLoadingFacilities] = useState(false);
@@ -48,7 +51,7 @@ export default function AdminStaffAssignmentForm({
     setError("");
     const parsedFacilityId = Number(facilityId);
     if (!Number.isSafeInteger(parsedFacilityId) || parsedFacilityId <= 0) {
-      setError("Please select a valid facility.");
+      setError(tr("Vui lòng chọn một cơ sở hợp lệ.", "Please select a valid facility."));
       return;
     }
 
@@ -73,7 +76,8 @@ export default function AdminStaffAssignmentForm({
         endsAt: null,
       });
     } catch (err) {
-      if (mounted.current) setError(err.message || "Failed to create facility assignment.");
+      if (mounted.current)
+        setError(err.message || tr("Không thể tạo phân công cơ sở.", "Failed to create facility assignment."));
       return;
     } finally {
       submitting.current = false;
@@ -91,16 +95,17 @@ export default function AdminStaffAssignmentForm({
 
   return (
     <div className="mb-4 rounded-xl border border-blue-200 dark:border-blue-900/60 bg-blue-50/40 dark:bg-blue-950/20 p-4">
-      <div className="flex items-center justify-between mb-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
         <h4 className="text-xs font-bold text-slate-900 dark:text-zinc-100 flex items-center gap-1.5">
           <Plus size={14} className="text-blue-600 dark:text-blue-400" />
-          {t("admin.assign_facility", "Assign to Facility Branch")}
+          {tr("Phân công vào cơ sở chi nhánh", "Assign to Facility Branch")}
         </h4>
         {onClose && (
           <button
             type="button"
             onClick={onClose}
-            className="text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 p-1"
+            aria-label={tr("Đóng", "Close")}
+            className="text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 p-1 cursor-pointer"
           >
             <X size={14} />
           </button>
@@ -114,10 +119,10 @@ export default function AdminStaffAssignmentForm({
         </div>
       )}
 
-      <form onSubmit={submit} className="flex flex-col sm:flex-row items-end gap-3">
+      <form onSubmit={submit} className="flex flex-col sm:flex-row sm:items-end gap-3">
         <div className="flex-1 w-full">
-          <label className="block text-xs font-semibold text-slate-700 dark:text-zinc-300 mb-1">
-            Select Facility *
+          <label className="block text-xs font-semibold text-slate-700 dark:text-zinc-200 mb-1">
+            {tr("Chọn cơ sở", "Select Facility")} <span className="text-red-500">*</span>
           </label>
           <SelectDropdown
             value={facilityId}
@@ -125,32 +130,40 @@ export default function AdminStaffAssignmentForm({
             onChange={(e) => setFacilityId(e.target.value)}
             className="reference-select w-full"
           >
-            {facilities.map((fac) => (
-              <option key={fac.id} value={fac.id}>
-                {fac.code} — {fac.name} ({fac.city})
+            {facilities.length === 0 ? (
+              <option value="">
+                {loadingFacilities
+                  ? tr("Đang tải danh sách cơ sở...", "Loading facilities...")
+                  : tr("Không có cơ sở nào", "No facilities available")}
               </option>
-            ))}
+            ) : (
+              facilities.map((fac) => (
+                <option key={fac.id} value={fac.id}>
+                  {fac.code} — {fac.name} {fac.city ? `(${fac.city})` : ""}
+                </option>
+              ))
+            )}
           </SelectDropdown>
         </div>
 
-        <div className="flex shrink-0 gap-2">
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
           {onClose && (
             <button
               type="button"
               disabled={saving}
               onClick={onClose}
-              className="rounded-lg border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-zinc-200 hover:bg-slate-50 dark:hover:bg-zinc-700 transition"
+              className="rounded-lg border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-zinc-200 hover:bg-slate-50 dark:hover:bg-zinc-700 transition cursor-pointer whitespace-nowrap"
             >
-              Cancel
+              {tr("Hủy", "Cancel")}
             </button>
           )}
           <button
             type="submit"
             disabled={disabled || saving || !facilityId}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-blue-700 transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-blue-700 transition cursor-pointer whitespace-nowrap disabled:opacity-50"
           >
             <Plus size={14} />
-            {saving ? "Assigning..." : "Confirm Assignment"}
+            {saving ? tr("Đang phân công...", "Assigning...") : tr("Xác nhận phân công", "Confirm Assignment")}
           </button>
         </div>
       </form>

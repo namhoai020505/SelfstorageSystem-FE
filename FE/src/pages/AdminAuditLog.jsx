@@ -20,43 +20,6 @@ import adminAuditLogService from "../api/adminAuditLogService";
 import { isValidDateRange } from "../lib/validators";
 import PAGINATION from "../constants/pagination";
 
-const ENTITY_OPTIONS = [
-  { value: "", label: "Tất cả đối tượng" },
-  { value: "Facility", label: "Cơ sở kho" },
-  { value: "StorageUnit", label: "Ô kho lưu trữ" },
-  { value: "User", label: "Tài khoản người dùng" },
-  { value: "StaffFacilityAssignment", label: "Phân công nhân sự" },
-  { value: "PolicyVersion", label: "Chính sách thuê (Policy)" },
-  { value: "PriceRange", label: "Khung giá sàn–trần (PriceRange)" },
-  { value: "FacilityRate", label: "Biểu giá cơ sở (FacilityRate)" },
-  { value: "FeeRule", label: "Biểu phí hệ thống (FeeRule)" },
-  { value: "Promotion", label: "Khuyến mãi (Promotion)" },
-  { value: "RentalAgreement", label: "Hợp đồng thuê" },
-  { value: "Reservation", label: "Đơn đặt chỗ" },
-  { value: "SupportTicket", label: "Yêu cầu hỗ trợ" },
-  { value: "Invoice", label: "Hóa đơn" },
-  { value: "Payment", label: "Giao dịch thanh toán" },
-];
-
-const ACTION_OPTIONS = [
-  { value: "", label: "Tất cả hành động" },
-  { value: "Create", label: "Tạo mới" },
-  { value: "Update", label: "Cập nhật" },
-  { value: "Update_Status", label: "Đổi trạng thái" },
-  { value: "Update_Roles", label: "Phân quyền / Đổi vai trò" },
-  { value: "Assign_Staff", label: "Phân công nhân viên" },
-  { value: "Revoke_Staff_Assignment", label: "Thu hồi phân công" },
-  { value: "Delete", label: "Xóa dữ liệu" },
-];
-
-const LOGIN_RESULT_OPTIONS = [
-  { value: "", label: "Tất cả kết quả" },
-  { value: "succeeded", label: "Thành công (succeeded)" },
-  { value: "failed", label: "Thất bại (failed)" },
-  { value: "locked", label: "Bị khóa (locked)" },
-  { value: "blocked", label: "Bị chặn (blocked)" },
-];
-
 const defaults = {
   EntityType: "",
   EntityId: "",
@@ -75,14 +38,106 @@ const loginDefaults = {
   PageSize: PAGINATION.TABLE_PAGE_SIZE,
 };
 
-const dateFormat = new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "medium" });
-function formatDate(value) {
-  const date = new Date(value);
-  return !value || Number.isNaN(date.getTime()) ? "—" : dateFormat.format(date);
-}
-
 export default function AdminAuditLog() {
-  const { t } = useLanguage();
+  const { t, lang, formatDate, formatCurrency } = useLanguage();
+  const isVi = lang === "vi";
+  const tr = (vi, en) => (isVi ? vi : en);
+
+  const formatDateTime = (value) => {
+    if (!value) return "—";
+    const parsed = new Date(value);
+    return Number.isNaN(parsed.getTime())
+      ? "—"
+      : formatDate(parsed, { dateStyle: "short", timeStyle: "medium" });
+  };
+
+  const entityOptions = [
+    { value: "", label: tr("Tất cả đối tượng", "All Entities") },
+    { value: "Facility", label: tr("Cơ sở kho", "Facility") },
+    { value: "StorageUnit", label: tr("Ô kho lưu trữ", "Storage Unit") },
+    { value: "User", label: tr("Tài khoản người dùng", "User Account") },
+    { value: "StaffFacilityAssignment", label: tr("Phân công nhân sự", "Staff Assignment") },
+    { value: "PolicyVersion", label: tr("Chính sách thuê", "Policy Version") },
+    { value: "PriceRange", label: tr("Khung giá sàn–trần", "Price Range") },
+    { value: "FacilityRate", label: tr("Biểu giá cơ sở", "Facility Rate") },
+    { value: "FeeRule", label: tr("Biểu phí hệ thống", "Fee Rule") },
+    { value: "Promotion", label: tr("Khuyến mãi", "Promotion") },
+    { value: "RentalAgreement", label: tr("Hợp đồng thuê", "Rental Agreement") },
+    { value: "Reservation", label: tr("Đơn đặt chỗ", "Reservation") },
+    { value: "SupportTicket", label: tr("Yêu cầu hỗ trợ", "Support Ticket") },
+    { value: "Invoice", label: tr("Hóa đơn", "Invoice") },
+    { value: "Payment", label: tr("Giao dịch thanh toán", "Payment") },
+  ];
+
+  const actionOptions = [
+    { value: "", label: tr("Tất cả hành động", "All Actions") },
+    { value: "Create", label: tr("Tạo mới", "Create") },
+    { value: "Update", label: tr("Cập nhật", "Update") },
+    { value: "Update_Status", label: tr("Đổi trạng thái", "Update Status") },
+    { value: "Update_Roles", label: tr("Phân quyền / Đổi vai trò", "Update Roles") },
+    { value: "Assign_Staff", label: tr("Phân công nhân viên", "Assign Staff") },
+    { value: "Revoke_Staff_Assignment", label: tr("Thu hồi phân công", "Revoke Assignment") },
+    { value: "Delete", label: tr("Xóa dữ liệu", "Delete") },
+  ];
+
+  const loginResultOptions = [
+    { value: "", label: tr("Tất cả kết quả", "All Results") },
+    { value: "succeeded", label: tr("Thành công", "Succeeded") },
+    { value: "failed", label: tr("Thất bại", "Failed") },
+    { value: "locked", label: tr("Bị khóa", "Locked") },
+    { value: "blocked", label: tr("Bị chặn", "Blocked") },
+  ];
+
+  const getEntityLabel = (entityType) => {
+    if (!entityType) return "—";
+    const found = entityOptions.find(
+      (opt) => opt.value && opt.value.toLowerCase() === String(entityType).toLowerCase()
+    );
+    return found ? found.label : entityType;
+  };
+
+  const getActionLabel = (action) => {
+    if (!action) return "—";
+    const upper = String(action).toUpperCase();
+    const map = {
+      ASSIGN_STAFF: tr("Phân công NV", "Assign Staff"),
+      REVOKE_STAFF_ASSIGNMENT: tr("Thu hồi phân công", "Revoke Assignment"),
+      UPDATE_ROLES: tr("Đổi vai trò", "Update Roles"),
+      UPDATE_STATUS: tr("Đổi trạng thái", "Update Status"),
+      CREATE: tr("Tạo mới", "Create"),
+      UPDATE: tr("Cập nhật", "Update"),
+      DELETE: tr("Xóa", "Delete"),
+    };
+    return map[upper] || action;
+  };
+
+  const getActorRoleLabel = (role) => {
+    if (!role) return "—";
+    const lower = String(role).toLowerCase();
+    const map = {
+      system_administrator: tr("Quản trị hệ thống", "System Administrator"),
+      business_operations_manager: tr("Quản lý vận hành", "Business Operations Manager"),
+      facility_manager: tr("Quản lý cơ sở", "Facility Manager"),
+      facility_staff: tr("Nhân viên cơ sở", "Facility Staff"),
+      storage_customer: tr("Khách hàng", "Customer"),
+      customer: tr("Khách hàng", "Customer"),
+      system: tr("Hệ thống", "System"),
+    };
+    return map[lower] || role;
+  };
+
+  const getLoginResultLabel = (res) => {
+    if (!res) return "—";
+    const lower = String(res).toLowerCase();
+    const map = {
+      succeeded: tr("Thành công", "Succeeded"),
+      failed: tr("Thất bại", "Failed"),
+      locked: tr("Bị khóa", "Locked"),
+      blocked: tr("Bị chặn", "Blocked"),
+    };
+    return map[lower] || res;
+  };
+
   const [activeTab, setActiveTab] = useState("audit"); // "audit" | "logins"
 
   // Audit logs state
@@ -114,7 +169,11 @@ export default function AdminAuditLog() {
         if (active) setResult({ query, data: res });
       },
       (err) => {
-        if (active) setResult({ query, error: err.message || "Failed to load audit logs." });
+        if (active)
+          setResult({
+            query,
+            error: err.message || tr("Không thể tải nhật ký kiểm toán.", "Failed to load audit logs."),
+          });
       }
     );
     return () => {
@@ -137,7 +196,11 @@ export default function AdminAuditLog() {
         if (active) setLoginResult({ query: loginQuery, data: res });
       },
       (err) => {
-        if (active) setLoginResult({ query: loginQuery, error: err.message || "Failed to load login histories." });
+        if (active)
+          setLoginResult({
+            query: loginQuery,
+            error: err.message || tr("Không thể tải lịch sử đăng nhập.", "Failed to load login histories."),
+          });
       }
     );
     return () => {
@@ -170,13 +233,18 @@ export default function AdminAuditLog() {
       if (!next[key]) continue;
       const date = new Date(next[key]);
       if (Number.isNaN(date.getTime())) {
-        setValidation("Invalid date and time entered.");
+        setValidation(tr("Ngày giờ nhập vào không hợp lệ.", "Invalid date and time entered."));
         return;
       }
       next[key] = date.toISOString();
     }
     if (!isValidDateRange(next.FromDate, next.ToDate)) {
-      setValidation("End date must be later than or equal to start date.");
+      setValidation(
+        tr(
+          "Ngày kết thúc phải lớn hơn hoặc bằng ngày bắt đầu.",
+          "End date must be later than or equal to start date."
+        )
+      );
       return;
     }
 
@@ -203,22 +271,32 @@ export default function AdminAuditLog() {
   return (
     <div className="reference-dashboard max-w-7xl mx-auto">
       {/* Top Toolbar */}
-      <div className="reference-toolbar mb-4">
+      <div className="reference-toolbar mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <div className="flex items-center gap-3">
-            <h1>{t("admin.audit_login_logs_title", "Audit & Login Logs")}</h1>
+          <div className="flex flex-wrap items-center gap-3">
+            <h1>{tr("Nhật ký kiểm toán & Đăng nhập", "Audit & Login Logs")}</h1>
             {activeTab === "audit" && data && (
-              <span className="reference-pill">{data.totalCount} events recorded</span>
+              <span className="reference-pill whitespace-nowrap">
+                {tr(`${data.totalCount} sự kiện đã ghi nhận`, `${data.totalCount} events recorded`)}
+              </span>
             )}
             {activeTab === "logins" && loginData?.histories && (
-              <span className="reference-pill">{loginData.histories.totalCount} login attempts</span>
+              <span className="reference-pill whitespace-nowrap">
+                {tr(
+                  `${loginData.histories.totalCount} lượt đăng nhập`,
+                  `${loginData.histories.totalCount} login attempts`
+                )}
+              </span>
             )}
           </div>
           <p className="reference-muted mt-0.5">
-            System-wide audit trail for data mutations, security events, and login history monitoring.
+            {tr(
+              "Dấu vết kiểm toán toàn hệ thống cho các thay đổi dữ liệu, sự kiện bảo mật và giám sát lịch sử đăng nhập.",
+              "System-wide audit trail for data mutations, security events, and login history monitoring."
+            )}
           </p>
         </div>
-        <div className="reference-toolbar-actions">
+        <div className="reference-toolbar-actions flex flex-wrap items-center gap-2">
           <button
             className="reference-refresh"
             type="button"
@@ -231,8 +309,8 @@ export default function AdminAuditLog() {
                 setLoginQuery({ ...loginQuery });
               }
             }}
-            aria-label="Refresh logs"
-            title="Refresh logs"
+            aria-label={tr("Làm mới nhật ký", "Refresh logs")}
+            title={tr("Làm mới nhật ký", "Refresh logs")}
           >
             <RefreshCw size={15} className={isCurrentLoading ? "animate-spin" : ""} />
           </button>
@@ -240,33 +318,36 @@ export default function AdminAuditLog() {
       </div>
 
       {/* Tab Switcher: Audit Logs vs Login Histories */}
-      <div className="flex items-center gap-2 border-b border-slate-200 mb-5">
+      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 dark:border-zinc-800 mb-5">
         <button
           type="button"
           onClick={() => setActiveTab("audit")}
-          className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold transition border-b-2 -mb-px cursor-pointer ${
+          className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold transition border-b-2 -mb-px cursor-pointer whitespace-nowrap ${
             activeTab === "audit"
-              ? "border-blue-600 text-blue-600"
-              : "border-transparent text-slate-500 hover:text-slate-800"
+              ? "border-blue-600 text-blue-600 dark:text-blue-400"
+              : "border-transparent text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-zinc-200"
           }`}
         >
           <History size={14} />
-          <span>Nhật ký kiểm toán (Audit Logs)</span>
+          <span>{tr("Nhật ký kiểm toán", "Audit Logs")}</span>
         </button>
         <button
           type="button"
           onClick={() => setActiveTab("logins")}
-          className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold transition border-b-2 -mb-px cursor-pointer ${
+          className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold transition border-b-2 -mb-px cursor-pointer whitespace-nowrap ${
             activeTab === "logins"
-              ? "border-blue-600 text-blue-600"
-              : "border-transparent text-slate-500 hover:text-slate-800"
+              ? "border-blue-600 text-blue-600 dark:text-blue-400"
+              : "border-transparent text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-zinc-200"
           }`}
         >
           <LogIn size={14} />
-          <span>Nhật ký đăng nhập (Login Histories)</span>
+          <span>{tr("Nhật ký đăng nhập", "Login Histories")}</span>
           {loginData?.summary?.suspiciousAttemptsCount > 0 && (
-            <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-bold text-rose-700">
-              {loginData.summary.suspiciousAttemptsCount} cảnh báo
+            <span className="rounded-full bg-rose-100 dark:bg-rose-950/60 px-2 py-0.5 text-[10px] font-bold text-rose-700 dark:text-rose-300 whitespace-nowrap">
+              {tr(
+                `${loginData.summary.suspiciousAttemptsCount} cảnh báo`,
+                `${loginData.summary.suspiciousAttemptsCount} alerts`
+              )}
             </span>
           )}
         </button>
@@ -283,7 +364,7 @@ export default function AdminAuditLog() {
                 <input
                   value={filters.SearchKeyword}
                   onChange={(e) => setFilters({ ...filters, SearchKeyword: e.target.value })}
-                  placeholder="Search ID, Actor, or keyword..."
+                  placeholder={tr("Tìm theo mã, người thực hiện hoặc từ khóa...", "Search ID, actor, or keyword...")}
                   className="reference-input !pl-9 text-xs"
                 />
               </div>
@@ -295,7 +376,7 @@ export default function AdminAuditLog() {
                   onChange={(e) => setFilters({ ...filters, EntityType: e.target.value })}
                   className="reference-select text-xs"
                 >
-                  {ENTITY_OPTIONS.map((opt) => (
+                  {entityOptions.map((opt) => (
                     <option key={opt.value} value={opt.value}>
                       {opt.label}
                     </option>
@@ -310,7 +391,7 @@ export default function AdminAuditLog() {
                   onChange={(e) => setFilters({ ...filters, Action: e.target.value })}
                   className="reference-select text-xs"
                 >
-                  {ACTION_OPTIONS.map((opt) => (
+                  {actionOptions.map((opt) => (
                     <option key={opt.value} value={opt.value}>
                       {opt.label}
                     </option>
@@ -322,14 +403,14 @@ export default function AdminAuditLog() {
               <button
                 type="button"
                 onClick={() => setShowDates((p) => !p)}
-                className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition cursor-pointer whitespace-nowrap ${
                   showDates || filters.FromDate || filters.ToDate
-                    ? "border-blue-500 bg-blue-50 text-blue-700"
-                    : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                    ? "border-blue-500 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300"
+                    : "border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-slate-600 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-zinc-800"
                 }`}
               >
                 <Filter size={13} />
-                <span>{t("common.date", "Thời gian")}</span>
+                <span>{tr("Thời gian", "Date Range")}</span>
               </button>
 
               {/* Action Buttons */}
@@ -342,28 +423,32 @@ export default function AdminAuditLog() {
                     setExpanded(null);
                     setQuery({ ...defaults, PageNumber: 1 });
                   }}
-                  className="reference-button-secondary !py-1.5 !px-3 !text-xs"
+                  className="reference-button-secondary !py-1.5 !px-3 !text-xs whitespace-nowrap"
                 >
-                  Reset
+                  {tr("Đặt lại", "Reset")}
                 </button>
-                <button type="submit" className="reference-button-primary !py-1.5 !px-3.5 !text-xs">
-                  Apply
+                <button type="submit" className="reference-button-primary !py-1.5 !px-3.5 !text-xs whitespace-nowrap">
+                  {tr("Áp dụng", "Apply")}
                 </button>
               </div>
             </div>
 
             {/* Expandable Date Filters */}
             {showDates && (
-              <div className="mt-3 grid gap-3 sm:grid-cols-2 border-t border-slate-100 pt-3">
+              <div className="mt-3 grid gap-3 sm:grid-cols-2 border-t border-slate-100 dark:border-zinc-800 pt-3">
                 <div>
-                  <span className="mb-1 block text-xs font-semibold text-slate-600">{t("common.date", "Từ ngày")}</span>
+                  <span className="mb-1 block text-xs font-semibold text-slate-600 dark:text-zinc-300">
+                    {tr("Từ ngày", "From Date")}
+                  </span>
                   <DatePicker
                     value={filters.FromDate}
                     onChange={(e) => setFilters({ ...filters, FromDate: e.target.value })}
                   />
                 </div>
                 <div>
-                  <span className="mb-1 block text-xs font-semibold text-slate-600">Đến ngày</span>
+                  <span className="mb-1 block text-xs font-semibold text-slate-600 dark:text-zinc-300">
+                    {tr("Đến ngày", "To Date")}
+                  </span>
                   <DatePicker
                     value={filters.ToDate}
                     onChange={(e) => setFilters({ ...filters, ToDate: e.target.value })}
@@ -373,7 +458,7 @@ export default function AdminAuditLog() {
             )}
 
             {validation && (
-              <p role="alert" className="mt-2 text-xs font-semibold text-rose-600">
+              <p role="alert" className="mt-2 text-xs font-semibold text-rose-600 dark:text-rose-400">
                 {validation}
               </p>
             )}
@@ -381,11 +466,16 @@ export default function AdminAuditLog() {
 
           {/* Audit Log Table Card */}
           <section aria-busy={loading} className="reference-card reference-table-card">
-            <div className="reference-card-heading">
+            <div className="reference-card-heading flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2>Nhật ký hoạt động hệ thống</h2>
+                <h2>{tr("Nhật ký hoạt động hệ thống", "System Activity Log")}</h2>
                 <p className="reference-muted">
-                  {data ? `Hiển thị trang ${data.pageNumber} / ${data.totalPages} (Tổng số ${data.totalCount} sự kiện)` : "Đang tải dữ liệu nhật ký..."}
+                  {data
+                    ? tr(
+                        `Hiển thị trang ${data.pageNumber} / ${Math.max(1, data.totalPages)} (Tổng số ${data.totalCount} sự kiện)`,
+                        `Showing page ${data.pageNumber} of ${Math.max(1, data.totalPages)} (Total ${data.totalCount} events)`
+                      )
+                    : tr("Đang tải dữ liệu nhật ký...", "Loading audit logs...")}
                 </p>
               </div>
             </div>
@@ -394,32 +484,32 @@ export default function AdminAuditLog() {
               <div role="alert" className="reference-error mx-5 my-4">
                 <AlertTriangle size={20} />
                 <div>
-                  <strong>Error Loading Audit Events</strong>
+                  <strong>{tr("Lỗi tải sự kiện kiểm toán", "Error Loading Audit Events")}</strong>
                   <p>{error}</p>
                 </div>
               </div>
             )}
 
-            <div className="reference-table-scroll">
+            <div className="reference-table-scroll overflow-x-auto">
               <table className="reference-table">
                 <thead>
                   <tr>
-                    <th scope="col">Mã sự kiện</th>
-                    <th scope="col">Thời gian</th>
-                    <th scope="col">Người thực hiện</th>
-                    <th scope="col">Vai trò</th>
-                    <th scope="col">Đối tượng</th>
-                    <th scope="col">Mã ĐT</th>
-                    <th scope="col">Hành động</th>
-                    <th scope="col">Địa chỉ IP</th>
-                    <th scope="col" className="text-right pr-6">Chi tiết</th>
+                    <th scope="col" className="whitespace-nowrap">{tr("Mã sự kiện", "Event ID")}</th>
+                    <th scope="col" className="whitespace-nowrap">{tr("Thời gian", "Timestamp")}</th>
+                    <th scope="col" className="whitespace-nowrap">{tr("Người thực hiện", "Actor")}</th>
+                    <th scope="col" className="whitespace-nowrap">{tr("Vai trò", "Role")}</th>
+                    <th scope="col" className="whitespace-nowrap">{tr("Đối tượng", "Entity")}</th>
+                    <th scope="col" className="whitespace-nowrap">{tr("Mã ĐT", "Entity ID")}</th>
+                    <th scope="col" className="whitespace-nowrap">{tr("Hành động", "Action")}</th>
+                    <th scope="col" className="whitespace-nowrap">{tr("Địa chỉ IP", "IP Address")}</th>
+                    <th scope="col" className="text-right pr-6 whitespace-nowrap">{tr("Chi tiết", "Details")}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {loading ? (
                     <tr>
                       <td colSpan={9} className="py-12 text-center text-xs text-slate-400">
-                        Đang tải danh sách nhật ký...
+                        {tr("Đang tải danh sách nhật ký...", "Loading audit log entries...")}
                       </td>
                     </tr>
                   ) : !data || data.items.length === 0 ? (
@@ -427,8 +517,15 @@ export default function AdminAuditLog() {
                       <td colSpan={9} className="py-12 text-center">
                         <div className="admin-empty py-4">
                           <History size={32} className="mx-auto text-slate-400 mb-2" />
-                          <strong className="block text-sm text-slate-900">Không tìm thấy sự kiện nhật ký nào</strong>
-                          <p className="text-xs text-slate-500 mt-1">Không có hoạt động nào phù hợp với điều kiện lọc đã chọn.</p>
+                          <strong className="block text-sm text-slate-900 dark:text-zinc-100">
+                            {tr("Không tìm thấy sự kiện nhật ký nào", "No audit log events found")}
+                          </strong>
+                          <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1">
+                            {tr(
+                              "Không có hoạt động nào phù hợp với điều kiện lọc đã chọn.",
+                              "No activity matches the selected filter criteria."
+                            )}
+                          </p>
                         </div>
                       </td>
                     </tr>
@@ -436,69 +533,72 @@ export default function AdminAuditLog() {
                     data.items.map((entry) => {
                       const actLower = String(entry.action || "").toLowerCase();
                       const actionStyle = actLower.includes("create")
-                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                        ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60"
                         : actLower.includes("delete")
-                        ? "bg-rose-50 text-rose-700 border-rose-200"
-                        : "bg-blue-50 text-blue-700 border-blue-200";
+                        ? "bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800/60"
+                        : "bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800/60";
 
                       return (
                         <Fragment key={entry.id}>
                           <tr>
-                            <td>
-                              <span className="font-mono text-xs text-slate-500">#{entry.id}</span>
+                            <td className="whitespace-nowrap">
+                              <span className="font-mono text-xs text-slate-500 dark:text-zinc-400">#{entry.id}</span>
                             </td>
-                            <td className="text-xs text-slate-600 whitespace-nowrap">
-                              {formatDate(entry.occurredAt)}
-                            </td>
-                            <td>
-                              <div className="font-semibold text-slate-900">{entry.actorEmail || "System"}</div>
-                              <div className="text-[10px] text-slate-400 font-mono">ID: {entry.actorUserId ?? "—"}</div>
+                            <td className="text-xs text-slate-600 dark:text-zinc-400 whitespace-nowrap">
+                              {formatDateTime(entry.occurredAt)}
                             </td>
                             <td>
-                              <span className="reference-pill !py-0.5 !px-2 !text-[10px]">
-                                {entry.actorRole || "—"}
+                              <div className="font-semibold text-slate-900 dark:text-zinc-100">
+                                {entry.actorEmail || tr("Hệ thống", "System")}
+                              </div>
+                              <div className="text-[10px] text-slate-400 dark:text-zinc-500 font-mono">
+                                ID: {entry.actorUserId ?? "—"}
+                              </div>
+                            </td>
+                            <td className="whitespace-nowrap">
+                              <span className="reference-pill !py-0.5 !px-2 !text-[10px] whitespace-nowrap">
+                                {getActorRoleLabel(entry.actorRole)}
                               </span>
                             </td>
-                            <td>
-                              <span className="font-semibold text-slate-800">{entry.entityType || "—"}</span>
-                            </td>
-                            <td>
-                              <span className="font-mono text-xs text-slate-600">{entry.entityId || "—"}</span>
-                            </td>
-                            <td>
-                              <span className={`inline-flex items-center px-2 py-0.5 rounded border text-[11px] font-semibold ${actionStyle}`}>
-                                {entry.action === "ASSIGN_STAFF" ? "Phân công NV" :
-                                 entry.action === "REVOKE_STAFF_ASSIGNMENT" ? "Thu hồi phân công" :
-                                 entry.action === "UPDATE_ROLES" ? "Đổi vai trò" :
-                                 entry.action === "UPDATE_STATUS" ? "Đổi trạng thái" :
-                                 entry.action === "CREATE" ? "Tạo mới" :
-                                 entry.action === "UPDATE" ? "Cập nhật" :
-                                 entry.action === "DELETE" ? "Xóa" :
-                                 (entry.action ?? "—")}
+                            <td className="whitespace-nowrap">
+                              <span className="font-semibold text-slate-800 dark:text-zinc-200">
+                                {getEntityLabel(entry.entityType)}
                               </span>
                             </td>
-                            <td>
-                              <span className="font-mono text-xs text-slate-500">
+                            <td className="whitespace-nowrap">
+                              <span className="font-mono text-xs text-slate-600 dark:text-zinc-400">
+                                {entry.entityId || "—"}
+                              </span>
+                            </td>
+                            <td className="whitespace-nowrap">
+                              <span
+                                className={`inline-flex items-center px-2 py-0.5 rounded border text-[11px] font-semibold whitespace-nowrap ${actionStyle}`}
+                              >
+                                {getActionLabel(entry.action)}
+                              </span>
+                            </td>
+                            <td className="whitespace-nowrap">
+                              <span className="font-mono text-xs text-slate-500 dark:text-zinc-400">
                                 {entry.ipAddress === "::1" || entry.ipAddress === "127.0.0.1"
-                                  ? "Nội bộ (Local)"
-                                  : (entry.ipAddress || "—")}
+                                  ? tr("Nội bộ", "Localhost")
+                                  : entry.ipAddress || "—"}
                               </span>
                             </td>
-                            <td className="text-right pr-6">
+                            <td className="text-right pr-6 whitespace-nowrap">
                               <button
                                 type="button"
                                 aria-expanded={expanded === entry.id}
                                 aria-controls={`audit-detail-${entry.id}`}
                                 onClick={() => setExpanded(expanded === entry.id ? null : entry.id)}
-                                className="reference-button-secondary !py-1 !px-2.5 !text-[11px]"
+                                className="reference-button-secondary !py-1 !px-2.5 !text-[11px] whitespace-nowrap"
                               >
                                 {expanded === entry.id ? (
                                   <>
-                                    Thu gọn <ChevronUp size={12} />
+                                    {tr("Thu gọn", "Collapse")} <ChevronUp size={12} />
                                   </>
                                 ) : (
                                   <>
-                                    Chi tiết <ChevronDown size={12} />
+                                    {tr("Chi tiết", "Details")} <ChevronDown size={12} />
                                   </>
                                 )}
                               </button>
@@ -506,7 +606,7 @@ export default function AdminAuditLog() {
                           </tr>
                           {expanded === entry.id && (
                             <tr id={`audit-detail-${entry.id}`}>
-                              <td colSpan={9} className="!p-0 border-b border-slate-200 bg-slate-50/70">
+                              <td colSpan={9} className="!p-0 border-b border-slate-200 dark:border-zinc-800 bg-slate-50/70 dark:bg-zinc-900/50">
                                 <AuditChangeDetails entry={entry} />
                               </td>
                             </tr>
@@ -521,26 +621,34 @@ export default function AdminAuditLog() {
 
             {/* Pagination Footer */}
             {data && data.totalPages > 1 && (
-              <div className="reference-pagination">
+              <div className="reference-pagination flex flex-wrap items-center justify-between gap-3">
                 <span>
-                  Trang <strong>{data.pageNumber}</strong> / <strong>{data.totalPages}</strong> ({data.totalCount} sự kiện)
+                  {isVi ? (
+                    <>
+                      Trang <strong>{data.pageNumber}</strong> / <strong>{data.totalPages}</strong> ({data.totalCount} sự kiện)
+                    </>
+                  ) : (
+                    <>
+                      Page <strong>{data.pageNumber}</strong> / <strong>{data.totalPages}</strong> ({data.totalCount} events)
+                    </>
+                  )}
                 </span>
                 <div className="reference-pagination-buttons">
                   <button
                     type="button"
                     disabled={data.pageNumber <= 1 || loading}
                     onClick={() => changePage(data.pageNumber - 1)}
-                    className="reference-button-secondary !py-1 !px-2 text-xs"
+                    className="reference-button-secondary !py-1 !px-2 text-xs whitespace-nowrap"
                   >
-                    <ChevronLeft size={14} /> Trước
+                    <ChevronLeft size={14} /> {tr("Trước", "Previous")}
                   </button>
                   <button
                     type="button"
                     disabled={data.pageNumber >= data.totalPages || loading}
                     onClick={() => changePage(data.pageNumber + 1)}
-                    className="reference-button-secondary !py-1 !px-2 text-xs"
+                    className="reference-button-secondary !py-1 !px-2 text-xs whitespace-nowrap"
                   >
-                    Sau <ChevronRight size={14} />
+                    {tr("Sau", "Next")} <ChevronRight size={14} />
                   </button>
                 </div>
               </div>
@@ -555,24 +663,36 @@ export default function AdminAuditLog() {
           {loginData?.summary && (
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 mb-5">
               <div className="reference-card p-4">
-                <span className="text-[11px] font-semibold uppercase text-slate-500">Tổng lượt đăng nhập</span>
-                <strong className="mt-1 block text-2xl font-bold text-slate-900">{loginData.summary.totalAttempts}</strong>
+                <span className="text-[11px] font-semibold uppercase text-slate-500 dark:text-zinc-400">
+                  {tr("Tổng lượt đăng nhập", "Total Logins")}
+                </span>
+                <strong className="mt-1 block text-2xl font-bold text-slate-900 dark:text-zinc-100">
+                  {loginData.summary.totalAttempts}
+                </strong>
               </div>
               <div className="reference-card p-4">
-                <span className="text-[11px] font-semibold uppercase text-emerald-600">Thành công</span>
-                <strong className="mt-1 block text-2xl font-bold text-emerald-700">{loginData.summary.succeededAttempts}</strong>
+                <span className="text-[11px] font-semibold uppercase text-emerald-600 dark:text-emerald-400">
+                  {tr("Thành công", "Succeeded")}
+                </span>
+                <strong className="mt-1 block text-2xl font-bold text-emerald-700 dark:text-emerald-300">
+                  {loginData.summary.succeededAttempts}
+                </strong>
               </div>
               <div className="reference-card p-4">
-                <span className="text-[11px] font-semibold uppercase text-amber-600">Thất bại / Khóa</span>
-                <strong className="mt-1 block text-2xl font-bold text-amber-700">
+                <span className="text-[11px] font-semibold uppercase text-amber-600 dark:text-amber-400">
+                  {tr("Thất bại / Khóa", "Failed / Locked")}
+                </span>
+                <strong className="mt-1 block text-2xl font-bold text-amber-700 dark:text-amber-300">
                   {(loginData.summary.failedAttempts || 0) + (loginData.summary.lockedAttempts || 0)}
                 </strong>
               </div>
               <div className="reference-card p-4">
-                <span className="text-[11px] font-semibold uppercase text-rose-600 flex items-center gap-1">
-                  <ShieldAlert size={13} /> Đáng ngờ (Suspicious)
+                <span className="text-[11px] font-semibold uppercase text-rose-600 dark:text-rose-400 flex items-center gap-1">
+                  <ShieldAlert size={13} /> {tr("Đáng ngờ", "Suspicious")}
                 </span>
-                <strong className="mt-1 block text-2xl font-bold text-rose-700">{loginData.summary.suspiciousAttemptsCount}</strong>
+                <strong className="mt-1 block text-2xl font-bold text-rose-700 dark:text-rose-300">
+                  {loginData.summary.suspiciousAttemptsCount}
+                </strong>
               </div>
             </div>
           )}
@@ -585,7 +705,7 @@ export default function AdminAuditLog() {
                 <input
                   value={loginFilters.AttemptedEmail}
                   onChange={(e) => setLoginFilters({ ...loginFilters, AttemptedEmail: e.target.value })}
-                  placeholder="Tìm theo email đăng nhập..."
+                  placeholder={tr("Tìm theo email đăng nhập...", "Search by login email...")}
                   className="reference-input !pl-9 text-xs"
                 />
               </div>
@@ -596,7 +716,7 @@ export default function AdminAuditLog() {
                   onChange={(e) => setLoginFilters({ ...loginFilters, Result: e.target.value })}
                   className="reference-select text-xs"
                 >
-                  {LOGIN_RESULT_OPTIONS.map((opt) => (
+                  {loginResultOptions.map((opt) => (
                     <option key={opt.value} value={opt.value}>
                       {opt.label}
                     </option>
@@ -604,7 +724,7 @@ export default function AdminAuditLog() {
                 </SelectDropdown>
               </div>
 
-              <label className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 cursor-pointer">
+              <label className="inline-flex items-center gap-2 rounded-lg border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-zinc-200 cursor-pointer whitespace-nowrap">
                 <input
                   type="checkbox"
                   checked={loginFilters.IsSuspiciousOnly}
@@ -613,7 +733,7 @@ export default function AdminAuditLog() {
                   }
                   className="h-3.5 w-3.5 rounded border-slate-300 text-blue-600"
                 />
-                <span>Chỉ hiện cảnh báo đáng ngờ</span>
+                <span>{tr("Chỉ hiện cảnh báo đáng ngờ", "Suspicious alerts only")}</span>
               </label>
 
               <div className="flex items-center gap-1.5 ml-auto">
@@ -623,12 +743,12 @@ export default function AdminAuditLog() {
                     setLoginFilters(loginDefaults);
                     setLoginQuery({ ...loginDefaults, PageNumber: 1 });
                   }}
-                  className="reference-button-secondary !py-1.5 !px-3 !text-xs"
+                  className="reference-button-secondary !py-1.5 !px-3 !text-xs whitespace-nowrap"
                 >
-                  Reset
+                  {tr("Đặt lại", "Reset")}
                 </button>
-                <button type="submit" className="reference-button-primary !py-1.5 !px-3.5 !text-xs">
-                  Apply
+                <button type="submit" className="reference-button-primary !py-1.5 !px-3.5 !text-xs whitespace-nowrap">
+                  {tr("Áp dụng", "Apply")}
                 </button>
               </div>
             </div>
@@ -636,13 +756,16 @@ export default function AdminAuditLog() {
 
           {/* Login Histories Table */}
           <section aria-busy={loginLoading} className="reference-card reference-table-card">
-            <div className="reference-card-heading">
+            <div className="reference-card-heading flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2>Lịch sử đăng nhập & Cảnh báo bảo mật</h2>
+                <h2>{tr("Lịch sử đăng nhập & Cảnh báo bảo mật", "Login History & Security Alerts")}</h2>
                 <p className="reference-muted">
                   {loginData?.histories
-                    ? `Trang ${loginData.histories.pageNumber} / ${Math.max(1, loginData.histories.totalPages)} (Tổng ${loginData.histories.totalCount} bản ghi)`
-                    : "Đang tải nhật ký đăng nhập..."}
+                    ? tr(
+                        `Trang ${loginData.histories.pageNumber} / ${Math.max(1, loginData.histories.totalPages)} (Tổng ${loginData.histories.totalCount} bản ghi)`,
+                        `Page ${loginData.histories.pageNumber} of ${Math.max(1, loginData.histories.totalPages)} (Total ${loginData.histories.totalCount} records)`
+                      )
+                    : tr("Đang tải nhật ký đăng nhập...", "Loading login histories...")}
                 </p>
               </div>
             </div>
@@ -651,66 +774,72 @@ export default function AdminAuditLog() {
               <div role="alert" className="reference-error mx-5 my-4">
                 <AlertTriangle size={20} />
                 <div>
-                  <strong>Error Loading Login Histories</strong>
+                  <strong>{tr("Lỗi tải lịch sử đăng nhập", "Error Loading Login Histories")}</strong>
                   <p>{loginError}</p>
                 </div>
               </div>
             )}
 
-            <div className="reference-table-scroll">
+            <div className="reference-table-scroll overflow-x-auto">
               <table className="reference-table">
                 <thead>
                   <tr>
-                    <th scope="col">Thời gian</th>
-                    <th scope="col">Email đăng nhập</th>
-                    <th scope="col">Kết quả</th>
-                    <th scope="col">Địa chỉ IP</th>
-                    <th scope="col">Cảnh báo</th>
-                    <th scope="col">Lý do</th>
+                    <th scope="col" className="whitespace-nowrap">{tr("Thời gian", "Timestamp")}</th>
+                    <th scope="col" className="whitespace-nowrap">{tr("Email đăng nhập", "Login Email")}</th>
+                    <th scope="col" className="whitespace-nowrap">{tr("Kết quả", "Result")}</th>
+                    <th scope="col" className="whitespace-nowrap">{tr("Địa chỉ IP", "IP Address")}</th>
+                    <th scope="col" className="whitespace-nowrap">{tr("Cảnh báo", "Alert")}</th>
+                    <th scope="col" className="whitespace-nowrap">{tr("Lý do", "Reason")}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {loginLoading ? (
                     <tr>
                       <td colSpan={6} className="py-12 text-center text-xs text-slate-400">
-                        Đang tải lịch sử đăng nhập...
+                        {tr("Đang tải lịch sử đăng nhập...", "Loading login history...")}
                       </td>
                     </tr>
                   ) : !loginData?.histories?.items?.length ? (
                     <tr>
                       <td colSpan={6} className="py-12 text-center text-xs text-slate-400">
-                        Không có dữ liệu lịch sử đăng nhập phù hợp.
+                        {tr("Không có dữ liệu lịch sử đăng nhập phù hợp.", "No matching login history records.")}
                       </td>
                     </tr>
                   ) : (
                     loginData.histories.items.map((item) => (
                       <tr key={item.id}>
-                        <td className="text-xs text-slate-600 whitespace-nowrap">{formatDate(item.occurredAt)}</td>
-                        <td>
-                          <span className="font-mono text-xs font-semibold text-slate-900">{item.attemptedEmail || "—"}</span>
+                        <td className="text-xs text-slate-600 dark:text-zinc-400 whitespace-nowrap">
+                          {formatDateTime(item.occurredAt)}
                         </td>
                         <td>
+                          <span className="font-mono text-xs font-semibold text-slate-900 dark:text-zinc-100">
+                            {item.attemptedEmail || "—"}
+                          </span>
+                        </td>
+                        <td className="whitespace-nowrap">
                           <span
-                            className={`reference-status ${
+                            className={`reference-status whitespace-nowrap ${
                               item.result === "succeeded" ? "active" : "maintenance"
                             }`}
                           >
-                            {item.result}
+                            {getLoginResultLabel(item.result)}
                           </span>
                         </td>
-                        <td>
-                          <span className="font-mono text-xs text-slate-500">
+                        <td className="whitespace-nowrap">
+                          <span className="font-mono text-xs text-slate-500 dark:text-zinc-400">
                             {item.ipAddress === "::1" || item.ipAddress === "127.0.0.1"
-                              ? "Nội bộ (Local)"
-                              : (item.ipAddress || "—")}
+                              ? tr("Nội bộ", "Localhost")
+                              : item.ipAddress || "—"}
                           </span>
                         </td>
-                        <td>
-                          <span className={`reference-badge ${item.isSuspicious ? "red" : "gray"}`}>
-                            {item.isSuspicious ? "Suspicious" : "Normal"}
+                        <td className="whitespace-nowrap">
+                          <span className={`reference-badge whitespace-nowrap ${item.isSuspicious ? "red" : "gray"}`}>
+                            {item.isSuspicious ? tr("Đáng ngờ", "Suspicious") : tr("Bình thường", "Normal")}
                           </span>
                         </td>
-                        <td className="text-xs text-slate-500">{item.suspiciousReason || "—"}</td>
+                        <td className="text-xs text-slate-500 dark:text-zinc-400">
+                          {item.suspiciousReason || "—"}
+                        </td>
                       </tr>
                     ))
                   )}
@@ -719,27 +848,36 @@ export default function AdminAuditLog() {
             </div>
 
             {loginData?.histories && loginData.histories.totalPages > 1 && (
-              <div className="reference-pagination">
+              <div className="reference-pagination flex flex-wrap items-center justify-between gap-3">
                 <span>
-                  Trang <strong>{loginData.histories.pageNumber}</strong> /{" "}
-                  <strong>{loginData.histories.totalPages}</strong> ({loginData.histories.totalCount} bản ghi)
+                  {isVi ? (
+                    <>
+                      Trang <strong>{loginData.histories.pageNumber}</strong> /{" "}
+                      <strong>{loginData.histories.totalPages}</strong> ({loginData.histories.totalCount} bản ghi)
+                    </>
+                  ) : (
+                    <>
+                      Page <strong>{loginData.histories.pageNumber}</strong> /{" "}
+                      <strong>{loginData.histories.totalPages}</strong> ({loginData.histories.totalCount} records)
+                    </>
+                  )}
                 </span>
                 <div className="reference-pagination-buttons">
                   <button
                     type="button"
                     disabled={loginData.histories.pageNumber <= 1 || loginLoading}
                     onClick={() => setLoginQuery({ ...loginQuery, PageNumber: loginQuery.PageNumber - 1 })}
-                    className="reference-button-secondary !py-1 !px-2 text-xs"
+                    className="reference-button-secondary !py-1 !px-2 text-xs whitespace-nowrap"
                   >
-                    <ChevronLeft size={14} /> Trước
+                    <ChevronLeft size={14} /> {tr("Trước", "Previous")}
                   </button>
                   <button
                     type="button"
                     disabled={loginData.histories.pageNumber >= loginData.histories.totalPages || loginLoading}
                     onClick={() => setLoginQuery({ ...loginQuery, PageNumber: loginQuery.PageNumber + 1 })}
-                    className="reference-button-secondary !py-1 !px-2 text-xs"
+                    className="reference-button-secondary !py-1 !px-2 text-xs whitespace-nowrap"
                   >
-                    Sau <ChevronRight size={14} />
+                    {tr("Sau", "Next")} <ChevronRight size={14} />
                   </button>
                 </div>
               </div>

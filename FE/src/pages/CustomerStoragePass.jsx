@@ -16,17 +16,18 @@ export default function CustomerStoragePass() {
   const navigate = useNavigate();
   const { t, translateStatus, lang } = useLanguage();
   const isVi = lang === "vi";
+  const tr = (vi, en) => (isVi ? vi : en);
   const [searchParams, setSearchParams] = useSearchParams();
   const urlAgreementId = Number(searchParams.get("agreementId"));
 
   const ITEM_CATEGORIES = useMemo(() => [
-    { value: "household", label: t("storage_pass.cat_household", "Đồ gia dụng / Nội thất") },
-    { value: "documents", label: t("storage_pass.cat_documents", "Hồ sơ / Giấy tờ") },
-    { value: "commercial", label: t("storage_pass.cat_business", "Hàng hóa kinh doanh") },
-    { value: "electronics", label: t("storage_pass.cat_fragile", "Thiết bị điện tử / Dễ vỡ") },
-    { value: "personal", label: t("storage_pass.cat_seasonal", "Đồ mùa vụ / Thể thao") },
-    { value: "other", label: t("storage_pass.cat_other", "Khác") },
-  ], [t]);
+    { value: "household", label: t("storage_pass.cat_household", tr("Đồ gia dụng / Nội thất", "Household / Furniture")) },
+    { value: "documents", label: t("storage_pass.cat_documents", tr("Hồ sơ / Giấy tờ", "Documents / Files")) },
+    { value: "commercial", label: t("storage_pass.cat_business", tr("Hàng hóa kinh doanh", "Commercial Goods")) },
+    { value: "electronics", label: t("storage_pass.cat_fragile", tr("Thiết bị điện tử / Dễ vỡ", "Electronics / Fragile")) },
+    { value: "personal", label: t("storage_pass.cat_seasonal", tr("Đồ mùa vụ / Thể thao", "Seasonal / Sports")) },
+    { value: "other", label: t("storage_pass.cat_other", tr("Khác", "Other")) },
+  ], [t, isVi]);
 
   const CATEGORY_LABELS = useMemo(() => Object.fromEntries(ITEM_CATEGORIES.map((c) => [c.value, c.label])), [ITEM_CATEGORIES]);
 
@@ -227,7 +228,7 @@ export default function CustomerStoragePass() {
     e.preventDefault();
     if (!editItemModal?.id) return;
     if (!editItemModal.itemName.trim()) {
-      setEditError(t("common.required", "Vui lòng nhập tên vật phẩm"));
+      setEditError(t("common.required", tr("Vui lòng nhập tên vật phẩm", "Please enter item name")));
       return;
     }
     setEditSaving(true);
@@ -243,7 +244,7 @@ export default function CustomerStoragePass() {
       });
       setEditItemModal(null);
     } catch (err) {
-      setEditError(err?.message || t("common.error", "Không thể cập nhật vật phẩm"));
+      setEditError(err?.message || t("common.error", tr("Không thể cập nhật vật phẩm", "Unable to update item")));
     } finally {
       setEditSaving(false);
     }
@@ -258,7 +259,7 @@ export default function CustomerStoragePass() {
       const list = await customerRentalService.getStoredItemHistory(selectedRentalId);
       setHistoryItems(Array.isArray(list) ? list : []);
     } catch (err) {
-      setHistoryError(err?.message || t("common.error", "Không thể tải lịch sử khai báo"));
+      setHistoryError(err?.message || t("common.error", tr("Không thể tải lịch sử khai báo", "Unable to load declaration history")));
     } finally {
       setHistoryLoading(false);
     }
@@ -529,7 +530,7 @@ export default function CustomerStoragePass() {
                     className="inline-flex items-center gap-1.5 rounded-xl border border-[#dfe7f5] bg-[#f8faff] px-3.5 py-2 text-xs font-bold text-[#0b1c30] hover:bg-[#eef4ff] transition cursor-pointer"
                   >
                     <span className="material-symbols-outlined text-[16px]">history</span>
-                    {t("storage_pass.item_history", "Lịch sử khai báo")}
+                    {t("storage_pass.item_history", tr("Lịch sử khai báo", "Declaration History"))}
                   </button>
                   <button
                     type="button"
@@ -553,7 +554,7 @@ export default function CustomerStoragePass() {
                           <th className="py-2.5 font-bold">{t("table.name", "Item Name")}</th>
                           <th className="py-2.5 font-bold">{t("common.type", "Category")}</th>
                           <th className="py-2.5 font-bold text-center">{t("common.size", "Quantity")}</th>
-                          <th className="py-2.5 font-bold">{t("storage_pass.verification", "Xác minh")}</th>
+                          <th className="py-2.5 font-bold">{t("storage_pass.verification", tr("Xác minh", "Verification"))}</th>
                           <th className="py-2.5 font-bold text-right">{t("common.actions", "Actions")}</th>
                         </tr>
                       </thead>
@@ -570,19 +571,19 @@ export default function CustomerStoragePass() {
                               <td className="py-3">
                                 {isVerified ? (
                                   <div className="space-y-0.5">
-                                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
+                                    <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
                                       <span className="material-symbols-outlined text-[13px]">verified</span>
-                                      {t("storage_pass.verified_by", "Đã xác minh bởi")} {item.verifiedByName || "Nhân viên"}
-                                      {item.verifiedAt ? ` • ${new Date(item.verifiedAt).toLocaleString("vi-VN")}` : ""}
+                                      {t("storage_pass.verified_by", tr("Đã xác minh bởi", "Verified by"))} {item.verifiedByName || tr("Nhân viên", "Staff")}
+                                      {item.verifiedAt ? ` • ${new Date(item.verifiedAt).toLocaleString(isVi ? "vi-VN" : "en-US")}` : ""}
                                     </span>
                                     {item.verificationNote && (
                                       <p className="text-[11px] text-[#58657a] italic">{item.verificationNote}</p>
                                     )}
                                   </div>
                                 ) : (
-                                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">
+                                  <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">
                                     <span className="material-symbols-outlined text-[13px]">pending</span>
-                                    {t("storage_pass.unverified_badge", "Khách tự khai • Chưa xác minh")}
+                                    {t("storage_pass.unverified_badge", tr("Khách tự khai • Chưa xác minh", "Self-declared • Unverified"))}
                                   </span>
                                 )}
                               </td>
@@ -592,7 +593,7 @@ export default function CustomerStoragePass() {
                                   onClick={() => handleOpenEditItemModal(item)}
                                   className="text-blue-700 hover:underline font-semibold cursor-pointer"
                                 >
-                                  {t("common.edit", "Sửa")}
+                                  {t("common.edit", tr("Sửa", "Edit"))}
                                 </button>
                                 <button
                                   type="button"
@@ -717,9 +718,9 @@ export default function CustomerStoragePass() {
                     {t("common.details", "Inventory")}
                   </div>
                   <h3 className="mt-1.5 text-lg font-extrabold text-[#0b1c30]">
-                    {t("storage_pass.add_items", "Khai báo đồ đạc")} • {t("common.unit", "Ô kho")} {activeUnitCode}
+                    {t("storage_pass.add_items", tr("Khai báo đồ đạc", "Declare Items"))} • {t("common.unit", tr("Ô kho", "Unit"))} {activeUnitCode}
                   </h3>
-                  <p className="text-xs text-[#58657a]">{t("storage_pass.add_items_desc", "Thêm danh sách đồ đạc để quản lý và theo dõi tài sản")}</p>
+                  <p className="text-xs text-[#58657a]">{t("storage_pass.add_items_desc", tr("Thêm danh sách đồ đạc để quản lý và theo dõi tài sản", "Add your stored items to manage and track your inventory"))}</p>
                 </div>
                 <button
                   type="button"
@@ -742,7 +743,7 @@ export default function CustomerStoragePass() {
                     <div key={idx} className="rounded-xl border border-[#dfe7f5] dark:border-zinc-800 bg-[#f8faff] dark:bg-zinc-800/60 p-3.5 space-y-2.5">
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-bold text-zinc-900 dark:text-zinc-100">
-                          {t("storage_pass.item", "Vật phẩm")} #{idx + 1}
+                          {t("storage_pass.item", tr("Vật phẩm", "Item"))} #{idx + 1}
                         </span>
                         {declareRows.length > 1 && (
                           <button
@@ -753,13 +754,13 @@ export default function CustomerStoragePass() {
                             }}
                             className="text-xs font-semibold text-red-600 hover:underline cursor-pointer"
                           >
-                            {t("common.delete", "Xóa")}
+                            {t("common.delete", tr("Xóa", "Remove"))}
                           </button>
                         )}
                       </div>
                       <input
                         type="text"
-                        placeholder={t("storage_pass.item_name_placeholder", "Nhập tên đồ đạc, vật phẩm...")}
+                        placeholder={t("storage_pass.item_name_placeholder", tr("Nhập tên đồ đạc, vật phẩm...", "Enter item name..."))}
                         value={item.itemName}
                         onChange={(e) => {
                           const next = [...declareRows];
@@ -785,7 +786,7 @@ export default function CustomerStoragePass() {
                         <input
                           type="number"
                           min="1"
-                          placeholder={t("storage_pass.quantity", "Số lượng")}
+                          placeholder={t("storage_pass.quantity", tr("Số lượng", "Quantity"))}
                           value={item.quantity}
                           onChange={(e) => {
                             const next = [...declareRows];
@@ -804,7 +805,7 @@ export default function CustomerStoragePass() {
                   onClick={() => setDeclareRows([...declareRows, createEmptyItemRow()])}
                   className="w-full rounded-xl border border-dashed border-zinc-400 dark:border-zinc-600 bg-zinc-50 dark:bg-zinc-800/40 py-2.5 text-xs font-bold text-zinc-900 dark:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition cursor-pointer"
                 >
-                  + {t("storage_pass.add_another_item", "Thêm đồ đạc khác")}
+                  + {t("storage_pass.add_another_item", tr("Thêm đồ đạc khác", "Add another item"))}
                 </button>
 
                 <div className="flex gap-2.5 pt-2">
@@ -813,14 +814,14 @@ export default function CustomerStoragePass() {
                     onClick={() => setDeclareModalOpen(false)}
                     className="flex-1 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 py-2.5 text-xs font-bold text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-700 transition cursor-pointer"
                   >
-                    {t("common.cancel", "Hủy")}
+                    {t("common.cancel", tr("Hủy", "Cancel"))}
                   </button>
                   <button
                     type="submit"
                     disabled={declareSaving}
                     className="flex-1 rounded-xl bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 py-2.5 text-xs font-bold shadow-xs hover:opacity-90 disabled:opacity-50 transition cursor-pointer"
                   >
-                    {declareSaving ? t("common.loading", "Đang lưu...") : t("storage_pass.save_items", "Lưu danh sách đồ đạc")}
+                    {declareSaving ? t("common.loading", tr("Đang lưu...", "Saving...")) : t("storage_pass.save_items", tr("Lưu danh sách đồ đạc", "Save Declared Items"))}
                   </button>
                 </div>
               </form>
@@ -839,9 +840,9 @@ export default function CustomerStoragePass() {
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <h3 className="text-lg font-extrabold text-[#0b1c30]">
-                    {t("storage_pass.edit_item", "Cập nhật vật phẩm")}
+                    {t("storage_pass.edit_item", tr("Cập nhật vật phẩm", "Edit Stored Item"))}
                   </h3>
-                  <p className="text-xs text-[#58657a]">{t("common.unit", "Ô kho")} {activeUnitCode}</p>
+                  <p className="text-xs text-[#58657a]">{t("common.unit", tr("Ô kho", "Unit"))} {activeUnitCode}</p>
                 </div>
                 <button
                   type="button"
@@ -856,7 +857,10 @@ export default function CustomerStoragePass() {
                 <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
                   {t(
                     "storage_pass.edit_verified_warning",
-                    "Khi lưu thay đổi, món đồ sẽ chuyển lại trạng thái Chưa xác minh cho tới lần kiểm tra thực tế tiếp theo (lịch sử xác minh cũ vẫn được lưu)."
+                    tr(
+                      "Khi lưu thay đổi, món đồ sẽ chuyển lại trạng thái Chưa xác minh cho tới lần kiểm tra thực tế tiếp theo (lịch sử xác minh cũ vẫn được lưu).",
+                      "Saving changes will reset this item's status to Unverified until the next physical inspection (previous verification history is preserved)."
+                    )
                   )}
                 </div>
               )}
@@ -871,7 +875,7 @@ export default function CustomerStoragePass() {
                 <input
                   type="text"
                   required
-                  placeholder={t("storage_pass.item_name_placeholder", "Nhập tên đồ đạc, vật phẩm...")}
+                  placeholder={t("storage_pass.item_name_placeholder", tr("Nhập tên đồ đạc, vật phẩm...", "Enter item name..."))}
                   value={editItemModal.itemName}
                   onChange={(e) => setEditItemModal((prev) => ({ ...prev, itemName: e.target.value }))}
                   className="w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-xs text-zinc-900 outline-none focus:border-zinc-400"
@@ -897,7 +901,7 @@ export default function CustomerStoragePass() {
                 <input
                   type="number"
                   min="0"
-                  placeholder={t("storage_pass.estimated_value", "Giá trị ước tính (VNĐ, tùy chọn)")}
+                  placeholder={t("storage_pass.estimated_value", tr("Giá trị ước tính (VNĐ, tùy chọn)", "Estimated value (VND, optional)"))}
                   value={editItemModal.estimatedValue}
                   onChange={(e) => setEditItemModal((prev) => ({ ...prev, estimatedValue: e.target.value }))}
                   className="w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-xs text-zinc-900 outline-none focus:border-zinc-400"
@@ -908,14 +912,14 @@ export default function CustomerStoragePass() {
                     onClick={() => setEditItemModal(null)}
                     className="flex-1 rounded-xl border border-zinc-200 bg-white py-2.5 text-xs font-bold text-zinc-700 hover:bg-zinc-50 cursor-pointer"
                   >
-                    {t("common.cancel", "Hủy")}
+                    {t("common.cancel", tr("Hủy", "Cancel"))}
                   </button>
                   <button
                     type="submit"
                     disabled={editSaving}
                     className="flex-1 rounded-xl bg-zinc-900 text-white py-2.5 text-xs font-bold hover:opacity-90 disabled:opacity-50 cursor-pointer"
                   >
-                    {editSaving ? t("common.loading", "Đang lưu...") : t("common.save", "Lưu thay đổi")}
+                    {editSaving ? t("common.loading", tr("Đang lưu...", "Saving...")) : t("common.save", tr("Lưu thay đổi", "Save Changes"))}
                   </button>
                 </div>
               </form>
@@ -934,9 +938,9 @@ export default function CustomerStoragePass() {
               <div className="flex items-start justify-between gap-3 border-b border-[#dfe7f5] pb-3">
                 <div>
                   <h3 className="text-lg font-extrabold text-[#0b1c30]">
-                    {t("storage_pass.item_history", "Lịch sử khai báo & xác minh")}
+                    {t("storage_pass.item_history", tr("Lịch sử khai báo & xác minh", "Declaration & Verification History"))}
                   </h3>
-                  <p className="text-xs text-[#58657a]">{t("common.unit", "Ô kho")} {activeUnitCode}</p>
+                  <p className="text-xs text-[#58657a]">{t("common.unit", tr("Ô kho", "Unit"))} {activeUnitCode}</p>
                 </div>
                 <button
                   type="button"
@@ -948,32 +952,32 @@ export default function CustomerStoragePass() {
               </div>
               <div className="mt-4 overflow-y-auto space-y-2.5 pr-1 text-xs">
                 {historyLoading ? (
-                  <p className="py-8 text-center text-[#8996a9]">{t("common.loading", "Đang tải...")}</p>
+                  <p className="py-8 text-center text-[#8996a9]">{t("common.loading", tr("Đang tải...", "Loading..."))}</p>
                 ) : historyError ? (
                   <p className="rounded-xl bg-red-50 border border-red-200 p-3 text-red-700">{historyError}</p>
                 ) : historyItems.length === 0 ? (
-                  <p className="py-8 text-center text-[#8996a9]">{t("common.no_data", "Chưa có lịch sử thay đổi.")}</p>
+                  <p className="py-8 text-center text-[#8996a9]">{t("common.no_data", tr("Chưa có lịch sử thay đổi.", "No change history yet."))}</p>
                 ) : (
                   historyItems.map((entry) => (
                     <div key={entry.auditLogId} className="rounded-xl border border-[#dfe7f5] bg-[#f8faff] p-3 space-y-1">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="inline-flex items-center gap-1.5 font-bold text-[#0b1c30]">
                           <span className="rounded bg-zinc-900 text-white px-1.5 py-0.5 text-[10px]">{entry.action}</span>
-                          <span>{entry.actorName || `User #${entry.actorUserId}`}</span>
+                          <span>{entry.actorName || `${tr("Người dùng", "User")} #${entry.actorUserId}`}</span>
                           <span className="text-[11px] font-normal text-[#58657a]">({entry.actorRole})</span>
                         </span>
                         <span className="text-[11px] text-[#58657a]">
-                          {entry.occurredAt ? new Date(entry.occurredAt).toLocaleString("vi-VN") : ""}
+                          {entry.occurredAt ? new Date(entry.occurredAt).toLocaleString(isVi ? "vi-VN" : "en-US") : ""}
                         </span>
                       </div>
                       {entry.oldValuesJson && (
                         <p className="text-[11px] text-[#58657a] break-all">
-                          <strong className="text-[#0b1c30]">Trước:</strong> {entry.oldValuesJson}
+                          <strong className="text-[#0b1c30]">{tr("Trước:", "Before:")}</strong> {entry.oldValuesJson}
                         </p>
                       )}
                       {entry.newValuesJson && (
                         <p className="text-[11px] text-[#58657a] break-all">
-                          <strong className="text-[#0b1c30]">Sau:</strong> {entry.newValuesJson}
+                          <strong className="text-[#0b1c30]">{tr("Sau:", "After:")}</strong> {entry.newValuesJson}
                         </p>
                       )}
                     </div>

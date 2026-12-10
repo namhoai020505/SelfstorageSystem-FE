@@ -1,7 +1,7 @@
 import { useLanguage } from "../context/LanguageContext";
 
-function getCategoryName(unitTypeName) {
-  if (!unitTypeName) return "Kho tiêu chuẩn";
+function getCategoryName(unitTypeName, isVi = true) {
+  if (!unitTypeName) return isVi ? "Kho tiêu chuẩn" : "Standard Storage";
   const name = String(unitTypeName).trim();
   return (
     name
@@ -29,7 +29,7 @@ export default function UnitInformation({ rental, className = "" }) {
 
   const location = [rental.floorLabel, rental.zoneLabel].filter(Boolean).join(" · ");
   const address = [rental.facilityAddress, rental.facilityCity].filter(Boolean).join(", ");
-  const category = getCategoryName(rental.categoryName || rental.storageCategory || rental.unitTypeName);
+  const category = getCategoryName(rental.categoryName || rental.storageCategory || rental.unitTypeName, isVi);
   const dimensions = rental.dimensions
     ? rental.dimensions.replace(/\s*x\s*/gi, " × ")
     : rental.lengthM && rental.widthM

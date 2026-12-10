@@ -1,12 +1,31 @@
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import SelectDropdown from "@/components/ui/select-dropdown";
+import { useLanguage } from "../context/LanguageContext";
 import compensationClaimService, {
   CLAIM_STATUS_LABELS,
   uploadClaimEvidenceFiles,
 } from "../api/compensationClaimService";
 
+const CLAIM_STATUS_EN = {
+  submitted: "Submitted",
+  evidence_gathering: "Evidence Gathering",
+  under_assessment: "Under Assessment",
+  awaiting_final_approval: "Awaiting Final Approval",
+  escalated: "Escalated",
+  approved: "Approved",
+  rejected: "Rejected",
+  partially_settled: "Partially Settled",
+  settled: "Settled",
+  withdrawn: "Withdrawn",
+};
+
 export default function StaffCompensationClaimsPanel() {
+  const { lang } = useLanguage();
+  const isVi = lang === "vi";
+  const tr = (vi, en) => (isVi ? vi : en);
+  const getClaimStatusLabel = (status) =>
+    isVi ? (CLAIM_STATUS_LABELS[status] || status) : (CLAIM_STATUS_EN[status] || status);
   const [claims, setClaims] = useState([]);
   const [statusFilter, setStatusFilter] = useState("");
   const [loading, setLoading] = useState(true);
@@ -32,11 +51,11 @@ export default function StaffCompensationClaimsPanel() {
       });
       setClaims(Array.isArray(res?.items) ? res.items : []);
     } catch (err) {
-      setError(err?.message || "Không thể tải danh sách hồ sơ bồi thường.");
+      setError(err?.message || tr("Không thể tải danh sách hồ sơ bồi thường.", "Unable to load compensation claims."));
     } finally {
       setLoading(false);
     }
-  }, [statusFilter]);
+  }, [statusFilter, isVi]);
 
   useEffect(() => {
     loadClaims();
@@ -55,7 +74,7 @@ export default function StaffCompensationClaimsPanel() {
   const handleSaveReport = async (e) => {
     e.preventDefault();
     if (!reportClaim?.id || !summary.trim()) {
-      setSaveError("Vui lòng nhập tóm tắt biên bản hiện trường.");
+      setSaveError(tr("Vui lòng nhập tóm tắt biên bản hiện trường.", "Please enter an incident report summary."));
       return;
     }
     setSaving(true);
@@ -72,7 +91,7 @@ export default function StaffCompensationClaimsPanel() {
       setReportClaim(null);
       await loadClaims();
     } catch (err) {
-      setSaveError(err?.message || "Không thể lưu biên bản hiện trường.");
+      setSaveError(err?.message || tr("Không thể lưu biên bản hiện trường.", "Unable to save incident report."));
     } finally {
       setSaving(false);
     }
@@ -83,10 +102,13 @@ export default function StaffCompensationClaimsPanel() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="text-sm font-extrabold text-[#0B1C30] dark:text-[#F4F4F5]">
-            Hồ sơ bồi thường hàng hóa (Biên bản hiện trường)
+            {tr("Hồ sơ bồi thường hàng hóa (Biên bản hiện trường)", "Goods Compensation Claims (Incident Reports)")}
           </h3>
           <p className="text-[11px] text-[#71717A] dark:text-zinc-400">
-            Nhân viên chỉ ghi nhận biên bản hiện trường và đính kèm chứng cứ, không thực hiện định giá hay duyệt bồi thường.
+            {tr(
+              "Nhân viên chỉ ghi nhận biên bản hiện trường và đính kèm chứng cứ, không thực hiện định giá hay duyệt bồi thường.",
+              "Staff only record on-site incident reports and attach evidence; valuation and claim approval are handled by management."
+            )}
           </p>
         </div>
         <SelectDropdown
@@ -94,9 +116,9 @@ export default function StaffCompensationClaimsPanel() {
           onChange={(e) => setStatusFilter(e.target.value)}
           className="min-w-[200px]"
         >
-          <option value="">Tất cả trạng thái</option>
-          {Object.entries(CLAIM_STATUS_LABELS).map(([k, label]) => (
-            <option key={k} value={k}>{label}</option>
+          <option value="">{tr("Tất cả trạng thái", "All statuses")}</option>
+          {Object.keys(CLAIM_STATUS_LABELS).map((k) => (
+            <option key={k} value={k}>{getClaimStatusLabel(k)}</option>
           ))}
         </SelectDropdown>
       </div>
@@ -106,10 +128,10 @@ export default function StaffCompensationClaimsPanel() {
       )}
 
       {loading ? (
-        <p className="py-8 text-center text-slate-500">Đang tải danh sách...</p>
+        <p className="py-8 text-center text-slate-500">{tr("Đang tải danh sách...", "Loading claims...")}</p>
       ) : claims.length === 0 ? (
         <p className="py-8 text-center text-slate-500 border border-dashed border-slate-200 rounded-xl">
-          Không có hồ sơ bồi thường nào thuộc cơ sở của bạn.
+          {tr("Không có hồ sơ bồi thường nào thuộc cơ sở của bạn.", "No compensation claims found for your facility.")}
         </p>
       ) : (
         <div className="space-y-2.5">
@@ -121,8 +143,8 @@ export default function StaffCompensationClaimsPanel() {
               <div className="space-y-1 min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-mono font-bold text-blue-700">{claim.claimNo || `#${claim.id}`}</span>
-                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-700">
-                    {CLAIM_STATUS_LABELS[claim.status] || claim.status}
+                  <span className="whitespace-nowrap rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-700">
+                    {getClaimStatusLabel(claim.status)}
                   </span>
                 </div>
                 <p className="font-bold text-slate-900">{claim.title}</p>
@@ -131,9 +153,9 @@ export default function StaffCompensationClaimsPanel() {
               <button
                 type="button"
                 onClick={() => openReportModal(claim)}
-                className="rounded-lg bg-zinc-900 px-3.5 py-2 text-xs font-bold text-white hover:bg-zinc-800 cursor-pointer"
+                className="whitespace-nowrap rounded-lg bg-zinc-900 px-3.5 py-2 text-xs font-bold text-white hover:bg-zinc-800 cursor-pointer"
               >
-                Lập / cập nhật biên bản hiện trường
+                {tr("Lập / cập nhật biên bản hiện trường", "Record / Update Incident Report")}
               </button>
             </div>
           ))}
@@ -149,7 +171,7 @@ export default function StaffCompensationClaimsPanel() {
             <div className="w-full max-w-lg rounded-2xl border border-[#E4E4E7] bg-white p-6 text-[#0B1C30] shadow-[0_20px_25px_-5px_rgba(0,0,0,0.10)] dark:border-zinc-800 dark:bg-[#18181B] dark:text-[#F4F4F5] dark:shadow-[0_10px_25px_-5px_rgba(0,0,0,0.60)] space-y-4 text-xs">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <h3 className="text-base font-extrabold text-slate-900">Biên bản hiện trường</h3>
+                  <h3 className="text-base font-extrabold text-slate-900">{tr("Biên bản hiện trường", "On-site Incident Report")}</h3>
                   <p className="text-[11px] text-slate-500">
                     {reportClaim.claimNo || `#${reportClaim.id}`} • {reportClaim.title}
                   </p>
@@ -171,29 +193,29 @@ export default function StaffCompensationClaimsPanel() {
 
               <form onSubmit={handleSaveReport} className="space-y-3">
                 <label className="block">
-                  <span className="font-bold text-slate-700">Tóm tắt hiện trường *</span>
+                  <span className="font-bold text-slate-700">{tr("Tóm tắt hiện trường *", "Incident Summary *")}</span>
                   <input
                     type="text"
                     required
                     value={summary}
                     onChange={(e) => setSummary(e.target.value)}
-                    placeholder="VD: Xác nhận khớp nối ống thoát nước trần bị rò rỉ"
+                    placeholder={tr("VD: Xác nhận khớp nối ống thoát nước trần bị rò rỉ", "e.g., Confirmed leaking ceiling drain pipe joint")}
                     className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2"
                   />
                 </label>
                 <label className="block">
-                  <span className="font-bold text-slate-700">Chi tiết ghi nhận</span>
+                  <span className="font-bold text-slate-700">{tr("Chi tiết ghi nhận", "Detailed Observations")}</span>
                   <textarea
                     rows="3"
                     value={details}
                     onChange={(e) => setDetails(e.target.value)}
-                    placeholder="Mô tả biện pháp xử lý ban đầu, tình trạng hàng hóa..."
+                    placeholder={tr("Mô tả biện pháp xử lý ban đầu, tình trạng hàng hóa...", "Describe initial mitigation steps, observed item condition...")}
                     className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2"
                   />
                 </label>
-                <div className="grid grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <label className="block">
-                    <span className="font-bold text-slate-700">Thời điểm kiểm tra</span>
+                    <span className="font-bold text-slate-700">{tr("Thời điểm kiểm tra", "Observed At")}</span>
                     <input
                       type="datetime-local"
                       value={observedAt}
@@ -202,7 +224,7 @@ export default function StaffCompensationClaimsPanel() {
                     />
                   </label>
                   <label className="block">
-                    <span className="font-bold text-slate-700">Mã kiểm tra (tùy chọn)</span>
+                    <span className="font-bold text-slate-700">{tr("Mã kiểm tra (tùy chọn)", "Inspection ID (optional)")}</span>
                     <input
                       type="number"
                       min="1"
@@ -213,7 +235,7 @@ export default function StaffCompensationClaimsPanel() {
                   </label>
                 </div>
                 <label className="block">
-                  <span className="font-bold text-slate-700">Đính kèm ảnh / PDF biên bản</span>
+                  <span className="font-bold text-slate-700">{tr("Đính kèm ảnh / PDF biên bản", "Attach Photos / PDF Report")}</span>
                   <input
                     type="file"
                     multiple
@@ -225,16 +247,16 @@ export default function StaffCompensationClaimsPanel() {
                   <button
                     type="button"
                     onClick={() => setReportClaim(null)}
-                    className="rounded-xl border border-slate-200 px-4 py-2 font-bold text-slate-700 cursor-pointer"
+                    className="whitespace-nowrap rounded-xl border border-slate-200 px-4 py-2 font-bold text-slate-700 cursor-pointer"
                   >
-                    Hủy
+                    {tr("Hủy", "Cancel")}
                   </button>
                   <button
                     type="submit"
                     disabled={saving}
-                    className="rounded-xl bg-zinc-900 px-4 py-2 font-bold text-white disabled:opacity-50 cursor-pointer"
+                    className="whitespace-nowrap rounded-xl bg-zinc-900 px-4 py-2 font-bold text-white disabled:opacity-50 cursor-pointer"
                   >
-                    {saving ? "Đang lưu..." : "Lưu biên bản"}
+                    {saving ? tr("Đang lưu...", "Saving...") : tr("Lưu biên bản", "Save Report")}
                   </button>
                 </div>
               </form>

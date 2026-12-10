@@ -4,7 +4,9 @@ import staffSupportService from "../api/staffSupportService";
 import MediaUpload from "./MediaUpload";
 
 export default function TicketReportModal({ ticket, isOpen, onClose, onSuccess }) {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
+  const isVi = lang === "vi";
+  const tr = (vi, en) => (isVi ? vi : en);
   const [result, setResult] = useState("Resolved"); // 'Resolved' | 'Severe_Need_Relocation'
   const [note, setNote] = useState("");
   const [evidenceUrls, setEvidenceUrls] = useState([]);
@@ -26,7 +28,7 @@ export default function TicketReportModal({ ticket, isOpen, onClose, onSuccess }
   async function handleSubmit(event) {
     event.preventDefault();
     if (!note.trim()) {
-      setError("Vui lòng nhập ghi chú kết quả xử lý.");
+      setError(tr("Vui lòng nhập ghi chú kết quả xử lý.", "Please enter resolution report notes."));
       return;
     }
 
@@ -45,7 +47,7 @@ export default function TicketReportModal({ ticket, isOpen, onClose, onSuccess }
       }
       onClose();
     } catch (err) {
-      setError(err.message || "Không thể gửi báo cáo nghiệm thu. Vui lòng thử lại.");
+      setError(err.message || tr("Không thể gửi báo cáo nghiệm thu. Vui lòng thử lại.", "Unable to submit report. Please try again."));
     } finally {
       setSubmitting(false);
     }
@@ -67,13 +69,16 @@ export default function TicketReportModal({ ticket, isOpen, onClose, onSuccess }
                 assignment_turned_in
               </span>
               <h2 id="ticket-report-modal-title" className="text-base font-bold text-slate-900">
-                Báo cáo kết quả xử lý Ticket {ticket.ticketNo || `#${ticket.id}`}
+                {tr(
+                  `Báo cáo kết quả xử lý Ticket ${ticket.ticketNo || `#${ticket.id}`}`,
+                  `Resolution Report for Ticket ${ticket.ticketNo || `#${ticket.id}`}`
+                )}
               </h2>
             </div>
             <p className="mt-1 text-xs text-slate-500">
-              {ticket.subject || "Sự cố thiết bị / dọn dẹp kho"}
-              {ticket.unitCode && ` · Ô kho: ${ticket.unitCode}`}
-              {ticket.customerName && ` · Khách: ${ticket.customerName}`}
+              {ticket.subject || tr("Sự cố thiết bị / dọn dẹp kho", "Equipment issue / unit cleaning")}
+              {ticket.unitCode && ` · ${tr("Ô kho:", "Unit:")} ${ticket.unitCode}`}
+              {ticket.customerName && ` · ${tr("Khách:", "Customer:")} ${ticket.customerName}`}
             </p>
           </div>
           <button
@@ -90,7 +95,7 @@ export default function TicketReportModal({ ticket, isOpen, onClose, onSuccess }
           {/* Radio kết quả xử lý */}
           <div>
             <label className="block text-xs font-bold text-slate-800 uppercase tracking-wide mb-2">
-              Kết quả nghiệm thu / Đánh giá mức độ *
+              {tr("Kết quả nghiệm thu / Đánh giá mức độ *", "Inspection Outcome / Severity Assessment *")}
             </label>
             <div className="space-y-2">
               {/* Option 1: Resolved */}
@@ -110,17 +115,20 @@ export default function TicketReportModal({ ticket, isOpen, onClose, onSuccess }
                   className="mt-1 text-emerald-600 focus:ring-emerald-500"
                 />
                 <div className="flex-1 text-xs">
-                  <div className="flex items-center gap-2 font-bold text-slate-900">
+                  <div className="flex flex-wrap items-center gap-2 font-bold text-slate-900">
                     <span className="inline-flex items-center gap-1 text-emerald-700">
                       <span className="material-symbols-outlined text-[16px]">check_circle</span>
-                      Resolved (Đã sửa / dọn xong)
+                      {tr("Đã sửa / dọn xong", "Resolved (Fixed / Cleaned)")}
                     </span>
-                    <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
-                      {t("common.done", "Hoàn tất")}
+                    <span className="whitespace-nowrap rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
+                      {t("common.done", tr("Hoàn tất", "Done"))}
                     </span>
                   </div>
                   <p className="mt-1 text-slate-600">
-                    Công việc dọn dẹp, bảo trì hoặc sửa chữa đã hoàn thành tốt. Ô kho đảm bảo sạch sẽ, an toàn và sẵn sàng hoạt động bình thường.
+                    {tr(
+                      "Công việc dọn dẹp, bảo trì hoặc sửa chữa đã hoàn thành tốt. Ô kho đảm bảo sạch sẽ, an toàn và sẵn sàng hoạt động bình thường.",
+                      "Cleaning, maintenance, or repair work is complete. The unit is clean, safe, and ready for normal operation."
+                    )}
                   </p>
                 </div>
               </label>
@@ -142,17 +150,20 @@ export default function TicketReportModal({ ticket, isOpen, onClose, onSuccess }
                   className="mt-1 text-rose-600 focus:ring-rose-500"
                 />
                 <div className="flex-1 text-xs">
-                  <div className="flex items-center gap-2 font-bold text-slate-900">
+                  <div className="flex flex-wrap items-center gap-2 font-bold text-slate-900">
                     <span className="inline-flex items-center gap-1 text-rose-700">
                       <span className="material-symbols-outlined text-[16px]">warning</span>
-                      Severe_Need_Relocation (Hư hỏng nặng)
+                      {tr("Hư hỏng nặng (Cần đổi kho)", "Severe Damage (Relocation Required)")}
                     </span>
-                    <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-bold text-rose-800">
-                      {t("tickets.request_relocation", "Yêu cầu Manager đổi kho")}
+                    <span className="whitespace-nowrap rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-bold text-rose-800">
+                      {t("tickets.request_relocation", tr("Yêu cầu Manager đổi kho", "Request Manager Relocation"))}
                     </span>
                   </div>
                   <p className="mt-1 text-slate-600">
-                    Sự cố nghiêm trọng không thể khắc phục ngay tại quầy (thấm dột nặng, hỏng kết cấu, kẹt cửa không thể mở). Yêu cầu Quản lý (Manager) đổi sang ô kho tương đương 0 VNĐ cho khách.
+                    {tr(
+                      "Sự cố nghiêm trọng không thể khắc phục ngay tại quầy (thấm dột nặng, hỏng kết cấu, kẹt cửa không thể mở). Yêu cầu Quản lý đổi sang ô kho tương đương 0 VNĐ cho khách.",
+                      "Severe issue that cannot be fixed on-site (major leaks, structural damage, unopenable door). Request Facility Manager to relocate the customer at 0 VND."
+                    )}
                   </p>
                 </div>
               </label>
@@ -162,7 +173,7 @@ export default function TicketReportModal({ ticket, isOpen, onClose, onSuccess }
           {/* Ghi chú Note */}
           <div>
             <label className="block text-xs font-bold text-slate-800 uppercase tracking-wide mb-1">
-              Ghi chú kết quả xử lý (Note) *
+              {tr("Ghi chú kết quả xử lý *", "Resolution Notes *")}
             </label>
             <textarea
               rows={3}
@@ -172,7 +183,10 @@ export default function TicketReportModal({ ticket, isOpen, onClose, onSuccess }
                 setNote(e.target.value);
                 setError("");
               }}
-              placeholder="VD: Đã thay ổ khóa mới, lau dọn khử mùi xong / hoặc: Cửa kho kẹt trục ray nặng không kéo lên được, tường ngấm nước..."
+              placeholder={tr(
+                "VD: Đã thay ổ khóa mới, lau dọn khử mùi xong / hoặc: Cửa kho kẹt trục ray nặng không kéo lên được, tường ngấm nước...",
+                "e.g. Replaced lock and cleaned unit / or: Shutter track jammed severely, wall water leakage..."
+              )}
               className="w-full rounded-xl border border-slate-200 bg-slate-50/50 p-3 text-xs text-slate-900 outline-none focus:border-zinc-900 dark:border-zinc-100 focus:bg-white"
             />
           </div>
@@ -181,15 +195,15 @@ export default function TicketReportModal({ ticket, isOpen, onClose, onSuccess }
           <div>
             <div className="flex items-center justify-between mb-1.5">
               <label className="text-xs font-bold text-slate-800 uppercase tracking-wide">
-                Ảnh nghiệm thu / Bằng chứng hiện trường (EvidenceUrls)
+                {tr("Ảnh nghiệm thu / Bằng chứng hiện trường", "Inspection Photos / Field Evidence")}
               </label>
               <span className="text-[11px] text-slate-500">
-                {evidenceUrls.length} ảnh đã đính kèm
+                {isVi ? `${evidenceUrls.length} ảnh đã đính kèm` : `${evidenceUrls.length} photo(s) attached`}
               </span>
             </div>
 
             <MediaUpload
-              label="Tải lên ảnh nghiệm thu (JPG, PNG)"
+              label={tr("Tải lên ảnh nghiệm thu (JPG, PNG)", "Upload inspection photos (JPG, PNG)")}
               accept="image/*"
               multiple
               dropzone
@@ -206,14 +220,14 @@ export default function TicketReportModal({ ticket, isOpen, onClose, onSuccess }
                   >
                     <img
                       src={url}
-                      alt={`Nghiệm thu ${index + 1}`}
+                      alt={tr(`Nghiệm thu ${index + 1}`, `Evidence ${index + 1}`)}
                       className="h-full w-full object-cover"
                     />
                     <button
                       type="button"
                       onClick={() => handleRemovePhoto(index)}
                       className="absolute top-1 right-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/70 text-white hover:bg-rose-600 transition"
-                      title="Xóa ảnh này"
+                      title={tr("Xóa ảnh này", "Remove photo")}
                     >
                       <span className="material-symbols-outlined text-[13px]">close</span>
                     </button>
@@ -230,19 +244,19 @@ export default function TicketReportModal({ ticket, isOpen, onClose, onSuccess }
           )}
 
           {/* Footer buttons */}
-          <div className="flex items-center justify-end gap-2.5 border-t border-slate-100 pt-3">
+          <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-slate-100 pt-3">
             <button
               type="button"
               disabled={submitting}
               onClick={onClose}
-              className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
+              className="whitespace-nowrap rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
             >
-              Hủy
+              {tr("Hủy", "Cancel")}
             </button>
             <button
               type="submit"
               disabled={submitting || !note.trim()}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-bold text-white shadow-xs transition disabled:opacity-50 ${
+              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-4 py-2 text-xs font-bold text-white shadow-xs transition disabled:opacity-50 ${
                 result === "Severe_Need_Relocation"
                   ? "bg-rose-600 hover:bg-rose-700"
                   : "bg-emerald-600 hover:bg-emerald-700"
@@ -251,10 +265,10 @@ export default function TicketReportModal({ ticket, isOpen, onClose, onSuccess }
               <span className="material-symbols-outlined text-[16px]">send</span>
               <span>
                 {submitting
-                  ? "Đang gửi báo cáo..."
+                  ? tr("Đang gửi báo cáo...", "Submitting report...")
                   : result === "Severe_Need_Relocation"
-                  ? "Gửi báo cáo yêu cầu đổi kho"
-                  : "Gửi báo cáo nghiệm thu hoàn tất"}
+                  ? tr("Gửi báo cáo yêu cầu đổi kho", "Submit Relocation Report")
+                  : tr("Gửi báo cáo nghiệm thu hoàn tất", "Submit Resolution Report")}
               </span>
             </button>
           </div>

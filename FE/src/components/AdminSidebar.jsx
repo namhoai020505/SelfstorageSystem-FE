@@ -265,7 +265,7 @@ export default function AdminSidebar({
   return (
     <>
       <a className="admin-skip-link" href="#admin-content">
-        Skip to main content
+        {isVi ? "Chuyển tới nội dung chính" : "Skip to main content"}
       </a>
       <div
         className={`admin-desktop-sidebar hidden lg:block transition-[width] duration-200 ${
@@ -293,7 +293,7 @@ export default function AdminSidebar({
               type="button"
               className="absolute right-3 top-3 inline-flex h-8 w-8 items-center justify-center rounded-lg text-zinc-300 hover:bg-zinc-800 hover:text-white cursor-pointer"
               onClick={onClose}
-              aria-label="Close menu"
+              aria-label={isVi ? "Đóng menu" : "Close menu"}
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>

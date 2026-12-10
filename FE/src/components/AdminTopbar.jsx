@@ -16,7 +16,8 @@ const adminNavigation = {
 export default function AdminTopbar({
   profile, pageTitle, navGroups = [], activeId, onToggleMobileSidebar, logout }) {
   const navigate = useNavigate();
-  const { t, formatDate } = useLanguage();
+  const { t, lang, formatDate } = useLanguage();
+  const isVi = lang === "vi";
   const [profileOpen, setProfileOpen] = useState(false);
   const dropdownRef = useRef(null);
   const triggerRef = useRef(null);
@@ -43,7 +44,13 @@ export default function AdminTopbar({
   }, [profileOpen]);
 
   const initial = (profile?.name || "U").charAt(0).toUpperCase();
-  const defaultTitle = profile?.isOperations ? "Business Operations Console" : "Management Console";
+  const defaultTitle = profile?.isOperations
+    ? isVi
+      ? "Cổng Điều hành Kinh doanh"
+      : "Business Operations Console"
+    : isVi
+    ? "Cổng Quản trị Cơ sở"
+    : "Management Console";
 
   return (
     <header className="admin-topbar">
@@ -124,8 +131,8 @@ export default function AdminTopbar({
               )}
             </span>
             <span className="hidden text-left sm:block">
-              <strong>{profile?.name || "Account"}</strong>
-              <small>{profile?.role || "Administrator"}</small>
+              <strong>{profile?.name || (isVi ? "Tài khoản" : "Account")}</strong>
+              <small>{profile?.role || (isVi ? "Quản trị viên" : "Administrator")}</small>
             </span>
             <ChevronDown size={14} className="text-slate-400" />
           </button>

@@ -91,6 +91,8 @@ export default function StaffDashboard({ initialTab = "checkin" }) {
   const { user } = useAuth();
 
   const { t, translateStatus, lang } = useLanguage();
+  const isVi = lang === "vi";
+  const tr = (vi, en) => (isVi ? vi : en);
 
   const { subscribe, joinFacility, recentEvent } = useSignalR();
 
@@ -539,9 +541,9 @@ export default function StaffDashboard({ initialTab = "checkin" }) {
 
         facilityCode: `FAC-${fId}`,
 
-        facilityName: `Facility #${fId}`,
+        facilityName: isVi ? `Cơ sở #${fId}` : `Facility #${fId}`,
 
-        address: "Ho Chi Minh City",
+        address: isVi ? "TP. Hồ Chí Minh" : "Ho Chi Minh City",
 
       }
 
@@ -696,23 +698,23 @@ export default function StaffDashboard({ initialTab = "checkin" }) {
             className="group text-left bg-white dark:bg-zinc-900 p-3.5 rounded-xl border border-slate-200 dark:border-zinc-800 shadow-xs hover:border-zinc-900 dark:hover:border-zinc-600 hover:shadow-md transition-all flex items-center justify-between cursor-pointer focus:outline-hidden focus:ring-2 focus:ring-blue-500/30"
             title={t("staff.checkin_handover", "Check-in & Bàn giao")}
           >
-            <div>
-              <div className="flex items-center gap-1.5">
-                <p className="text-[11px] font-bold text-slate-500 dark:text-zinc-400 uppercase group-hover:text-zinc-900 dark:group-hover:text-zinc-100 transition-colors">
-                  {t("staff.checkin_handover", "Check-in & Bàn giao")}
+            <div className="min-w-0 flex-1 pr-2">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <p className="text-[11px] font-bold text-slate-500 dark:text-zinc-400 uppercase group-hover:text-zinc-900 dark:group-hover:text-zinc-100 transition-colors truncate">
+                  {t("staff.checkin_handover", tr("Check-in & Bàn giao", "Check-in & Handover"))}
                 </p>
-                <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 group-hover:bg-zinc-900 dark:group-hover:bg-blue-600 group-hover:text-white transition-colors">
-                  {t("common.scan_qr", "Quét QR")}
+                <span className="hidden sm:inline-flex whitespace-nowrap shrink-0 text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 group-hover:bg-zinc-900 dark:group-hover:bg-blue-600 group-hover:text-white transition-colors">
+                  {t("common.scan_qr", tr("Quét QR", "Scan QR"))}
                 </span>
               </div>
               <div className="flex items-baseline gap-1.5 mt-0.5">
                 <span className="text-2xl font-extrabold text-slate-900 dark:text-zinc-100 transition-colors">
                   {loadingMetrics ? "..." : String(confirmedReservations).padStart(2, "0")}
                 </span>
-                <span className="text-xs font-semibold text-blue-600 dark:text-blue-400">{t("status.pending", "Chờ nhận")}</span>
+                <span className="text-xs font-semibold text-blue-600 dark:text-blue-400 whitespace-nowrap">{t("status.pending", tr("Chờ nhận", "Pending"))}</span>
               </div>
             </div>
-            <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 group-hover:bg-zinc-900 dark:group-hover:bg-blue-600 group-hover:text-white flex items-center justify-center transition-colors">
+            <div className="w-9 h-9 shrink-0 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 group-hover:bg-zinc-900 dark:group-hover:bg-blue-600 group-hover:text-white flex items-center justify-center transition-colors">
               <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
               </svg>
@@ -729,20 +731,20 @@ export default function StaffDashboard({ initialTab = "checkin" }) {
             className="group text-left bg-white dark:bg-zinc-900 p-3.5 rounded-xl border border-slate-200 dark:border-zinc-800 shadow-xs hover:border-zinc-900 dark:hover:border-zinc-600 hover:shadow-md transition-all flex items-center justify-between cursor-pointer focus:outline-hidden focus:ring-2 focus:ring-blue-500/30"
             title={t("staff.tasks", "Nhiệm vụ trong ca")}
           >
-            <div>
-              <p className="text-[11px] font-bold text-slate-500 dark:text-zinc-400 uppercase group-hover:text-zinc-900 dark:group-hover:text-zinc-100 transition-colors">
-                {t("staff.tasks", "Nhiệm vụ trong ca")}
+            <div className="min-w-0 flex-1 pr-2">
+              <p className="text-[11px] font-bold text-slate-500 dark:text-zinc-400 uppercase group-hover:text-zinc-900 dark:group-hover:text-zinc-100 transition-colors truncate">
+                {t("staff.tasks", tr("Nhiệm vụ trong ca", "Shift Tasks"))}
               </p>
-              <div className="flex items-baseline gap-1 mt-0.5">
+              <div className="flex items-baseline gap-1 mt-0.5 flex-wrap">
                 <span className="text-2xl font-extrabold text-slate-900 dark:text-zinc-100 transition-colors">
                   {loadingMetrics ? "..." : String(pendingTasks).padStart(2, "0")}
                 </span>
-                <span className="text-xs font-semibold text-slate-500 dark:text-zinc-400">
-                  {t("staff.todo_tickets", "cần làm")} / {totalTasks} {t("staff.tasks", "nhiệm vụ")}
+                <span className="text-xs font-semibold text-slate-500 dark:text-zinc-400 whitespace-nowrap">
+                  {t("staff.todo_tickets", tr("cần làm", "to do"))} / {totalTasks}
                 </span>
               </div>
             </div>
-            <div className="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 group-hover:bg-zinc-900 dark:group-hover:bg-amber-600 group-hover:text-white flex items-center justify-center transition-colors">
+            <div className="w-9 h-9 shrink-0 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 group-hover:bg-zinc-900 dark:group-hover:bg-amber-600 group-hover:text-white flex items-center justify-center transition-colors">
               <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
               </svg>
@@ -759,20 +761,20 @@ export default function StaffDashboard({ initialTab = "checkin" }) {
             className="group text-left bg-white dark:bg-zinc-900 p-3.5 rounded-xl border border-slate-200 dark:border-zinc-800 shadow-xs hover:border-zinc-900 dark:hover:border-zinc-600 hover:shadow-md transition-all flex items-center justify-between cursor-pointer focus:outline-hidden focus:ring-2 focus:ring-blue-500/30"
             title={t("staff.moveout_tab", "Nghiệm thu trả kho")}
           >
-            <div>
-              <p className="text-[11px] font-bold text-slate-500 dark:text-zinc-400 uppercase group-hover:text-zinc-900 dark:group-hover:text-zinc-100 transition-colors">
-                {t("staff.moveout_tab", "Nghiệm thu trả kho")}
+            <div className="min-w-0 flex-1 pr-2">
+              <p className="text-[11px] font-bold text-slate-500 dark:text-zinc-400 uppercase group-hover:text-zinc-900 dark:group-hover:text-zinc-100 transition-colors truncate">
+                {t("staff.moveout_tab", tr("Nghiệm thu trả kho", "Move-out Inspection"))}
               </p>
               <div className="flex items-baseline gap-1.5 mt-0.5">
                 <span className="text-2xl font-extrabold text-blue-600 dark:text-blue-400 transition-colors">
                   {loadingMetrics ? "..." : String(pendingMoveOutsCount).padStart(2, "0")}
                 </span>
-                <span className="text-xs font-semibold text-slate-500 dark:text-zinc-400">
-                  {t("staff.pending_inspection", "chờ kiểm tra")}
+                <span className="text-xs font-semibold text-slate-500 dark:text-zinc-400 whitespace-nowrap">
+                  {t("staff.pending_inspection", tr("chờ kiểm tra", "pending"))}
                 </span>
               </div>
             </div>
-            <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 group-hover:bg-zinc-900 dark:group-hover:bg-blue-600 group-hover:text-white flex items-center justify-center transition-colors">
+            <div className="w-9 h-9 shrink-0 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 group-hover:bg-zinc-900 dark:group-hover:bg-blue-600 group-hover:text-white flex items-center justify-center transition-colors">
               <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
               </svg>
@@ -789,20 +791,20 @@ export default function StaffDashboard({ initialTab = "checkin" }) {
             className="group text-left bg-white dark:bg-zinc-900 p-3.5 rounded-xl border border-slate-200 dark:border-zinc-800 shadow-xs hover:border-zinc-900 dark:hover:border-zinc-600 hover:shadow-md transition-all flex items-center justify-between cursor-pointer focus:outline-hidden focus:ring-2 focus:ring-blue-500/30"
             title={t("manager.occupancy_rate", "Tỷ lệ lấp đầy")}
           >
-            <div>
-              <p className="text-[11px] font-bold text-slate-500 dark:text-zinc-400 uppercase group-hover:text-zinc-900 dark:group-hover:text-zinc-100 transition-colors">
-                {t("manager.occupancy_rate", "Tỷ lệ lấp đầy")}
+            <div className="min-w-0 flex-1 pr-2">
+              <p className="text-[11px] font-bold text-slate-500 dark:text-zinc-400 uppercase group-hover:text-zinc-900 dark:group-hover:text-zinc-100 transition-colors truncate">
+                {t("manager.occupancy_rate", tr("Tỷ lệ lấp đầy", "Occupancy Rate"))}
               </p>
               <div className="flex items-baseline gap-1.5 mt-0.5">
                 <span className="text-2xl font-extrabold text-slate-900 dark:text-zinc-100 transition-colors">
                   {loadingMetrics ? "..." : `${occupancyRate}%`}
                 </span>
-                <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-                  {vacantUnits} {t("status.available", "trống")}
+                <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">
+                  {vacantUnits} {t("status.available", tr("trống", "vacant"))}
                 </span>
               </div>
             </div>
-            <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 group-hover:bg-zinc-900 dark:group-hover:bg-emerald-600 group-hover:text-white flex items-center justify-center transition-colors">
+            <div className="w-9 h-9 shrink-0 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 group-hover:bg-zinc-900 dark:group-hover:bg-emerald-600 group-hover:text-white flex items-center justify-center transition-colors">
               <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
               </svg>
@@ -1109,12 +1111,12 @@ export default function StaffDashboard({ initialTab = "checkin" }) {
                               <div>
                                 <div className="flex flex-wrap items-center gap-1.5">
                                   {(linkedTicket?.priority === "urgent" || String(task.title || "").includes("[URGENT CHECK-IN]")) && (
-                                    <span className="inline-flex items-center rounded-full bg-rose-600 px-2 py-0.5 text-[10px] font-extrabold text-white">
-                                      KHẨN • CHECK-IN
+                                    <span className="inline-flex items-center whitespace-nowrap rounded-full bg-rose-600 px-2 py-0.5 text-[10px] font-extrabold text-white">
+                                      {tr("KHẨN • CHECK-IN", "URGENT • CHECK-IN")}
                                     </span>
                                   )}
                                   <strong className="text-xs font-bold text-slate-900">
-                                    {task.title || `Task #${task.id}`}
+                                    {task.title || tr(`Nhiệm vụ #${task.id}`, `Task #${task.id}`)}
                                   </strong>
                                 </div>
 
@@ -1126,19 +1128,19 @@ export default function StaffDashboard({ initialTab = "checkin" }) {
 
                                   {isDone ? (
 
-                                    <span className="font-semibold text-emerald-700">✓ Đã khắc phục xong</span>
+                                    <span className="font-semibold text-emerald-700">{tr("✓ Đã khắc phục xong", "✓ Resolved")}</span>
 
                                   ) : isSevere ? (
 
-                                    <span className="font-semibold text-rose-600">⚠ Hư hỏng nặng - Đổi kho</span>
+                                    <span className="font-semibold text-rose-600">{tr("⚠ Hư hỏng nặng - Đổi kho", "⚠ Severe damage - Reassign unit")}</span>
 
                                   ) : isInProgress ? (
 
-                                    <span className="font-semibold text-blue-700">Đang kiểm tra / Xử lý</span>
+                                    <span className="font-semibold text-blue-700">{tr("Đang kiểm tra / Xử lý", "Inspecting / In progress")}</span>
 
                                   ) : (
 
-                                    <span className="font-semibold text-amber-700">Chưa bắt đầu</span>
+                                    <span className="font-semibold text-amber-700">{tr("Chưa bắt đầu", "Not started")}</span>
 
                                   )}
 
@@ -1179,10 +1181,10 @@ export default function StaffDashboard({ initialTab = "checkin" }) {
                                   <button
                                     type="button"
                                     onClick={() => setSelectedTicket(linkedTicket)}
-                                    className="inline-flex items-center gap-1.5 rounded-lg bg-amber-50 border border-amber-300 px-3 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-100 transition cursor-pointer"
+                                    className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-amber-50 border border-amber-300 px-3 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-100 transition cursor-pointer"
                                   >
                                     <span className="material-symbols-outlined text-[15px]">receipt_long</span>
-                                    <span>Xử lý Ticket & Đề xuất phụ phí</span>
+                                    <span>{tr("Xử lý Ticket & Đề xuất phụ phí", "Handle Ticket & Propose Charge")}</span>
                                   </button>
                                 </div>
                               )}
@@ -1212,17 +1214,17 @@ export default function StaffDashboard({ initialTab = "checkin" }) {
                                 #{tk.ticketNo} • {tk.subject}
                               </div>
                               <div className="text-[11px] text-slate-500">
-                                {tk.unitCode ? `Ô kho ${tk.unitCode} • ` : ""}
-                                {tk.customerName || "Khách hàng"} • Trạng thái: {tk.status}
+                                {tk.unitCode ? `${tr("Ô kho", "Unit")} ${tk.unitCode} • ` : ""}
+                                {tk.customerName || tr("Khách hàng", "Customer")} • {tr("Trạng thái", "Status")}: {translateStatus ? translateStatus(tk.status) : tk.status}
                               </div>
                             </div>
                             <button
                               type="button"
                               onClick={() => setSelectedTicket(tk)}
-                              className="inline-flex items-center gap-1.5 rounded-lg bg-amber-50 border border-amber-300 px-3 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-100 transition cursor-pointer"
+                              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-amber-50 border border-amber-300 px-3 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-100 transition cursor-pointer"
                             >
                               <span className="material-symbols-outlined text-[15px]">receipt_long</span>
-                              <span>Xử lý Ticket & Đề xuất phụ phí</span>
+                              <span>{tr("Xử lý Ticket & Đề xuất phụ phí", "Handle Ticket & Propose Charge")}</span>
                             </button>
                           </div>
                         ))}
@@ -1391,21 +1393,21 @@ export default function StaffDashboard({ initialTab = "checkin" }) {
 
                   <p className="text-xs font-bold text-white">
 
-                    {staffFacility?.facilityName || "Facility Hub"}
+                    {staffFacility?.facilityName || tr("Trung tâm kho", "Facility Hub")}
 
                   </p>
 
                   <p className="text-[11px] text-slate-300">
 
-                    {staffFacility?.facilityCode || "HCM-TD"} • {totalUnits} units
+                    {staffFacility?.facilityCode || "HCM-TD"} • {totalUnits} {tr("ô kho", "units")}
 
                   </p>
 
                 </div>
 
-                <span className="text-[10px] text-emerald-400 font-bold bg-slate-900/80 px-2 py-0.5 rounded border border-emerald-500/30">
+                <span className="whitespace-nowrap text-[10px] text-emerald-400 font-bold bg-slate-900/80 px-2 py-0.5 rounded border border-emerald-500/30">
 
-                  Online
+                  {tr("Trực tuyến", "Online")}
 
                 </span>
 

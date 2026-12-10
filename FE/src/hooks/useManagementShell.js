@@ -12,7 +12,8 @@ import { ADMIN_ROLES, MANAGER_ROLES, OPERATIONS_ROLES, STAFF_ROLES, hasAnyRole }
 export function useManagementShell() {
   const { user, logout } = useAuth();
   const { activeFacility, loading: facilityLoading, pendingTransferCount, pendingTransfers } = useManagerFacility();
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
+  const isVi = lang === "vi";
 
   const userRoles = (user?.roles || []).map((r) => String(r || "").toLowerCase());
   const isAdmin = hasAnyRole(userRoles, ADMIN_ROLES);
@@ -42,17 +43,27 @@ export function useManagementShell() {
   };
 
   const activeHub = facilityLoading
-    ? t("common.loading", "Loading facility...")
+    ? t("common.loading", isVi ? "Đang tải cơ sở..." : "Loading facility...")
     : isAdmin
-    ? "Identity & Access (IAM)"
+    ? isVi
+      ? "Định danh & Phân quyền (IAM)"
+      : "Identity & Access (IAM)"
     : isOperations
-    ? "All Facilities (System-Wide)"
+    ? isVi
+      ? "Toàn hệ thống cơ sở"
+      : "All Facilities (System-Wide)"
     : activeFacility
     ? `${activeFacility.code} — ${activeFacility.name}`
+    : isVi
+    ? "Tất cả cơ sở"
     : "All Facilities";
 
   const statusBanner = {
-    label: isAdmin ? "System Admin" : isOperations ? "Operations Console" : "Manager Console",
+    label: isAdmin
+      ? t("nav.admin_console", isVi ? "Quản trị hệ thống" : "System Admin")
+      : isOperations
+      ? t("nav.business_operations", isVi ? "Điều hành kinh doanh" : "Business Operations")
+      : t("nav.manager_ops", isVi ? "Quản lý cơ sở" : "Facility Manager"),
     detail: "TLS 1.3 • Online",
   };
 
@@ -132,11 +143,11 @@ export function useManagementShell() {
 
   const sidebarFooter = { version: "v2.5-RBAC" };
   const sidebarSectionBadge = isAdmin
-    ? { label: "Admin Console", tag: "SYS-ADMIN" }
+    ? { label: t("nav.admin_console", isVi ? "Quản trị hệ thống" : "Admin Console"), tag: "SYS-ADMIN" }
     : isOperations
-    ? { label: "Business Operations", tag: "SYS-OPS" }
-    : { label: "Manager Console", tag: "FACILITY" };
-  const sidebarNetworkStatus = { label: "System Security", detail: "TLS 1.3 • AES-256" };
+    ? { label: t("nav.business_operations", isVi ? "Điều hành kinh doanh" : "Business Operations"), tag: "SYS-OPS" }
+    : { label: t("nav.manager_ops", isVi ? "Quản lý cơ sở" : "Manager Console"), tag: "FACILITY" };
+  const sidebarNetworkStatus = { label: isVi ? "Bảo mật hệ thống" : "System Security", detail: "TLS 1.3 • AES-256" };
 
   return {
     user,
