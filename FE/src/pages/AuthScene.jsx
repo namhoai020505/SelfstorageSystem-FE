@@ -97,20 +97,7 @@ function GoogleSignInButton({
 }) {
   const containerRef = useRef(null);
   const buttonHostRef = useRef(null);
-  const [isDark, setIsDark] = useState(() =>
-    typeof document !== "undefined" && document.documentElement.classList.contains("dark")
-  );
-  const [buttonWidth, setButtonWidth] = useState(320);
-
-  useEffect(() => {
-    if (typeof document === "undefined") return undefined;
-    const root = document.documentElement;
-    const syncTheme = () => setIsDark(root.classList.contains("dark"));
-    syncTheme();
-    const observer = new MutationObserver(syncTheme);
-    observer.observe(root, { attributes: true, attributeFilter: ["class"] });
-    return () => observer.disconnect();
-  }, []);
+  const [containerWidth, setContainerWidth] = useState(360);
 
   useEffect(() => {
     const el = containerRef.current;
@@ -118,8 +105,7 @@ function GoogleSignInButton({
     const measure = () => {
       const w = Math.floor(el.getBoundingClientRect().width);
       if (w > 0) {
-        // Google Identity Services renderButton supports widths up to 400px
-        setButtonWidth(Math.max(240, Math.min(400, w)));
+        setContainerWidth(w);
       }
     };
     measure();
@@ -129,6 +115,10 @@ function GoogleSignInButton({
     return () => ro.disconnect();
   }, []);
 
+  // Google Identity Services renderButton accepts integer width up to 400px
+  const gsiWidth = Math.max(240, Math.min(400, containerWidth));
+  const scaleX = containerWidth > gsiWidth ? containerWidth / gsiWidth : 1;
+
   useEffect(() => {
     const host = buttonHostRef.current;
     if (!gsiReady || loading || !host || !window.google?.accounts?.id) return;
@@ -136,18 +126,18 @@ function GoogleSignInButton({
     try {
       window.google.accounts.id.renderButton(host, {
         type: "standard",
-        theme: isDark ? "filled_black" : "outline",
+        theme: "outline",
         size: "large",
         shape: "rectangular",
         text: "continue_with",
         logo_alignment: "center",
-        width: buttonWidth,
+        width: gsiWidth,
         locale: isVi ? "vi" : "en",
       });
     } catch (err) {
       console.warn("Google renderButton error:", err);
     }
-  }, [gsiReady, loading, isDark, buttonWidth, isVi]);
+  }, [gsiReady, loading, gsiWidth, isVi]);
 
   if (loading) {
     return (
@@ -172,19 +162,25 @@ function GoogleSignInButton({
     <div
       ref={containerRef}
       className={cn(
-        "relative flex min-h-[44px] w-full items-center justify-center",
+        "group relative h-11 w-full overflow-hidden rounded-xl",
         disabled && "pointer-events-none opacity-60"
       )}
     >
-      {!gsiReady ? (
-        <div className="flex h-11 w-full items-center justify-center gap-2.5 rounded-xl border border-zinc-300/90 dark:border-zinc-700 bg-white dark:bg-zinc-950/60 text-[13px] font-semibold text-zinc-500 dark:text-zinc-400">
-          <GoogleIcon />
-          <span>{fallbackLabel}</span>
-        </div>
-      ) : (
+      {/* Visual Three Knight styled button underneath */}
+      <div
+        aria-hidden="true"
+        className="flex h-full w-full items-center justify-center gap-2.5 rounded-xl border border-zinc-300/90 dark:border-zinc-700 bg-white dark:bg-zinc-950/60 text-[13px] font-semibold text-zinc-800 dark:text-zinc-100 shadow-xs transition group-hover:border-zinc-400 dark:group-hover:border-zinc-600 group-hover:bg-zinc-50 dark:group-hover:bg-zinc-800"
+      >
+        <GoogleIcon />
+        <span>{fallbackLabel}</span>
+      </div>
+
+      {/* Real interactive Google GSI iframe overlaid transparently across the entire button */}
+      {gsiReady && (
         <div
           ref={buttonHostRef}
-          className="flex w-full items-center justify-center overflow-hidden rounded-xl"
+          style={{ transform: `scale(${scaleX}, 1.15)` }}
+          className="absolute inset-0 z-10 flex items-center justify-center opacity-[0.001] cursor-pointer"
         />
       )}
     </div>
