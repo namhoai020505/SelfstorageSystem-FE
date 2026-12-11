@@ -62,3 +62,14 @@
 - **Cách phòng tránh:**
   - Khi gán `dark:text-zinc-100` / `dark:text-white`, bắt buộc phải đi kèm `dark:bg-*` tối tương ứng trên chính phần tử đó.
   - Ưu tiên dùng token chuẩn của hệ thống thiết kế (`bg-zinc-100 dark:bg-zinc-800`) thay vì mã hex lẻ `bg-[#eef4ff]`.
+
+---
+
+## 8. Cắt mất ca Chủ Nhật do lệch `toDate` (`UTC+7` vs `Date.UTC`) & giữ `tempShiftId` giả làm lỗi `Tự động xếp ca`
+- **Vị trí:** `FE/src/pages/ManagerShifts.jsx`
+- **Nguyên nhân:**
+  1. Ca trực được lưu theo giờ mặt đồng hồ UTC (`Date.UTC`), trong đó Ca chiều Chủ Nhật kết thúc lúc `22:00Z` và Ca đêm Chủ Nhật kết thúc lúc `Thứ Hai +1d 06:00Z`. Trước đây FE truyền `toDate = sundayLocal.getTime() + 86399999` (`Chủ Nhật 16:59:59.999Z` ở `UTC+7`), còn BE lọc `EndsAt <= toDate`, làm toàn bộ **Ca chiều & Ca đêm Chủ Nhật bị ẩn trên giao diện sau F5** dù vẫn còn trong DB. Khi bấm `Tự động xếp ca`, FE tưởng Chủ Nhật còn trống nên gửi gán lại ca đó -> BE ném `409 Conflict: "Employee is already assigned to this shift."` và rollback toàn bộ transaction.
+  2. Khi thêm ca mới trên giao diện, thẻ ca giữ `shiftId: tempShiftId` (`Date.now()`) thay vì cập nhật sang `matchingShift.id` thật từ DB; nếu xóa ca đó ngay không F5 thì lệnh `DELETE` gửi nhầm `tempShiftId` khiến ca thật vẫn còn nằm trong DB và gây xung đột khi bấm `Tự động xếp ca`.
+- **Cách phòng tránh:**
+  - Khi truy vấn `getShiftRoster` cho một tuần, luôn lấy buffer UTC `[Thứ Hai - 1 ngày 00:00Z, Chủ Nhật + 2 ngày 00:00Z]` rồi lọc hiển thị theo ngày bắt đầu UTC `startsAt.slice(0, 10)`.
+  - Mọi thao tác optimistic create phải cập nhật ngay `tempId` sang `id` thật trả về từ Backend, và mọi thao tác batch phải có rollback state trong `catch`.
