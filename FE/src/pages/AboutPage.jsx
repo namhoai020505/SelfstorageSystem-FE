@@ -192,7 +192,7 @@ export default function AboutPage() {
                   </span>
                 </div>
                 <span className="rounded-md border border-blue-500/40 bg-blue-500/15 px-2 py-0.5 font-mono text-[10px] font-bold tracking-wider text-blue-300">
-                  24/7 KEYLESS
+                  {isVi ? "KHÔNG CHÌA 24/7" : "24/7 KEYLESS"}
                 </span>
               </div>
 
@@ -375,7 +375,7 @@ export default function AboutPage() {
                     <Snowflake className="h-5 w-5" aria-hidden="true" />
                   </div>
                   <span className="rounded-md border border-blue-200 bg-blue-50 px-2 py-0.5 font-mono text-[10px] font-bold text-blue-700 dark:border-blue-800/80 dark:bg-blue-950/60 dark:text-blue-300">
-                    CHILLED / FREEZE
+                    {isVi ? "MÁT / ĐÔNG SÂU" : "CHILLED / FREEZE"}
                   </span>
                 </div>
                 <h3 className="mt-4 text-base font-bold tracking-tight text-zinc-950 dark:text-white">
@@ -406,7 +406,7 @@ export default function AboutPage() {
                     <Thermometer className="h-5 w-5" aria-hidden="true" />
                   </div>
                   <span className="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-700 dark:border-emerald-800/80 dark:bg-emerald-950/60 dark:text-emerald-300">
-                    22°C–26°C / CLIMATE
+                    {isVi ? "22°C–26°C / ĐIỀU HÒA" : "22°C–26°C / CLIMATE"}
                   </span>
                 </div>
                 <h3 className="mt-4 text-base font-bold tracking-tight text-zinc-950 dark:text-white">

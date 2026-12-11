@@ -9,14 +9,16 @@ function getStaffId(s) {
   return s.employeeId ?? s.userId ?? s.id ?? s.employeeUserId ?? "";
 }
 
-function getStaffName(s) {
+function getStaffName(s, isVi = true) {
   if (!s) return "";
-  return s.fullName || s.name || s.employeeName || s.employeeCode || `Staff #${getStaffId(s)}`;
+  return s.fullName || s.name || s.employeeName || s.employeeCode || (isVi ? `Nhân viên #${getStaffId(s)}` : `Staff #${getStaffId(s)}`);
 }
 
 export default function AssignStaffModal({
- ticket, facilityId, isOpen, onClose, onSuccess }) {
-  const { t } = useLanguage();
+  ticket, facilityId, isOpen, onClose, onSuccess }) {
+  const { t, lang } = useLanguage();
+  const isVi = lang === "vi";
+  const tr = (vi, en) => (isVi ? vi : en);
   const [staffList, setStaffList] = useState([]);
   const [loadingStaff, setLoadingStaff] = useState(false);
   const [selectedStaffId, setSelectedStaffId] = useState("");
@@ -46,7 +48,7 @@ export default function AssignStaffModal({
         }
       })
       .catch((err) => {
-        if (active) setError(err.message || "Không thể tải danh sách nhân viên.");
+        if (active) setError(err.message || tr("Không thể tải danh sách nhân viên.", "Unable to load staff list."));
       })
       .finally(() => {
         if (active) setLoadingStaff(false);
@@ -63,7 +65,7 @@ export default function AssignStaffModal({
     e.preventDefault();
     const numericStaffId = Number(selectedStaffId);
     if (!selectedStaffId || isNaN(numericStaffId) || numericStaffId <= 0) {
-      setError("Vui lòng chọn một nhân viên hợp lệ.");
+      setError(tr("Vui lòng chọn một nhân viên hợp lệ.", "Please select a valid staff member."));
       return;
     }
 
@@ -71,7 +73,7 @@ export default function AssignStaffModal({
     setError("");
 
     const chosenStaff = staffList.find((s) => String(getStaffId(s)) === String(selectedStaffId));
-    const staffName = getStaffName(chosenStaff);
+    const staffName = getStaffName(chosenStaff, isVi);
 
     try {
       const result = await managerTicketService.assignStaff(ticket.id, {
@@ -92,7 +94,7 @@ export default function AssignStaffModal({
       }
       onClose();
     } catch (err) {
-      setError(err.message || "Không thể phân công nhân viên.");
+      setError(err.message || tr("Không thể phân công nhân viên.", "Unable to assign staff member."));
     } finally {
       setSubmitting(false);
     }
@@ -117,8 +119,8 @@ export default function AssignStaffModal({
               </h2>
             </div>
             <p className="mt-1 text-xs text-slate-500">
-              Ticket: <strong className="text-slate-700">{ticket.ticketNo || `#${ticket.id}`}</strong>
-              {ticket.unitCode && ` · Kho ${ticket.unitCode}`}
+              {tr("Ticket:", "Ticket:")} <strong className="text-slate-700">{ticket.ticketNo || `#${ticket.id}`}</strong>
+              {ticket.unitCode && ` · ${tr("Kho", "Unit")} ${ticket.unitCode}`}
               {ticket.subject && ` · ${ticket.subject}`}
             </p>
           </div>
@@ -136,12 +138,12 @@ export default function AssignStaffModal({
           {/* Chọn nhân viên */}
           <div>
             <label className="block font-bold text-slate-800 uppercase tracking-wide mb-1">
-              Chọn nhân viên cùng cơ sở *
+              {tr("Chọn nhân viên cùng cơ sở *", "Select Facility Staff *")}
             </label>
             {loadingStaff ? (
-              <p className="text-slate-400 italic">{t("common.loading", "Đang tải...")}</p>
+              <p className="text-slate-400 italic">{t("common.loading", tr("Đang tải...", "Loading..."))}</p>
             ) : staffList.length === 0 ? (
-              <p className="text-amber-700 italic">{t("staff.no_active_staff", "Cơ sở này chưa có nhân viên nào trong hệ thống.")}</p>
+              <p className="text-amber-700 italic">{t("staff.no_active_staff", tr("Cơ sở này chưa có nhân viên nào trong hệ thống.", "No staff found for this facility."))}</p>
             ) : (
               <SelectDropdown
                 required
@@ -153,7 +155,7 @@ export default function AssignStaffModal({
                   const sid = getStaffId(staff);
                   return (
                     <option key={sid} value={sid}>
-                      {getStaffName(staff)} ({staff.assignmentRole || staff.position || "Nhân viên"}) {staff.isActive === false ? "· [Inactive]" : ""}
+                      {getStaffName(staff, isVi)} ({staff.assignmentRole || staff.position || tr("Nhân viên", "Staff")}) {staff.isActive === false ? tr("· [Ngưng hoạt động]", "· [Inactive]") : ""}
                     </option>
                   );
                 })}
@@ -164,18 +166,19 @@ export default function AssignStaffModal({
           {/* Hướng dẫn giao việc */}
           <div>
             <label className="block font-bold text-slate-800 uppercase tracking-wide mb-1">
-              Ghi chú chỉ đạo / Hướng dẫn xử lý:
+              {tr("Ghi chú chỉ đạo / Hướng dẫn xử lý:", "Dispatch Instructions / Notes:")}
             </label>
             <textarea
               rows={3}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="VD: Kiểm tra tình trạng ổ khóa, lau dọn khu vực kho hoặc báo cáo nếu phát hiện hư hại nặng..."
+              placeholder={tr(
+                "VD: Kiểm tra tình trạng ổ khóa, lau dọn khu vực kho hoặc báo cáo nếu phát hiện hư hại nặng...",
+                "e.g. Inspect lock condition, clean unit area, or report if severe damage is found..."
+              )}
               className="w-full rounded-xl border border-slate-200 bg-slate-50/50 p-2.5 text-xs text-slate-900 outline-none focus:border-zinc-900 dark:border-zinc-100 focus:bg-white"
             />
           </div>
-
-          
 
           {error && (
             <div role="alert" className="rounded-lg bg-rose-50 p-2.5 text-rose-700 font-semibold">
@@ -183,24 +186,24 @@ export default function AssignStaffModal({
             </div>
           )}
 
-          <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-3">
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 pt-3">
             <button
               id="btn-cancel-assign-staff"
               type="button"
               disabled={submitting}
               onClick={onClose}
-              className="rounded-lg border border-slate-200 bg-white px-3.5 py-1.5 font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
+              className="whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3.5 py-1.5 font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
             >
-              {t("common.cancel", "Hủy")}
+              {t("common.cancel", tr("Hủy", "Cancel"))}
             </button>
             <button
               id="btn-confirm-assign-staff"
               type="submit"
               disabled={submitting || !selectedStaffId || staffList.length === 0}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-900 text-white hover:bg-zinc-800 px-4 py-1.5 font-bold text-white shadow-xs transition disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-zinc-900 text-white hover:bg-zinc-800 px-4 py-1.5 font-bold shadow-xs transition disabled:opacity-50 cursor-pointer"
             >
               <span className="material-symbols-outlined text-[16px]">send</span>
-              <span>{submitting ? "Đang giao việc..." : "Xác nhận giao việc"}</span>
+              <span>{submitting ? tr("Đang giao việc...", "Assigning...") : tr("Xác nhận giao việc", "Confirm Assignment")}</span>
             </button>
           </div>
         </form>

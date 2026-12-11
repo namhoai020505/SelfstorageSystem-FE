@@ -4,17 +4,19 @@ import { useState, useEffect, useMemo, useRef } from "react";
 import { useManagerFacility } from "../context/ManagerFacilityContext";
 import managerUserService from "../api/managerUserService";
 
-const STAFF_POSITIONS = [
-  "Nhân viên cơ sở (Facility Staff)",
-  "Nhân viên bảo trì (Maintenance Staff)",
-  "Nhân viên vệ sinh (Cleaning Staff)",
-  "Nhân viên an ninh (Security Staff)",
-  "Nhân viên kỹ thuật (Technical Staff)",
+const STAFF_POSITION_OPTIONS = [
+  { value: "Nhân viên cơ sở (Facility Staff)", vi: "Nhân viên cơ sở", en: "Facility Staff" },
+  { value: "Nhân viên bảo trì (Maintenance Staff)", vi: "Nhân viên bảo trì", en: "Maintenance Staff" },
+  { value: "Nhân viên vệ sinh (Cleaning Staff)", vi: "Nhân viên vệ sinh", en: "Cleaning Staff" },
+  { value: "Nhân viên an ninh (Security Staff)", vi: "Nhân viên an ninh", en: "Security Staff" },
+  { value: "Nhân viên kỹ thuật (Technical Staff)", vi: "Nhân viên kỹ thuật", en: "Technical Staff" },
 ];
 
 export default function ManagerFacilityUsersPage() {
-  const { t, translateStatus } = useLanguage();
-  const { activeFacility, facilityId, facilities } = useManagerFacility();
+  const { t, translateStatus, lang } = useLanguage();
+  const isVi = lang === "vi";
+  const tr = (vi, en) => (isVi ? vi : en);
+  const { activeFacility, facilityId } = useManagerFacility();
   const [activeTab, setActiveTab] = useState("staff"); // 'staff' | 'customers'
 
   // Tab 1: Staff State
@@ -28,7 +30,7 @@ export default function ManagerFacilityUsersPage() {
     email: "",
     phoneNumber: "",
     password: "",
-    position: STAFF_POSITIONS[0],
+    position: STAFF_POSITION_OPTIONS[0].value,
     isActive: true,
   });
   const [staffSubmitting, setStaffSubmitting] = useState(false);
@@ -62,7 +64,7 @@ export default function ManagerFacilityUsersPage() {
       }
     } catch (err) {
       if (cur === requestId.current) {
-        setErrorMsg(err.message || "Không thể tải danh sách nhân viên.");
+        setErrorMsg(err.message || tr("Không thể tải danh sách nhân viên.", "Unable to load facility staff list."));
       }
     } finally {
       if (cur === requestId.current) setStaffLoading(false);
@@ -81,7 +83,7 @@ export default function ManagerFacilityUsersPage() {
       }
     } catch (err) {
       if (cur === requestId.current) {
-        setErrorMsg(err.message || "Không thể tải danh sách khách hàng cơ sở.");
+        setErrorMsg(err.message || tr("Không thể tải danh sách khách hàng cơ sở.", "Unable to load facility customers."));
       }
     } finally {
       if (cur === requestId.current) setCustomersLoading(false);
@@ -132,7 +134,7 @@ export default function ManagerFacilityUsersPage() {
       email: "",
       phoneNumber: "",
       password: "",
-      position: STAFF_POSITIONS[0],
+      position: STAFF_POSITION_OPTIONS[0].value,
       isActive: true,
     });
     setStaffModalMode("create");
@@ -145,7 +147,7 @@ export default function ManagerFacilityUsersPage() {
       fullName: staff.fullName || staff.name || "",
       email: staff.email || "",
       phoneNumber: staff.phoneNumber || staff.phone || "",
-      position: staff.position || staff.role || STAFF_POSITIONS[0],
+      position: staff.position || staff.role || STAFF_POSITION_OPTIONS[0].value,
       isActive: staff.isActive ?? true,
     });
     setStaffModalMode("edit");
@@ -162,12 +164,12 @@ export default function ManagerFacilityUsersPage() {
     e.preventDefault();
 
     if (staffModalMode === "create" && (!staffFormData.password || staffFormData.password.trim().length < 6)) {
-      setErrorMsg("Mật khẩu ban đầu phải có ít nhất 6 ký tự.");
+      setErrorMsg(tr("Mật khẩu ban đầu phải có ít nhất 6 ký tự.", "Initial password must be at least 6 characters."));
       return;
     }
 
     if (!facilityId || Number(facilityId) <= 0) {
-      setErrorMsg("Vui lòng chọn cơ sở quản lý hợp lệ trước khi thao tác.");
+      setErrorMsg(tr("Vui lòng chọn cơ sở quản lý hợp lệ trước khi thao tác.", "Please select a valid facility first."));
       return;
     }
 
@@ -182,7 +184,12 @@ export default function ManagerFacilityUsersPage() {
           assignmentRole: staffFormData.position || "facility_staff",
         };
         await managerUserService.createStaff(payload);
-        setToastMsg(`Đã thêm nhân viên "${staffFormData.fullName}" thành công.`);
+        setToastMsg(
+          tr(
+            `Đã thêm nhân viên "${staffFormData.fullName}" thành công.`,
+            `Staff member "${staffFormData.fullName}" added successfully.`
+          )
+        );
       } else if (staffModalMode === "edit" && selectedStaff) {
         const payload = {
           fullName: staffFormData.fullName,
@@ -194,12 +201,17 @@ export default function ManagerFacilityUsersPage() {
         };
         const staffId = selectedStaff?.userId ?? selectedStaff?.id;
         await managerUserService.updateStaff(staffId, payload);
-        setToastMsg(`Đã cập nhật thông tin nhân viên "${staffFormData.fullName}".`);
+        setToastMsg(
+          tr(
+            `Đã cập nhật thông tin nhân viên "${staffFormData.fullName}".`,
+            `Updated staff member "${staffFormData.fullName}".`
+          )
+        );
       }
       closeStaffModal();
       loadStaffs();
     } catch (err) {
-      setErrorMsg(err.message || "Lỗi lưu thông tin nhân viên.");
+      setErrorMsg(err.message || tr("Lỗi lưu thông tin nhân viên.", "Failed to save staff information."));
     } finally {
       setStaffSubmitting(false);
     }
@@ -220,13 +232,18 @@ export default function ManagerFacilityUsersPage() {
 
     try {
       await managerUserService.updateStaffStatus(targetStaffId, nextStatus);
-      setToastMsg(`Đã chuyển nhân viên "${staff.fullName || staff.name}" sang ${nextStatus ? "Hoạt động (Active)" : "Ngừng hoạt động (Inactive)"}.`);
+      const staffDisplayName = staff.fullName || staff.name;
+      setToastMsg(
+        isVi
+          ? `Đã chuyển nhân viên "${staffDisplayName}" sang ${nextStatus ? "Hoạt động" : "Ngừng hoạt động"}.`
+          : `Changed staff "${staffDisplayName}" status to ${nextStatus ? "Active" : "Inactive"}.`
+      );
     } catch (err) {
       // Revert if failed
       setStaffList((prev) =>
         prev.map((s) => ((s.userId ?? s.id) === targetStaffId ? { ...s, isActive: !nextStatus } : s))
       );
-      setErrorMsg(err.message || "Không thể cập nhật trạng thái nhân viên.");
+      setErrorMsg(err.message || tr("Không thể cập nhật trạng thái nhân viên.", "Unable to update staff status."));
     } finally {
       setStatusUpdatingId(null);
     }
@@ -241,36 +258,43 @@ export default function ManagerFacilityUsersPage() {
             {t("nav.staff_customers", "Nhân sự & Khách hàng")}
           </h1>
           <p className="mt-1 text-xs text-slate-500">
-            Cơ sở quản lý: <strong className="text-slate-800">{activeFacility?.name ? `${activeFacility.name} (${activeFacility.code || `ID: ${facilityId}`})` : facilityId ? `Cơ sở #${facilityId}` : "Tất cả cơ sở"}</strong>
+            {tr("Cơ sở quản lý:", "Managed Facility:")}{" "}
+            <strong className="text-slate-800">
+              {activeFacility?.name
+                ? `${activeFacility.name} (${activeFacility.code || `ID: ${facilityId}`})`
+                : facilityId
+                ? tr(`Cơ sở #${facilityId}`, `Facility #${facilityId}`)
+                : tr("Tất cả cơ sở", "All Facilities")}
+            </strong>
           </p>
         </div>
 
         {/* Tab switchers */}
-        <div className="flex items-center gap-1 rounded-xl bg-slate-100 p-1">
+        <div className="flex flex-wrap items-center gap-1 rounded-xl bg-slate-100 p-1">
           <button
             type="button"
             onClick={() => setActiveTab("staff")}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
+            className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
               activeTab === "staff"
                 ? "bg-white text-slate-900 shadow-xs"
                 : "text-slate-600 hover:text-slate-900"
             }`}
           >
             <span className="material-symbols-outlined text-[16px]">badge</span>
-            <span>Tab 1 – Nhân viên cơ sở ({staffList.length})</span>
+            <span>{tr("Nhân viên cơ sở", "Facility Staff")} ({staffList.length})</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab("customers")}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
+            className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
               activeTab === "customers"
                 ? "bg-white text-slate-900 shadow-xs"
                 : "text-slate-600 hover:text-slate-900"
             }`}
           >
             <span className="material-symbols-outlined text-[16px]">group</span>
-            <span>{t("nav.customers", "Khách hàng")} ({customers.length})</span>
+            <span>{t("nav.customers", tr("Khách hàng", "Customers"))} ({customers.length})</span>
           </button>
         </div>
       </div>
@@ -302,27 +326,27 @@ export default function ManagerFacilityUsersPage() {
                 type="search"
                 value={staffSearch}
                 onChange={(e) => setStaffSearch(e.target.value)}
-                placeholder="Tìm nhân viên theo tên, email, SĐT, vị trí..."
+                placeholder={tr("Tìm nhân viên theo tên, email, SĐT, vị trí...", "Search staff by name, email, phone, position...")}
                 className="w-full text-xs text-slate-900 outline-none bg-transparent placeholder-slate-400"
               />
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={loadStaffs}
                 disabled={staffLoading}
-                className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
+                className="whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
               >
-                {staffLoading ? "Đang tải..." : "Làm mới"}
+                {staffLoading ? tr("Đang tải...", "Loading...") : tr("Làm mới", "Refresh")}
               </button>
               <button
                 type="button"
                 onClick={openCreateStaffModal}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-900 text-white hover:bg-zinc-800 px-3.5 py-1.5 text-xs font-bold text-white shadow-xs transition"
+                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-zinc-900 text-white hover:bg-zinc-800 px-3.5 py-1.5 text-xs font-bold shadow-xs transition"
               >
                 <span className="material-symbols-outlined text-[16px]">person_add</span>
-                <span>{t("manager.add_employee", "Thêm nhân viên")}</span>
+                <span>{t("manager.add_employee", tr("Thêm nhân viên", "Add Staff"))}</span>
               </button>
             </div>
           </div>
@@ -367,7 +391,7 @@ export default function ManagerFacilityUsersPage() {
                               {(staff.fullName || staff.name || "S").charAt(0).toUpperCase()}
                             </span>
                             <div>
-                              <div>{staff.fullName || staff.name || `Staff #${currentStaffId}`}</div>
+                              <div>{staff.fullName || staff.name || tr(`Nhân viên #${currentStaffId}`, `Staff #${currentStaffId}`)}</div>
                               <span className="text-[10px] text-slate-400 font-mono">ID: {currentStaffId}</span>
                             </div>
                           </div>
@@ -377,13 +401,18 @@ export default function ManagerFacilityUsersPage() {
                           {staff.email || "—"}
                         </td>
 
-                        <td className="px-4 py-3 text-slate-700 font-semibold">
+                        <td className="px-4 py-3 text-slate-700 font-semibold whitespace-nowrap">
                           {staff.phoneNumber || staff.phone || "—"}
                         </td>
 
                         <td className="px-4 py-3">
-                          <span className="inline-block rounded-md bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-700">
-                            {staff.position || staff.role || "Nhân viên cơ sở"}
+                          <span className="inline-block whitespace-nowrap rounded-md bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-700">
+                            {(() => {
+                              const rawPos = staff.position || staff.role || "";
+                              const matched = STAFF_POSITION_OPTIONS.find((p) => p.value === rawPos);
+                              if (matched) return isVi ? matched.vi : matched.en;
+                              return rawPos || tr("Nhân viên cơ sở", "Facility Staff");
+                            })()}
                           </span>
                         </td>
 
@@ -393,19 +422,19 @@ export default function ManagerFacilityUsersPage() {
                             type="button"
                             disabled={isUpdating}
                             onClick={() => handleToggleStaffStatus(staff)}
-                            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold transition shadow-2xs ${
+                            className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-[11px] font-bold transition shadow-2xs ${
                               isActive
                                 ? "bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100"
                                 : "bg-slate-100 text-slate-600 border border-slate-300 hover:bg-slate-200"
                             }`}
-                            title="Bấm để bật/tắt trạng thái hoạt động"
+                            title={tr("Bấm để bật/tắt trạng thái hoạt động", "Click to toggle active status")}
                           >
                             <span
                               className={`h-2 w-2 rounded-full ${
                                 isActive ? "bg-emerald-500" : "bg-slate-400"
                               }`}
                             />
-                            <span>{isUpdating ? "..." : isActive ? "Active" : "Inactive"}</span>
+                            <span>{isUpdating ? "..." : isActive ? tr("Hoạt động", "Active") : tr("Ngừng hoạt động", "Inactive")}</span>
                           </button>
                         </td>
 
@@ -414,9 +443,9 @@ export default function ManagerFacilityUsersPage() {
                           <button
                             type="button"
                             onClick={() => openEditStaffModal(staff)}
-                            className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition shadow-2xs"
+                            className="whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition shadow-2xs"
                           >
-                            Sửa
+                            {tr("Sửa", "Edit")}
                           </button>
                         </td>
                       </tr>
@@ -440,12 +469,16 @@ export default function ManagerFacilityUsersPage() {
               <span className="material-symbols-outlined text-[20px] text-blue-600">visibility</span>
               <div>
                 <p className="font-bold text-blue-900">
-                  Danh sách khách hàng đang thuê tại cơ sở
+                  {tr("Danh sách khách hàng đang thuê tại cơ sở", "Facility Renters Directory")}
                 </p>
-                <p className="text-[11px] text-blue-700 mt-0.5">Tra cứu thông tin liên hệ và tình trạng hợp đồng thuê của từng khách hàng.</p>
+                <p className="text-[11px] text-blue-700 mt-0.5">
+                  {tr(
+                    "Tra cứu thông tin liên hệ và tình trạng hợp đồng thuê của từng khách hàng.",
+                    "Look up contact details and active rental agreement status for each customer."
+                  )}
+                </p>
               </div>
             </div>
-            
           </div>
 
           {/* Search bar */}
@@ -456,7 +489,10 @@ export default function ManagerFacilityUsersPage() {
                 type="search"
                 value={customerSearch}
                 onChange={(e) => setCustomerSearch(e.target.value)}
-                placeholder="Tìm khách hàng theo tên, SĐT, email, mã kho, hợp đồng..."
+                placeholder={tr(
+                  "Tìm khách hàng theo tên, SĐT, email, mã kho, hợp đồng...",
+                  "Search customers by name, phone, email, unit, agreement..."
+                )}
                 className="w-full text-xs text-slate-900 outline-none bg-transparent placeholder-slate-400"
               />
             </div>
@@ -465,9 +501,9 @@ export default function ManagerFacilityUsersPage() {
               type="button"
               onClick={loadCustomers}
               disabled={customersLoading}
-              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
+              className="whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
             >
-              {customersLoading ? "Đang tải..." : "Làm mới"}
+              {customersLoading ? tr("Đang tải...", "Loading...") : tr("Làm mới", "Refresh")}
             </button>
           </div>
 
@@ -509,13 +545,13 @@ export default function ManagerFacilityUsersPage() {
                               {(cus.fullName || "K").charAt(0).toUpperCase()}
                             </span>
                             <div>
-                              <div>{cus.fullName || `Khách hàng #${cusId}`}</div>
+                              <div>{cus.fullName || tr(`Khách hàng #${cusId}`, `Customer #${cusId}`)}</div>
                               <span className="text-[10px] text-slate-400 font-mono">{cus.customerCode || `#CUS-${cusId}`}</span>
                             </div>
                           </div>
                         </td>
 
-                        <td className="px-4 py-3 text-slate-800 font-semibold">
+                        <td className="px-4 py-3 text-slate-800 font-semibold whitespace-nowrap">
                           {cus.phoneNumber || "—"}
                         </td>
 
@@ -524,22 +560,30 @@ export default function ManagerFacilityUsersPage() {
                         </td>
 
                         <td className="px-4 py-3">
-                          <span className="inline-block rounded bg-blue-50 px-2 py-0.5 text-xs font-bold text-zinc-900 dark:text-zinc-100">
-                            {cus.unitCode ? `Kho ${cus.unitCode}` : (cus.activeAgreements > 0 ? `${cus.activeAgreements} kho đang thuê` : "Chưa có kho")}
+                          <span className="inline-block whitespace-nowrap rounded bg-blue-50 px-2 py-0.5 text-xs font-bold text-zinc-900 dark:text-zinc-100">
+                            {cus.unitCode
+                              ? tr(`Kho ${cus.unitCode}`, `Unit ${cus.unitCode}`)
+                              : cus.activeAgreements > 0
+                              ? tr(`${cus.activeAgreements} kho đang thuê`, `${cus.activeAgreements} active unit(s)`)
+                              : tr("Chưa có kho", "No unit")}
                           </span>
                         </td>
 
-                        <td className="px-4 py-3 font-mono font-medium text-slate-700">
-                          {cus.agreementNo || `${cus.activeAgreements ?? 0} đang hoạt động (${cus.totalAgreements ?? 0} tổng)`}
+                        <td className="px-4 py-3 font-mono font-medium text-slate-700 whitespace-nowrap">
+                          {cus.agreementNo ||
+                            tr(
+                              `${cus.activeAgreements ?? 0} đang hoạt động (${cus.totalAgreements ?? 0} tổng)`,
+                              `${cus.activeAgreements ?? 0} active (${cus.totalAgreements ?? 0} total)`
+                            )}
                         </td>
 
                         <td className="px-4 py-3 text-center">
-                          <span className={`inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold capitalize ${
+                          <span className={`inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
                             hasActiveRentals
                               ? "bg-emerald-50 text-emerald-800"
                               : "bg-slate-100 text-slate-600"
                           }`}>
-                            {cus.status || (hasActiveRentals ? "Đang thuê" : "Đã trả kho")}
+                            {cus.status ? translateStatus(cus.status) : hasActiveRentals ? tr("Đang thuê", "Active") : tr("Đã trả kho", "Moved Out")}
                           </span>
                         </td>
                       </tr>
@@ -579,12 +623,12 @@ export default function ManagerFacilityUsersPage() {
             <form onSubmit={handleSaveStaff} className="mt-4 space-y-3.5 text-xs">
               <div>
                 <label className="block font-bold text-slate-700 mb-1">
-                  Họ và tên *
+                  {tr("Họ và tên *", "Full Name *")}
                 </label>
                 <input
                   type="text"
                   required
-                  placeholder="Nhập họ và tên nhân viên..."
+                  placeholder={tr("Nhập họ và tên nhân viên...", "Enter staff full name...")}
                   value={staffFormData.fullName}
                   onChange={(e) => setStaffFormData({ ...staffFormData, fullName: e.target.value })}
                   className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-slate-900 outline-none focus:border-blue-600 dark:focus:border-blue-500"
@@ -593,13 +637,13 @@ export default function ManagerFacilityUsersPage() {
 
               <div>
                 <label className="block font-bold text-slate-700 mb-1">
-                  Email *
+                  {tr("Email *", "Email *")}
                 </label>
                 <input
                   type="email"
                   required
-                  disabled={staffModalMode === "edit"} // Email thường không sửa được
-                  placeholder="VD: staff.name@selfstorage.vn"
+                  disabled={staffModalMode === "edit"}
+                  placeholder={tr("VD: staff.name@selfstorage.vn", "e.g. staff.name@selfstorage.vn")}
                   value={staffFormData.email}
                   onChange={(e) => setStaffFormData({ ...staffFormData, email: e.target.value })}
                   className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-slate-900 outline-none focus:border-blue-600 dark:focus:border-blue-500 disabled:bg-slate-50 disabled:text-slate-500"
@@ -609,30 +653,32 @@ export default function ManagerFacilityUsersPage() {
               {staffModalMode === "create" && (
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">
-                    Mật khẩu ban đầu *
+                    {tr("Mật khẩu ban đầu *", "Initial Password *")}
                   </label>
                   <input
                     type="text"
                     required
                     minLength={6}
-                    placeholder="Tối thiểu 6 ký tự"
+                    placeholder={tr("Tối thiểu 6 ký tự", "Minimum 6 characters")}
                     autoComplete="new-password"
                     value={staffFormData.password}
                     onChange={(e) => setStaffFormData({ ...staffFormData, password: e.target.value })}
                     className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-slate-900 outline-none focus:border-blue-600 dark:focus:border-blue-500"
                   />
-                  <p className="mt-1 text-[11px] text-slate-400">Nhân viên sẽ dùng mật khẩu này để đăng nhập lần đầu.</p>
+                  <p className="mt-1 text-[11px] text-slate-400">
+                    {tr("Nhân viên sẽ dùng mật khẩu này để đăng nhập lần đầu.", "Staff will use this password for their first login.")}
+                  </p>
                 </div>
               )}
 
               <div>
                 <label className="block font-bold text-slate-700 mb-1">
-                  Số điện thoại *
+                  {tr("Số điện thoại *", "Phone Number *")}
                 </label>
                 <input
                   type="tel"
                   required
-                  placeholder="VD: 0901234567"
+                  placeholder={tr("VD: 0901234567", "e.g. 0901234567")}
                   value={staffFormData.phoneNumber}
                   onChange={(e) => setStaffFormData({ ...staffFormData, phoneNumber: e.target.value })}
                   className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-slate-900 outline-none focus:border-blue-600 dark:focus:border-blue-500"
@@ -641,16 +687,16 @@ export default function ManagerFacilityUsersPage() {
 
               <div>
                 <label className="block font-bold text-slate-700 mb-1">
-                  Vị trí / Chức vụ *
+                  {tr("Vị trí / Chức vụ *", "Position / Role *")}
                 </label>
                 <SelectDropdown
                   value={staffFormData.position}
                   onChange={(e) => setStaffFormData({ ...staffFormData, position: e.target.value })}
                   className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-slate-900 outline-none focus:border-blue-600 dark:focus:border-blue-500"
                 >
-                  {STAFF_POSITIONS.map((pos) => (
-                    <option key={pos} value={pos}>
-                      {pos}
+                  {STAFF_POSITION_OPTIONS.map((pos) => (
+                    <option key={pos.value} value={pos.value}>
+                      {isVi ? pos.vi : pos.en}
                     </option>
                   ))}
                 </SelectDropdown>
@@ -666,7 +712,7 @@ export default function ManagerFacilityUsersPage() {
                   className="rounded border-slate-300 text-zinc-900 dark:text-zinc-100 focus:ring-zinc-900/20 dark:ring-zinc-100/20"
                 />
                 <label htmlFor="staff-active-check" className="font-semibold text-slate-700 cursor-pointer">
-                  Kích hoạt trạng thái làm việc (Active)
+                  {tr("Kích hoạt trạng thái làm việc", "Activate staff account")}
                 </label>
               </div>
 
@@ -676,21 +722,27 @@ export default function ManagerFacilityUsersPage() {
                 </div>
               )}
 
-              <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-3">
+              <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 pt-3">
                 <button
                   type="button"
                   disabled={staffSubmitting}
                   onClick={closeStaffModal}
-                  className="rounded-lg border border-slate-200 bg-white px-3.5 py-1.5 font-semibold text-slate-700 hover:bg-slate-50 transition"
+                  className="whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3.5 py-1.5 font-semibold text-slate-700 hover:bg-slate-50 transition"
                 >
-                  Hủy
+                  {tr("Hủy", "Cancel")}
                 </button>
                 <button
                   type="submit"
                   disabled={staffSubmitting}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-900 text-white hover:bg-zinc-800 px-4 py-1.5 font-bold text-white shadow-xs transition disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-zinc-900 text-white hover:bg-zinc-800 px-4 py-1.5 font-bold shadow-xs transition disabled:opacity-50"
                 >
-                  <span>{staffSubmitting ? t("common.saving", "Đang lưu...") : staffModalMode === "create" ? t("manager.add_employee", "Thêm nhân viên") : t("common.save", "Lưu thay đổi")}</span>
+                  <span>
+                    {staffSubmitting
+                      ? t("common.saving", tr("Đang lưu...", "Saving..."))
+                      : staffModalMode === "create"
+                      ? t("manager.add_employee", tr("Thêm nhân viên", "Add Staff"))
+                      : t("common.save", tr("Lưu thay đổi", "Save Changes"))}
+                  </span>
                 </button>
               </div>
             </form>

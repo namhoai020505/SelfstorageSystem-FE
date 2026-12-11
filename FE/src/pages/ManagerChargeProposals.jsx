@@ -5,10 +5,18 @@ import { useManagerFacility } from "../context/ManagerFacilityContext";
 import { formatStatusToEnglish, formatVnd } from "../lib/utils";
 import { DECISION_STATUS } from "../constants/managerConstants";
 
-function formatDateTime(value) {
+function formatDateTime(value, isVi = true) {
   if (!value) return "—";
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString("en-US");
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString(isVi ? "vi-VN" : "en-US");
+}
+
+function getProposalStatusLabel(status, isVi = true) {
+  const s = String(status || "").toLowerCase();
+  if (s === "pending") return isVi ? "Chờ duyệt" : "Pending";
+  if (s === "approved") return isVi ? "Đã duyệt" : "Approved";
+  if (s === "rejected") return isVi ? "Đã từ chối" : "Rejected";
+  return formatStatusToEnglish(status);
 }
 
 const STATUS_BADGE = {
@@ -18,7 +26,9 @@ const STATUS_BADGE = {
 };
 
 function ManagerChargeProposals() {
-  const { t, formatCurrency, translateStatus } = useLanguage();
+  const { t, lang } = useLanguage();
+  const isVi = lang === "vi";
+  const tr = (vi, en) => (isVi ? vi : en);
   const { facilityId, loading: facilityLoading } = useManagerFacility();
   const [proposals, setProposals] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -37,7 +47,7 @@ function ManagerChargeProposals() {
     try {
       setProposals(await managerService.getChargeProposals(facilityId));
     } catch (err) {
-      setError(err?.message || "Failed to load ancillary charge proposals.");
+      setError(err?.message || tr("Không thể tải danh sách đề xuất phụ phí.", "Failed to load ancillary charge proposals."));
     } finally {
       setLoading(false);
     }
@@ -55,12 +65,15 @@ function ManagerChargeProposals() {
       const result = await managerService.decideChargeProposal(id, { decision, reason: reasonDrafts[id] || undefined });
       setNotice(
         decision === DECISION_STATUS.APPROVED
-          ? `Charge proposal approved${result?.generatedInvoiceNo ? ` — invoice ${result.generatedInvoiceNo} created` : ""}.`
-          : "Charge proposal rejected."
+          ? tr(
+              `Đã phê duyệt đề xuất phụ phí${result?.generatedInvoiceNo ? ` — đã tạo hóa đơn ${result.generatedInvoiceNo}` : ""}.`,
+              `Charge proposal approved${result?.generatedInvoiceNo ? ` — invoice ${result.generatedInvoiceNo} created` : ""}.`
+            )
+          : tr("Đã từ chối đề xuất phụ phí.", "Charge proposal rejected.")
       );
       await load();
     } catch (err) {
-      setError(err?.message || "Failed to process charge proposal.");
+      setError(err?.message || tr("Không thể xử lý đề xuất phụ phí.", "Failed to process charge proposal."));
     } finally {
       setDecidingId(null);
     }
@@ -69,7 +82,7 @@ function ManagerChargeProposals() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-lg font-bold text-slate-900">{t("manager.charge_proposals", "Đề xuất phụ phí từ nhân viên")}</h1>
+        <h1 className="text-lg font-bold text-slate-900">{t("manager.charge_proposals", tr("Đề xuất phụ phí từ nhân viên", "Staff Charge Proposals"))}</h1>
         <p className="text-xs text-slate-500"></p>
       </div>
 
@@ -87,11 +100,11 @@ function ManagerChargeProposals() {
       <div className="grid grid-cols-1 gap-3">
         {loading ? (
           <div className="rounded-lg border border-slate-200 bg-white p-8 text-center text-xs text-slate-400">
-            {t("common.loading", "Đang tải...")}
+            {t("common.loading", tr("Đang tải...", "Loading..."))}
           </div>
         ) : proposals.length === 0 ? (
           <div className="rounded-lg border border-slate-200 bg-white p-8 text-center text-xs text-slate-400">
-            {t("common.no_data", "Không có dữ liệu")}
+            {t("common.no_data", tr("Không có dữ liệu", "No data available"))}
           </div>
         ) : (
           proposals.map((proposal) => {
@@ -100,19 +113,24 @@ function ManagerChargeProposals() {
               <div key={proposal.id} className="rounded-lg border border-slate-200 bg-white p-4 shadow-none">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="text-xs font-bold text-slate-900">
-                    {proposal.customerName} {proposal.agreementNo && <span className="font-normal text-slate-400">• Agreement #{proposal.agreementNo}</span>}
+                    {proposal.customerName}{" "}
+                    {proposal.agreementNo && (
+                      <span className="font-normal text-slate-400">
+                        • {tr("Hợp đồng", "Agreement")} #{proposal.agreementNo}
+                      </span>
+                    )}
                   </div>
-                  <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium capitalize ${STATUS_BADGE[proposal.status] || "bg-slate-50 text-slate-600 border border-slate-200"}`}>
-                    {formatStatusToEnglish(proposal.status)}
+                  <span className={`inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded text-[11px] font-medium ${STATUS_BADGE[proposal.status] || "bg-slate-50 text-slate-600 border border-slate-200"}`}>
+                    {getProposalStatusLabel(proposal.status, isVi)}
                   </span>
                 </div>
 
                 <div className="mt-2 text-xs text-slate-700">{proposal.description}</div>
 
                 <div className="mt-1.5 flex flex-wrap items-center gap-3 text-[11px] text-slate-400">
-                  <span>Ticket: <span className="font-medium text-slate-600">{proposal.ticketTitle}</span></span>
-                  <span>Proposed by: <span className="font-medium text-slate-600">{proposal.proposedByStaffName}</span></span>
-                  <span>{formatDateTime(proposal.createdAt)}</span>
+                  <span>{tr("Ticket:", "Ticket:")} <span className="font-medium text-slate-600">{proposal.ticketTitle}</span></span>
+                  <span>{tr("Đề xuất bởi:", "Proposed by:")} <span className="font-medium text-slate-600">{proposal.proposedByStaffName}</span></span>
+                  <span>{formatDateTime(proposal.createdAt, isVi)}</span>
                 </div>
 
                 <div className="mt-2 text-sm font-bold text-blue-600">{formatVnd(proposal.amount)}</div>
@@ -120,30 +138,30 @@ function ManagerChargeProposals() {
                 {isPending && (
                   <div className="mt-3 flex flex-wrap items-end gap-2.5 border-t border-slate-100 pt-3">
                     <label className="flex flex-1 min-w-[200px] flex-col gap-1 text-[11px] font-medium text-slate-600">
-                      {t("common.notes", "Ghi chú phê duyệt")}
+                      {t("common.notes", tr("Ghi chú phê duyệt", "Approval Notes"))}
                       <input
-                        placeholder={t("common.notes_placeholder", "Ghi chú quyết định...")}
+                        placeholder={t("common.notes_placeholder", tr("Ghi chú quyết định...", "Decision notes..."))}
                         value={reasonDrafts[proposal.id] || ""}
                         onChange={(e) => setReasonDrafts((prev) => ({ ...prev, [proposal.id]: e.target.value }))}
                         className="rounded-md border border-slate-200 px-3 py-1.5 text-xs text-slate-700 focus:border-blue-500 focus:outline-none"
                       />
                     </label>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <button
                         type="button"
                         disabled={decidingId === proposal.id}
                         onClick={() => decide(proposal.id, DECISION_STATUS.APPROVED)}
-                        className="rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-700 transition disabled:opacity-50"
+                        className="whitespace-nowrap rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-700 transition disabled:opacity-50"
                       >
-                        {t("tickets.approve_charge", "Duyệt & Xuất hóa đơn")}
+                        {t("tickets.approve_charge", tr("Duyệt & Xuất hóa đơn", "Approve & Invoice"))}
                       </button>
                       <button
                         type="button"
                         disabled={decidingId === proposal.id}
                         onClick={() => decide(proposal.id, DECISION_STATUS.REJECTED)}
-                        className="rounded-md bg-rose-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-rose-700 transition disabled:opacity-50"
+                        className="whitespace-nowrap rounded-md bg-rose-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-rose-700 transition disabled:opacity-50"
                       >
-                        Reject
+                        {tr("Từ chối", "Reject")}
                       </button>
                     </div>
                   </div>

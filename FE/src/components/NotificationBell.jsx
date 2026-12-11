@@ -157,12 +157,12 @@ export default function NotificationBell() {
                         </span>
                         {isPricingUpdate && item.data?.validFrom && (
                           <span className="rounded bg-indigo-100 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
-                            Hiệu lực: {item.data.validFrom}
+                            {lang === "vi" ? "Hiệu lực:" : "Effective:"} {item.data.validFrom}
                           </span>
                         )}
                         {isIncomingTransfer && (
                           <span className="rounded bg-blue-100 px-1.5 py-0.5 text-[10px] font-semibold text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">
-                            Chuyển cơ sở
+                            {lang === "vi" ? "Chuyển cơ sở" : "Facility Transfer"}
                           </span>
                         )}
                       </div>

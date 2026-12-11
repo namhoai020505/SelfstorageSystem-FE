@@ -3,76 +3,51 @@ import { ArrowRight, CheckCircle2, ShieldAlert, UserCheck, RefreshCw, Layers } f
 import "../styles/audit-details.css";
 
 const ENTITY_NAMES = {
-  Facility: "Cơ sở kho",
-  StorageUnit: "Ô kho lưu trữ",
-  User: "Tài khoản người dùng",
-  RentalAgreement: "Hợp đồng thuê kho",
-  rental_agreement: "Hợp đồng thuê kho",
-  Reservation: "Đơn đặt chỗ",
-  SupportTicket: "Yêu cầu hỗ trợ",
-  StaffFacilityAssignment: "Phân công nhân sự",
-  Invoice: "Hóa đơn thanh toán",
-  Payment: "Giao dịch thanh toán",
+  Facility: { vi: "Cơ sở kho", en: "Facility" },
+  StorageUnit: { vi: "Ô kho lưu trữ", en: "Storage Unit" },
+  User: { vi: "Tài khoản người dùng", en: "User Account" },
+  RentalAgreement: { vi: "Hợp đồng thuê kho", en: "Rental Agreement" },
+  rental_agreement: { vi: "Hợp đồng thuê kho", en: "Rental Agreement" },
+  Reservation: { vi: "Đơn đặt chỗ", en: "Reservation" },
+  SupportTicket: { vi: "Yêu cầu hỗ trợ", en: "Support Ticket" },
+  StaffFacilityAssignment: { vi: "Phân công nhân sự", en: "Staff Assignment" },
+  Invoice: { vi: "Hóa đơn thanh toán", en: "Invoice" },
+  Payment: { vi: "Giao dịch thanh toán", en: "Payment" },
+  PolicyVersion: { vi: "Chính sách thuê", en: "Policy Version" },
+  PriceRange: { vi: "Khung giá sàn–trần", en: "Price Range" },
+  FacilityRate: { vi: "Biểu giá cơ sở", en: "Facility Rate" },
+  FeeRule: { vi: "Biểu phí hệ thống", en: "Fee Rule" },
+  Promotion: { vi: "Khuyến mãi", en: "Promotion" },
 };
 
 const FIELD_LABELS = {
-  Value: "Nội dung ghi nhận",
-  Status: "Trạng thái",
-  status: "Trạng thái",
-  Role: "Vai trò",
-  Roles: "Danh sách vai trò",
-  IsActive: "Kích hoạt",
-  Email: "Địa chỉ Email",
-  PhoneNumber: "Số điện thoại",
-  FullName: "Họ và tên",
-  Address: "Địa chỉ",
-  DepositAmount: "Tiền cọc",
-  deductedDeposit: "Tiền cọc khấu trừ",
-  MonthlyPrice: "Đơn giá tháng",
-  MonthlyRate: "Đơn giá tháng",
-  unitStatus: "Trạng thái ô kho",
-  auctionProceeds: "Số tiền thanh lý",
-  settledAmount: "Số tiền đã tất toán",
-  remainingDebt: "Nợ tồn đọng",
-  reason: "Lý do thực hiện",
-  Reason: "Lý do thực hiện",
-  FacilityName: "Cơ sở kho",
-  FacilityId: "Mã cơ sở",
-  UnitCode: "Mã ô kho",
-  StorageUnitId: "Mã ô kho",
-  AgreementId: "Mã hợp đồng",
-  CustomerId: "Mã khách hàng",
+  Value: { vi: "Nội dung ghi nhận", en: "Recorded Value" },
+  Status: { vi: "Trạng thái", en: "Status" },
+  status: { vi: "Trạng thái", en: "Status" },
+  Role: { vi: "Vai trò", en: "Role" },
+  Roles: { vi: "Danh sách vai trò", en: "Roles" },
+  IsActive: { vi: "Kích hoạt", en: "Active" },
+  Email: { vi: "Địa chỉ Email", en: "Email Address" },
+  PhoneNumber: { vi: "Số điện thoại", en: "Phone Number" },
+  FullName: { vi: "Họ và tên", en: "Full Name" },
+  Address: { vi: "Địa chỉ", en: "Address" },
+  DepositAmount: { vi: "Tiền cọc", en: "Deposit Amount" },
+  deductedDeposit: { vi: "Tiền cọc khấu trừ", en: "Deducted Deposit" },
+  MonthlyPrice: { vi: "Đơn giá tháng", en: "Monthly Price" },
+  MonthlyRate: { vi: "Đơn giá tháng", en: "Monthly Rate" },
+  unitStatus: { vi: "Trạng thái ô kho", en: "Unit Status" },
+  auctionProceeds: { vi: "Số tiền thanh lý", en: "Auction Proceeds" },
+  settledAmount: { vi: "Số tiền đã tất toán", en: "Settled Amount" },
+  remainingDebt: { vi: "Nợ tồn đọng", en: "Remaining Debt" },
+  reason: { vi: "Lý do thực hiện", en: "Reason" },
+  Reason: { vi: "Lý do thực hiện", en: "Reason" },
+  FacilityName: { vi: "Cơ sở kho", en: "Facility Name" },
+  FacilityId: { vi: "Mã cơ sở", en: "Facility ID" },
+  UnitCode: { vi: "Mã ô kho", en: "Unit Code" },
+  StorageUnitId: { vi: "Mã ô kho", en: "Storage Unit ID" },
+  AgreementId: { vi: "Mã hợp đồng", en: "Agreement ID" },
+  CustomerId: { vi: "Mã khách hàng", en: "Customer ID" },
 };
-
-function fieldLabel(key) {
-  if (FIELD_LABELS[key]) return FIELD_LABELS[key];
-  return key
-    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
-    .replace(/[_-]/g, " ")
-    .replace(/\bId\b/g, "ID")
-    .replace(/^./, (letter) => letter.toUpperCase());
-}
-
-function translateRole(r) {
-  if (!r) return "—";
-  const s = String(r).toLowerCase().trim();
-  if (s === "storage_customer" || s === "customer") return "Khách hàng (Customer)";
-  if (s === "facility_staff" || s === "staff") return "Nhân viên cơ sở (Staff)";
-  if (s === "facility_manager" || s === "manager") return "Quản lý cơ sở (Manager)";
-  if (s === "system_administrator" || s === "admin") return "Quản trị hệ thống (Admin)";
-  return r;
-}
-
-function translateStatus(st) {
-  if (!st) return "—";
-  const s = String(st).toLowerCase().trim();
-  if (s.startsWith("active")) return "Đang hoạt động (Active)";
-  if (s.startsWith("disabled")) return "Đã vô hiệu hóa / Khóa (Disabled)";
-  if (s.startsWith("pending")) return "Chờ xử lý (Pending)";
-  if (s.startsWith("terminated")) return "Đã chấm dứt (Terminated)";
-  if (s.startsWith("overdue")) return "Quá hạn thanh toán (Overdue)";
-  return st;
-}
 
 function parsePayload(value) {
   if (value == null || value === "") return { value: undefined };
@@ -85,41 +60,100 @@ function parsePayload(value) {
 }
 
 export default function AuditChangeDetails({ entry }) {
-  const { t } = useLanguage();
+  const { t, lang, formatDate, formatCurrency } = useLanguage();
+  const isVi = lang === "vi";
+  const tr = (vi, en) => (isVi ? vi : en);
+
+  const fieldLabel = (key) => {
+    const mapped = FIELD_LABELS[key];
+    if (mapped) return isVi ? mapped.vi : mapped.en;
+    return key
+      .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+      .replace(/[_-]/g, " ")
+      .replace(/\bId\b/g, "ID")
+      .replace(/^./, (letter) => letter.toUpperCase());
+  };
+
+  const translateRole = (r) => {
+    if (!r) return "—";
+    const s = String(r).toLowerCase().trim();
+    if (s === "storage_customer" || s === "customer") return tr("Khách hàng", "Customer");
+    if (s === "facility_staff" || s === "staff") return tr("Nhân viên cơ sở", "Facility Staff");
+    if (s === "facility_manager" || s === "manager") return tr("Quản lý cơ sở", "Facility Manager");
+    if (s === "business_operations_manager")
+      return tr("Quản lý vận hành", "Business Operations Manager");
+    if (s === "system_administrator" || s === "admin")
+      return tr("Quản trị hệ thống", "System Administrator");
+    return r;
+  };
+
+  const translateStatus = (st) => {
+    if (!st) return "—";
+    const s = String(st).toLowerCase().trim();
+    if (s.startsWith("active")) return tr("Đang hoạt động", "Active");
+    if (s.startsWith("disabled")) return tr("Đã vô hiệu hóa", "Disabled");
+    if (s.startsWith("locked")) return tr("Đã khóa", "Locked");
+    if (s.startsWith("pending")) return tr("Chờ xử lý", "Pending");
+    if (s.startsWith("terminated")) return tr("Đã chấm dứt", "Terminated");
+    if (s.startsWith("overdue")) return tr("Quá hạn thanh toán", "Overdue");
+    return st;
+  };
+
   const before = parsePayload(entry.oldValues);
   const after = parsePayload(entry.newValues);
 
-  const entityNameVN = ENTITY_NAMES[entry.entityType] || entry.entityType || "Bản ghi";
+  const entityEntry = ENTITY_NAMES[entry.entityType];
+  const entityName = entityEntry
+    ? isVi
+      ? entityEntry.vi
+      : entityEntry.en
+    : entry.entityType || tr("Bản ghi", "Record");
   const act = String(entry.action || "").toUpperCase();
 
-  // 1. Phân công nhân sự: ASSIGN_STAFF
-  const staffMatch = typeof entry.newValues === "string" && entry.newValues.match(/Staff:\s*(.*?)\s*\((.*?)\)\s*->\s*Facility:\s*(.*?)\s*\((.*?)\)/i);
+  // 1. Staff assignment: ASSIGN_STAFF
+  const staffMatch =
+    typeof entry.newValues === "string" &&
+    entry.newValues.match(/Staff:\s*(.*?)\s*\((.*?)\)\s*->\s*Facility:\s*(.*?)\s*\((.*?)\)/i);
   if (act.includes("ASSIGN_STAFF") || staffMatch) {
-    const [, name, empId, facility, role] = staffMatch || ["", "Nhân viên", entry.entityId, "Cơ sở kho", "facility_staff"];
-    const roleVN = role === "facility_staff" ? "Nhân viên cơ sở" : role === "facility_manager" ? "Quản lý cơ sở" : role;
+    const [, name, empId, facility, role] = staffMatch || [
+      "",
+      tr("Nhân viên", "Staff Member"),
+      entry.entityId,
+      tr("Cơ sở kho", "Facility"),
+      "facility_staff",
+    ];
+    const roleLabel = translateRole(role);
 
     return (
-      <div className="p-4 bg-slate-50 border-t border-slate-200">
+      <div className="p-4 bg-slate-50 dark:bg-zinc-900/60 border-t border-slate-200 dark:border-zinc-800">
         <div className="flex items-center gap-2 mb-3">
-          <UserCheck size={18} className="text-emerald-600" />
-          <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wide">
-            Chi tiết phân công nhân sự vào cơ sở
+          <UserCheck size={18} className="text-emerald-600 dark:text-emerald-400" />
+          <h4 className="text-xs font-bold text-slate-800 dark:text-zinc-100 uppercase tracking-wide">
+            {tr("Chi tiết phân công nhân sự vào cơ sở", "Staff Facility Assignment Details")}
           </h4>
         </div>
-        <div className="grid gap-3 sm:grid-cols-3 bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs">
+        <div className="grid gap-3 sm:grid-cols-3 bg-white dark:bg-zinc-900 p-3.5 rounded-xl border border-slate-200 dark:border-zinc-800 shadow-xs">
           <div>
-            <div className="text-[11px] font-semibold text-slate-500 uppercase">Nhân viên được giao việc</div>
-            <div className="text-sm font-bold text-slate-900 mt-0.5">{name}</div>
-            <div className="text-xs text-slate-500 font-mono mt-0.5">Mã NV: {empId}</div>
+            <div className="text-[11px] font-semibold text-slate-500 dark:text-zinc-400 uppercase">
+              {tr("Nhân viên được giao việc", "Assigned Staff")}
+            </div>
+            <div className="text-sm font-bold text-slate-900 dark:text-zinc-100 mt-0.5">{name}</div>
+            <div className="text-xs text-slate-500 dark:text-zinc-400 font-mono mt-0.5">
+              {tr("Mã NV:", "Staff ID:")} {empId}
+            </div>
           </div>
           <div>
-            <div className="text-[11px] font-semibold text-slate-500 uppercase">Cơ sở tiếp nhận</div>
-            <div className="text-sm font-bold text-slate-900 mt-0.5">{facility}</div>
+            <div className="text-[11px] font-semibold text-slate-500 dark:text-zinc-400 uppercase">
+              {tr("Cơ sở tiếp nhận", "Assigned Facility")}
+            </div>
+            <div className="text-sm font-bold text-slate-900 dark:text-zinc-100 mt-0.5">{facility}</div>
           </div>
           <div>
-            <div className="text-[11px] font-semibold text-slate-500 uppercase">Vai trò tại cơ sở</div>
-            <div className="inline-block mt-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200">
-              {roleVN}
+            <div className="text-[11px] font-semibold text-slate-500 dark:text-zinc-400 uppercase">
+              {tr("Vai trò tại cơ sở", "Facility Role")}
+            </div>
+            <div className="inline-block mt-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800/60 whitespace-nowrap">
+              {roleLabel}
             </div>
           </div>
         </div>
@@ -127,23 +161,26 @@ export default function AuditChangeDetails({ entry }) {
     );
   }
 
-  // 2. Thu hồi phân công: REVOKE_STAFF_ASSIGNMENT
+  // 2. Revoke assignment: REVOKE_STAFF_ASSIGNMENT
   if (act.includes("REVOKE")) {
     return (
-      <div className="p-4 bg-slate-50 border-t border-slate-200">
+      <div className="p-4 bg-slate-50 dark:bg-zinc-900/60 border-t border-slate-200 dark:border-zinc-800">
         <div className="flex items-center gap-2 mb-2">
-          <ShieldAlert size={18} className="text-amber-600" />
-          <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wide">
-            Thu hồi phân công nhân sự
+          <ShieldAlert size={18} className="text-amber-600 dark:text-amber-400" />
+          <h4 className="text-xs font-bold text-slate-800 dark:text-zinc-100 uppercase tracking-wide">
+            {tr("Thu hồi phân công nhân sự", "Staff Assignment Revoked")}
           </h4>
         </div>
-        <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs">
-          <p className="text-xs text-slate-700">
-            Hệ thống đã thu hồi phân công làm việc và chấm dứt nhiệm vụ của nhân sự tại điểm kho tương ứng.
+        <div className="bg-white dark:bg-zinc-900 p-3.5 rounded-xl border border-slate-200 dark:border-zinc-800 shadow-xs">
+          <p className="text-xs text-slate-700 dark:text-zinc-300">
+            {tr(
+              "Hệ thống đã thu hồi phân công làm việc và chấm dứt nhiệm vụ của nhân sự tại cơ sở tương ứng.",
+              "The system revoked this staff assignment and ended duty at the corresponding facility."
+            )}
           </p>
           {entry.oldValues && (
-            <div className="mt-2 text-xs text-slate-600 bg-slate-50 p-2.5 rounded-lg border border-slate-200 font-mono">
-              Thông tin phân công trước đó: {entry.oldValues}
+            <div className="mt-2 text-xs text-slate-600 dark:text-zinc-300 bg-slate-50 dark:bg-zinc-800/80 p-2.5 rounded-lg border border-slate-200 dark:border-zinc-700 font-mono break-all">
+              {tr("Thông tin phân công trước đó:", "Previous assignment details:")} {entry.oldValues}
             </div>
           )}
         </div>
@@ -151,22 +188,25 @@ export default function AuditChangeDetails({ entry }) {
     );
   }
 
-  // 3. Đổi vai trò / phân quyền: UPDATE_ROLES
+  // 3. Role update: UPDATE_ROLES
   if (act.includes("ROLE")) {
     return (
-      <div className="p-4 bg-slate-50 border-t border-slate-200">
+      <div className="p-4 bg-slate-50 dark:bg-zinc-900/60 border-t border-slate-200 dark:border-zinc-800">
         <div className="flex items-center gap-2 mb-2">
-          <RefreshCw size={17} className="text-blue-600" />
-          <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wide">
-            Thay đổi vai trò người dùng (User ID: #{entry.entityId})
+          <RefreshCw size={17} className="text-blue-600 dark:text-blue-400" />
+          <h4 className="text-xs font-bold text-slate-800 dark:text-zinc-100 uppercase tracking-wide">
+            {tr(
+              `Thay đổi vai trò người dùng (Mã người dùng: #${entry.entityId})`,
+              `User Role Change (User ID: #${entry.entityId})`
+            )}
           </h4>
         </div>
-        <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs flex items-center gap-3">
-          <span className="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold">
+        <div className="bg-white dark:bg-zinc-900 p-3.5 rounded-xl border border-slate-200 dark:border-zinc-800 shadow-xs flex flex-wrap items-center gap-3">
+          <span className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-zinc-300 text-xs font-semibold">
             {translateRole(entry.oldValues)}
           </span>
           <ArrowRight size={16} className="text-blue-500 shrink-0" />
-          <span className="px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700 text-xs font-bold border border-blue-200">
+          <span className="px-3 py-1.5 rounded-lg bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 text-xs font-bold border border-blue-200 dark:border-blue-800/60">
             {translateRole(entry.newValues)}
           </span>
         </div>
@@ -174,22 +214,25 @@ export default function AuditChangeDetails({ entry }) {
     );
   }
 
-  // 4. Đổi trạng thái: UPDATE_STATUS
+  // 4. Status update: UPDATE_STATUS
   if (act.includes("STATUS")) {
     return (
-      <div className="p-4 bg-slate-50 border-t border-slate-200">
+      <div className="p-4 bg-slate-50 dark:bg-zinc-900/60 border-t border-slate-200 dark:border-zinc-800">
         <div className="flex items-center gap-2 mb-2">
-          <RefreshCw size={17} className="text-blue-600" />
-          <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wide">
-            Thay đổi trạng thái hoạt động (ID: #{entry.entityId})
+          <RefreshCw size={17} className="text-blue-600 dark:text-blue-400" />
+          <h4 className="text-xs font-bold text-slate-800 dark:text-zinc-100 uppercase tracking-wide">
+            {tr(
+              `Thay đổi trạng thái hoạt động (ID: #${entry.entityId})`,
+              `Account Status Change (ID: #${entry.entityId})`
+            )}
           </h4>
         </div>
-        <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs flex items-center gap-3">
-          <span className="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold">
+        <div className="bg-white dark:bg-zinc-900 p-3.5 rounded-xl border border-slate-200 dark:border-zinc-800 shadow-xs flex flex-wrap items-center gap-3">
+          <span className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-zinc-300 text-xs font-semibold">
             {translateStatus(entry.oldValues)}
           </span>
           <ArrowRight size={16} className="text-blue-500 shrink-0" />
-          <span className="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-bold border border-emerald-200">
+          <span className="px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 text-xs font-bold border border-emerald-200 dark:border-emerald-800/60">
             {translateStatus(entry.newValues)}
           </span>
         </div>
@@ -197,52 +240,67 @@ export default function AuditChangeDetails({ entry }) {
     );
   }
 
-  // 5. Thanh lý hợp đồng: agreement_liquidated
+  // 5. Agreement liquidation: agreement_liquidated
   if (act.includes("LIQUIDAT")) {
     const details = after.value && typeof after.value === "object" ? after.value : {};
     return (
-      <div className="p-4 bg-slate-50 border-t border-slate-200">
+      <div className="p-4 bg-slate-50 dark:bg-zinc-900/60 border-t border-slate-200 dark:border-zinc-800">
         <div className="flex items-center gap-2 mb-2">
-          <ShieldAlert size={18} className="text-rose-600" />
-          <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wide">
-            Chi tiết thanh lý hợp đồng thuê (#{entry.entityId})
+          <ShieldAlert size={18} className="text-rose-600 dark:text-rose-400" />
+          <h4 className="text-xs font-bold text-slate-800 dark:text-zinc-100 uppercase tracking-wide">
+            {tr(
+              `Chi tiết thanh lý hợp đồng thuê (#${entry.entityId})`,
+              `Rental Agreement Liquidation Details (#${entry.entityId})`
+            )}
           </h4>
         </div>
-        <div className="grid gap-3 sm:grid-cols-2 bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs">
+        <div className="grid gap-3 sm:grid-cols-2 bg-white dark:bg-zinc-900 p-3.5 rounded-xl border border-slate-200 dark:border-zinc-800 shadow-xs">
           {details.reason && (
-            <div className="sm:col-span-2 bg-amber-50/80 p-2.5 rounded-lg border border-amber-200">
-              <div className="text-[11px] font-semibold text-amber-800 uppercase">Lý do cưỡng chế thanh lý</div>
-              <div className="text-xs font-medium text-amber-950 mt-0.5">{details.reason}</div>
+            <div className="sm:col-span-2 bg-amber-50/80 dark:bg-amber-950/40 p-2.5 rounded-lg border border-amber-200 dark:border-amber-800/60">
+              <div className="text-[11px] font-semibold text-amber-800 dark:text-amber-300 uppercase">
+                {tr("Lý do thanh lý cưỡng chế", "Liquidation Reason")}
+              </div>
+              <div className="text-xs font-medium text-amber-950 dark:text-amber-100 mt-0.5">{details.reason}</div>
             </div>
           )}
           <div>
-            <div className="text-[11px] font-semibold text-slate-500 uppercase">Trạng thái hợp đồng</div>
-            <div className="text-xs font-bold text-rose-600 mt-0.5">
-              {entry.oldValues || "overdue"} ➔ Đã chấm dứt (terminated)
+            <div className="text-[11px] font-semibold text-slate-500 dark:text-zinc-400 uppercase">
+              {tr("Trạng thái hợp đồng", "Agreement Status")}
+            </div>
+            <div className="text-xs font-bold text-rose-600 dark:text-rose-400 mt-0.5">
+              {translateStatus(entry.oldValues || "overdue")} → {tr("Đã chấm dứt", "Terminated")}
             </div>
           </div>
           <div>
-            <div className="text-[11px] font-semibold text-slate-500 uppercase">Trạng thái ô kho</div>
-            <div className="text-xs font-bold text-amber-700 mt-0.5">
-              Chờ nghiệm thu ({details.unitStatus || "pending_inspection"})
+            <div className="text-[11px] font-semibold text-slate-500 dark:text-zinc-400 uppercase">
+              {tr("Trạng thái ô kho", "Storage Unit Status")}
+            </div>
+            <div className="text-xs font-bold text-amber-700 dark:text-amber-300 mt-0.5">
+              {tr("Chờ nghiệm thu", "Pending Inspection")}
             </div>
           </div>
           <div>
-            <div className="text-[11px] font-semibold text-slate-500 uppercase">Tiền cọc khấu trừ vi phạm</div>
-            <div className="text-xs font-bold text-slate-900 mt-0.5">
-              {details.deductedDeposit ? Number(details.deductedDeposit).toLocaleString("vi-VN") + " VNĐ" : "0 VNĐ"}
+            <div className="text-[11px] font-semibold text-slate-500 dark:text-zinc-400 uppercase">
+              {tr("Tiền cọc khấu trừ vi phạm", "Deducted Deposit")}
+            </div>
+            <div className="text-xs font-bold text-slate-900 dark:text-zinc-100 mt-0.5">
+              {formatCurrency(details.deductedDeposit || 0)}
             </div>
           </div>
           <div>
-            <div className="text-[11px] font-semibold text-slate-500 uppercase">Xử lý tài sản tồn lưu</div>
-            <div className="text-xs font-medium text-slate-700 mt-0.5">Niêm phong & tiến hành nghiệm thu kho</div>
+            <div className="text-[11px] font-semibold text-slate-500 dark:text-zinc-400 uppercase">
+              {tr("Xử lý tài sản tồn lưu", "Remaining Property Handling")}
+            </div>
+            <div className="text-xs font-medium text-slate-700 dark:text-zinc-300 mt-0.5">
+              {tr("Niêm phong & tiến hành nghiệm thu kho", "Sealed & scheduled for unit inspection")}
+            </div>
           </div>
         </div>
       </div>
     );
   }
 
-  // 6. Generic Object / Trường dữ liệu thay đổi
+  // 6. Generic Object / Changed fields table
   const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
   if (isObj(before.value) || isObj(after.value)) {
     const oldObj = before.value || {};
@@ -251,30 +309,45 @@ export default function AuditChangeDetails({ entry }) {
     const changedKeys = allKeys.filter((k) => oldObj[k] !== newObj[k]);
 
     return (
-      <div className="p-4 bg-slate-50 border-t border-slate-200">
+      <div className="p-4 bg-slate-50 dark:bg-zinc-900/60 border-t border-slate-200 dark:border-zinc-800">
         <div className="flex items-center gap-2 mb-2">
-          <Layers size={17} className="text-blue-600" />
-          <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wide">
-            Chi tiết các trường thông tin thay đổi ({entityNameVN} #{entry.entityId})
+          <Layers size={17} className="text-blue-600 dark:text-blue-400" />
+          <h4 className="text-xs font-bold text-slate-800 dark:text-zinc-100 uppercase tracking-wide">
+            {tr(
+              `Chi tiết các trường thông tin thay đổi (${entityName} #${entry.entityId})`,
+              `Changed Field Details (${entityName} #${entry.entityId})`
+            )}
           </h4>
         </div>
-        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs">
+        <div className="bg-white dark:bg-zinc-900 rounded-xl border border-slate-200 dark:border-zinc-800 overflow-x-auto shadow-xs">
           <table className="w-full text-xs text-left">
-            <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold uppercase text-[10px]">
+            <thead className="bg-slate-50 dark:bg-zinc-800/80 border-b border-slate-200 dark:border-zinc-700 text-slate-500 dark:text-zinc-400 font-semibold uppercase text-[10px]">
               <tr>
-                <th className="py-2.5 px-4 w-1/3">Trường thông tin</th>
-                <th className="py-2.5 px-4 w-1/3">Trước thay đổi</th>
-                <th className="py-2.5 px-4 w-1/3">Sau thay đổi</th>
+                <th className="py-2.5 px-4 w-1/3 whitespace-nowrap">{tr("Trường thông tin", "Field")}</th>
+                <th className="py-2.5 px-4 w-1/3 whitespace-nowrap">{tr("Trước thay đổi", "Before")}</th>
+                <th className="py-2.5 px-4 w-1/3 whitespace-nowrap">{tr("Sau thay đổi", "After")}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
-              {changedKeys.map((k) => (
-                <tr key={k}>
-                  <td className="py-2 px-4 font-semibold text-slate-800">{fieldLabel(k)}</td>
-                  <td className="py-2 px-4 text-slate-500">{String(oldObj[k] ?? "—")}</td>
-                  <td className="py-2 px-4 font-bold text-slate-900">{String(newObj[k] ?? "—")}</td>
+            <tbody className="divide-y divide-slate-100 dark:divide-zinc-800">
+              {changedKeys.length === 0 ? (
+                <tr>
+                  <td colSpan={3} className="py-4 px-4 text-center text-slate-400 dark:text-zinc-500 italic">
+                    {tr("Không có trường thay đổi.", "No field changes recorded.")}
+                  </td>
                 </tr>
-              ))}
+              ) : (
+                changedKeys.map((k) => (
+                  <tr key={k}>
+                    <td className="py-2 px-4 font-semibold text-slate-800 dark:text-zinc-200">{fieldLabel(k)}</td>
+                    <td className="py-2 px-4 text-slate-500 dark:text-zinc-400 break-all">
+                      {String(oldObj[k] ?? "—")}
+                    </td>
+                    <td className="py-2 px-4 font-bold text-slate-900 dark:text-zinc-100 break-all">
+                      {String(newObj[k] ?? "—")}
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
@@ -282,20 +355,25 @@ export default function AuditChangeDetails({ entry }) {
     );
   }
 
-  // 7. Generic Fallback: Text rõ ràng
+  // 7. Generic Fallback
   return (
-    <div className="p-4 bg-slate-50 border-t border-slate-200">
+    <div className="p-4 bg-slate-50 dark:bg-zinc-900/60 border-t border-slate-200 dark:border-zinc-800">
       <div className="flex items-center gap-2 mb-2">
-        <CheckCircle2 size={17} className="text-slate-600" />
-        <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wide">
-          Nội dung ghi nhận ({entityNameVN} #{entry.entityId})
+        <CheckCircle2 size={17} className="text-slate-600 dark:text-zinc-400" />
+        <h4 className="text-xs font-bold text-slate-800 dark:text-zinc-100 uppercase tracking-wide">
+          {tr(
+            `Nội dung ghi nhận (${entityName} #${entry.entityId})`,
+            `Recorded Details (${entityName} #${entry.entityId})`
+          )}
         </h4>
       </div>
-      <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs text-xs text-slate-800">
+      <div className="bg-white dark:bg-zinc-900 p-3.5 rounded-xl border border-slate-200 dark:border-zinc-800 shadow-xs text-xs text-slate-800 dark:text-zinc-200">
         {entry.newValues ? (
-          <div>{entry.newValues}</div>
+          <div className="break-words">{entry.newValues}</div>
         ) : (
-          <div className="text-slate-400 italic">Không có thêm dữ liệu chi tiết cho sự kiện này.</div>
+          <div className="text-slate-400 dark:text-zinc-500 italic">
+            {tr("Không có thêm dữ liệu chi tiết cho sự kiện này.", "No additional details recorded for this event.")}
+          </div>
         )}
       </div>
     </div>

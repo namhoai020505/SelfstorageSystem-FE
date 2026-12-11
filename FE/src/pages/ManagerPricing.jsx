@@ -91,62 +91,88 @@ const FEE_TYPE_TRANSLATIONS = {
   },
 };
 
-const feeTypes = [
-  ["late_fee", "Late Fee (Phí trễ hạn)"],
-  ["damage_fee", "Damage / Cleaning Fee (Phí hỏng / vệ sinh)"],
-  ["lost_key_fee", "Lost Key Fee (Phí mất chìa / thẻ)"],
-  ["maintenance_fee", "Maintenance Fee (Phí bảo trì)"],
-  ["other", "Other / Administrative (Phí khác / chuyển kho)"],
-  ["late_payment", "Late Payment Fee"],
-  ["cleaning", "Cleaning Fee"],
-  ["damage", "Damage Compensation"],
-  ["key_replacement", "Key Replacement"],
-  ["lock_cut", "Lock Cutting"],
-  ["overstay", "Overstay Surcharge"],
-  ["booking_fee", "Booking Fee"],
-  ["admin", "Administrative Fee"],
-];
+function getCalculationMethodLabel(method, isVi) {
+  const map = {
+    flat: isVi ? "Cố định" : "Flat Fixed",
+    fixed: isVi ? "Cố định" : "Fixed",
+    fixed_amount: isVi ? "Số tiền cố định" : "Fixed Amount",
+    per_day: isVi ? "Theo ngày" : "Per Day",
+    daily_accrual: isVi ? "Cộng dồn theo ngày" : "Daily Accrual",
+    percentage: isVi ? "Phần trăm (%)" : "Percentage (%)",
+    monthly: isVi ? "Hàng tháng" : "Monthly",
+  };
+  return map[method] || method;
+}
 
-const calculationMethods = [
-  ["flat", "Flat Fixed (Cố định)"],
-  ["per_day", "Per Day (Theo ngày)"],
-  ["percentage", "Percentage (%)"],
-  ["fixed", "Fixed"],
-  ["monthly", "Monthly"],
-];
+function getFeeTypeOptions(isVi) {
+  const dict = FEE_TYPE_TRANSLATIONS[isVi ? "vi" : "en"];
+  return [
+    ["late_fee", dict.late_fee],
+    ["damage_fee", dict.damage_fee],
+    ["lost_key_fee", dict.lost_key_fee],
+    ["maintenance_fee", dict.maintenance_fee],
+    ["other", dict.other],
+    ["late_payment", dict.late_payment],
+    ["cleaning", dict.cleaning],
+    ["damage", dict.damage],
+    ["key_replacement", dict.key_replacement],
+    ["lock_cut", dict.lock_cut],
+    ["overstay", dict.overstay],
+    ["booking_fee", dict.booking_fee],
+    ["admin", dict.admin],
+  ];
+}
 
-const FEE_TEMPLATES = [
-  {
-    name: "Standard Late Fee (50,000₫/day)",
-    code: "LATE_STANDARD",
-    feeType: "late_payment",
-    calculationMethod: "daily_accrual",
-    amount: "50000",
-    ratePercent: "",
-    graceDays: 3,
-    conditions: "Applied after 3 grace days of overdue payment, daily accrual 50,000 VND",
-  },
-  {
-    name: "Standard Cleaning Fee (150,000₫)",
-    code: "CLEAN_STANDARD",
-    feeType: "cleaning",
-    calculationMethod: "fixed_amount",
-    amount: "150000",
-    ratePercent: "",
-    graceDays: 0,
-    conditions: "Cleaning surcharge when unit is returned unclean upon move-out",
-  },
-  {
-    name: "Basic Damage Penalty (500,000₫)",
-    code: "DAMAGE_BASIC",
-    feeType: "damage",
-    calculationMethod: "fixed_amount",
-    amount: "500000",
-    ratePercent: "",
-    graceDays: 0,
-    conditions: "Standard penalty for physical damage (heavy scratches, bent door, broken lock)",
-  },
-];
+function getCalculationMethodOptions(isVi) {
+  return [
+    ["flat", getCalculationMethodLabel("flat", isVi)],
+    ["per_day", getCalculationMethodLabel("per_day", isVi)],
+    ["percentage", getCalculationMethodLabel("percentage", isVi)],
+    ["fixed", getCalculationMethodLabel("fixed", isVi)],
+    ["monthly", getCalculationMethodLabel("monthly", isVi)],
+  ];
+}
+
+function getFeeTemplates(isVi) {
+  return [
+    {
+      name: isVi ? "Phí trễ hạn tiêu chuẩn (50.000₫/ngày)" : "Standard Late Fee (50,000₫/day)",
+      code: "LATE_STANDARD",
+      feeType: "late_payment",
+      calculationMethod: "daily_accrual",
+      amount: "50000",
+      ratePercent: "",
+      graceDays: 3,
+      conditions: isVi
+        ? "Áp dụng sau 3 ngày ân hạn quá hạn thanh toán, cộng dồn 50.000 VNĐ/ngày"
+        : "Applied after 3 grace days of overdue payment, daily accrual 50,000 VND",
+    },
+    {
+      name: isVi ? "Phí vệ sinh tiêu chuẩn (150.000₫)" : "Standard Cleaning Fee (150,000₫)",
+      code: "CLEAN_STANDARD",
+      feeType: "cleaning",
+      calculationMethod: "fixed_amount",
+      amount: "150000",
+      ratePercent: "",
+      graceDays: 0,
+      conditions: isVi
+        ? "Phụ phí vệ sinh khi ô kho trả lại không sạch sẽ sau khi kết thúc hợp đồng"
+        : "Cleaning surcharge when unit is returned unclean upon move-out",
+    },
+    {
+      name: isVi ? "Phí hư hại cơ bản (500.000₫)" : "Basic Damage Penalty (500,000₫)",
+      code: "DAMAGE_BASIC",
+      feeType: "damage",
+      calculationMethod: "fixed_amount",
+      amount: "500000",
+      ratePercent: "",
+      graceDays: 0,
+      conditions: isVi
+        ? "Mức phạt tiêu chuẩn cho hư hại vật lý (trầy xước nặng, móp cửa, hỏng khóa)"
+        : "Standard penalty for physical damage (heavy scratches, bent door, broken lock)",
+    },
+  ];
+}
 
 function getStandardFeeCode(type) {
   const map = {
@@ -189,7 +215,12 @@ const initialFeeForm = {
 };
 
 export default function ManagerPricing() {
-  const { t, lang, formatCurrency } = useLanguage();
+  const { t, lang } = useLanguage();
+  const isVi = lang === "vi";
+  const tr = (vi, en) => (isVi ? vi : en);
+  const feeTypes = getFeeTypeOptions(isVi);
+  const calculationMethods = getCalculationMethodOptions(isVi);
+  const feeTemplates = getFeeTemplates(isVi);
   const { facilityId, facilities } = useManagerFacility();
   const { user } = useAuth();
   const userRoles = (user?.roles || []).map((r) => r.toLowerCase());
@@ -242,16 +273,16 @@ export default function ManagerPricing() {
   const handleSavePricePerSqm = async () => {
     const val = Number(pricePerSqm);
     if (Number.isNaN(val) || val < 0) {
-      setError("Đơn giá cơ bản / 1m² không được là số âm.");
+      setError(tr("Đơn giá cơ bản / 1m² không được là số âm.", "Base rate per m² cannot be negative."));
       return;
     }
     try {
       setSaving(true);
       await apiClient.put("/v1/admin/pricing-config", { pricePerSquareMeter: val || 0 });
-      setNotice("Đã lưu đơn giá cơ bản theo m².");
+      setNotice(tr("Đã lưu đơn giá cơ bản theo m².", "Saved base rate per m²."));
       await loadDynamicPricingConfig();
     } catch (err) {
-      setError(err?.message || "Không thể lưu đơn giá/m².");
+      setError(err?.message || tr("Không thể lưu đơn giá/m².", "Unable to save base rate per m²."));
     } finally {
       setSaving(false);
     }
@@ -260,7 +291,12 @@ export default function ManagerPricing() {
   const handleSaveCategorySurcharge = async (cat) => {
     const val = Number(cat.surchargeAmount);
     if (Number.isNaN(val) || val < 0) {
-      setError(`Phụ phí cho loại "${cat.name}" không được là số âm.`);
+      setError(
+        tr(
+          `Phụ phí cho loại "${cat.name}" không được là số âm.`,
+          `Surcharge for category "${cat.name}" cannot be negative.`
+        )
+      );
       return;
     }
     try {
@@ -270,10 +306,10 @@ export default function ManagerPricing() {
         surchargeAmount: val || 0,
         isActive: cat.isActive ?? true,
       });
-      setNotice(`Đã lưu phụ phí cho loại "${cat.name}".`);
+      setNotice(tr(`Đã lưu phụ phí cho loại "${cat.name}".`, `Saved surcharge for "${cat.name}".`));
       await loadDynamicPricingConfig();
     } catch (err) {
-      setError(err?.message || "Không thể lưu phụ phí loại kho.");
+      setError(err?.message || tr("Không thể lưu phụ phí loại kho.", "Unable to save category surcharge."));
     } finally {
       setSaving(false);
     }
@@ -284,7 +320,7 @@ export default function ManagerPricing() {
     if (!newCatName.trim()) return;
     const val = Number(newCatSurcharge);
     if (Number.isNaN(val) || val < 0) {
-      setError("Phụ phí loại kho mới không được là số âm.");
+      setError(tr("Phụ phí loại kho mới không được là số âm.", "New category surcharge cannot be negative."));
       return;
     }
     try {
@@ -296,10 +332,10 @@ export default function ManagerPricing() {
       });
       setNewCatName("");
       setNewCatSurcharge("0");
-      setNotice("Đã thêm loại kho mới.");
+      setNotice(tr("Đã thêm loại kho mới.", "Added new storage category."));
       await loadDynamicPricingConfig();
     } catch (err) {
-      setError(err?.message || "Không thể thêm loại kho.");
+      setError(err?.message || tr("Không thể thêm loại kho.", "Unable to add storage category."));
     } finally {
       setSaving(false);
     }
@@ -355,7 +391,7 @@ export default function ManagerPricing() {
         });
         if (active) setFeeData(res);
       } catch (err) {
-        if (active) setError(err?.message || "Failed to load pricing fee policies from server.");
+        if (active) setError(err?.message || tr("Không thể tải chính sách biểu phí từ máy chủ.", "Failed to load pricing fee policies from server."));
       } finally {
         if (active) setLoadingFees(false);
       }
@@ -390,7 +426,7 @@ export default function ManagerPricing() {
           setPromotions(promosRes?.items ?? (Array.isArray(promosRes) ? promosRes : []));
         }
       } catch (err) {
-        if (active) setError(err?.message || "Failed to load rates and promotion configurations.");
+        if (active) setError(err?.message || tr("Không thể tải cấu hình biểu giá và khuyến mãi.", "Failed to load rates and promotion configurations."));
       } finally {
         if (active) setLoading(false);
       }
@@ -449,7 +485,7 @@ export default function ManagerPricing() {
   const handleSaveFee = async (e) => {
     e.preventDefault();
     if (!isAdmin) {
-      setError("Chỉ Quản trị viên hệ thống (Admin) mới có quyền chỉnh sửa quy tắc phí.");
+      setError(tr("Chỉ Quản trị viên hệ thống (Admin) mới có quyền chỉnh sửa quy tắc phí.", "Only System Administrators can edit fee rules."));
       return;
     }
     setSavingFee(true);
@@ -474,15 +510,15 @@ export default function ManagerPricing() {
       await managerService.updatePricingFee(payload);
       setNotice(
         feeFormData.id
-          ? `Pricing fee policy "${payload.code}" updated successfully.`
-          : `New pricing fee policy "${payload.code}" created successfully.`
+          ? tr(`Đã cập nhật chính sách biểu phí "${payload.code}" thành công.`, `Pricing fee policy "${payload.code}" updated successfully.`)
+          : tr(`Đã tạo mới chính sách biểu phí "${payload.code}" thành công.`, `New pricing fee policy "${payload.code}" created successfully.`)
       );
       setShowFeeModal(false);
       setFeeFormData(initialFeeForm);
       loadFees();
       setTimeout(() => setNotice(""), 4000);
     } catch (err) {
-      setError(err?.message || "Failed to save pricing fee policy.");
+      setError(err?.message || tr("Không thể lưu chính sách biểu phí.", "Failed to save pricing fee policy."));
     } finally {
       setSavingFee(false);
     }
@@ -490,7 +526,7 @@ export default function ManagerPricing() {
 
   const handleToggleFeeStatus = async (fee) => {
     if (!isAdmin) {
-      setError("Chỉ Quản trị viên hệ thống (Admin) mới có quyền chỉnh sửa quy tắc phí.");
+      setError(tr("Chỉ Quản trị viên hệ thống (Admin) mới có quyền chỉnh sửa quy tắc phí.", "Only System Administrators can edit fee rules."));
       return;
     }
     const nextStatus = !fee.isActive;
@@ -511,11 +547,15 @@ export default function ManagerPricing() {
 
     try {
       await managerService.updatePricingFee(payload);
-      setNotice(`Fee policy "${fee.code}" status updated to ${nextStatus ? "Active" : "Inactive"}.`);
+      setNotice(
+        isVi
+          ? `Đã cập nhật trạng thái phí "${fee.code}" sang ${nextStatus ? "Đang áp dụng" : "Ngừng áp dụng"}.`
+          : `Fee policy "${fee.code}" status updated to ${nextStatus ? "Active" : "Inactive"}.`
+      );
       loadFees();
       setTimeout(() => setNotice(""), 4000);
     } catch (err) {
-      setError(err?.message || "Failed to update fee status.");
+      setError(err?.message || tr("Không thể cập nhật trạng thái biểu phí.", "Failed to update fee status."));
     }
   };
 
@@ -535,7 +575,7 @@ export default function ManagerPricing() {
 
   const handleSaveRates = async () => {
     if (!isAdmin) {
-      setError("Chỉ Quản trị viên hệ thống (Admin) mới có quyền chỉnh sửa biểu giá.");
+      setError(tr("Chỉ Quản trị viên hệ thống (Admin) mới có quyền chỉnh sửa biểu giá.", "Only System Administrators can edit rates."));
       return;
     }
     if (dirtyIds.size === 0) return;
@@ -555,13 +595,18 @@ export default function ManagerPricing() {
       });
 
       await managerService.updatePricingRates(facilityId, { rates: updates });
-      setNotice(`Updated ${updates.length} rate configurations successfully.`);
+      setNotice(
+        tr(
+          `Đã cập nhật ${updates.length} cấu hình biểu giá thành công.`,
+          `Updated ${updates.length} rate configurations successfully.`
+        )
+      );
       setDirtyIds(new Set());
       setEditedRates({});
       loadRatesAndPromos();
       setTimeout(() => setNotice(""), 4000);
     } catch (err) {
-      setError(err?.message || "Failed to save rate updates.");
+      setError(err?.message || tr("Không thể lưu cập nhật biểu giá.", "Failed to save rate updates."));
     } finally {
       setSaving(false);
     }
@@ -571,18 +616,18 @@ export default function ManagerPricing() {
   const handleTogglePromo = async (promoId, currentActive) => {
     try {
       await managerService.updatePromotionStatus(promoId, !currentActive);
-      setNotice(`Voucher status updated.`);
+      setNotice(tr("Đã cập nhật trạng thái mã khuyến mãi.", "Voucher status updated."));
       loadRatesAndPromos();
       setTimeout(() => setNotice(""), 3000);
     } catch (err) {
-      setError(err?.message || "Failed to change voucher status.");
+      setError(err?.message || tr("Không thể thay đổi trạng thái mã khuyến mãi.", "Failed to change voucher status."));
     }
   };
 
   const handleCreatePromo = async (e) => {
     e.preventDefault();
     if (!promoForm.code.trim() || !promoForm.discountValue) {
-      setError("Please provide a voucher code and discount value.");
+      setError(tr("Vui lòng nhập mã khuyến mãi và giá trị giảm.", "Please provide a voucher code and discount value."));
       return;
     }
     setSavingPromo(true);
@@ -599,7 +644,7 @@ export default function ManagerPricing() {
       };
 
       await managerService.createPromotion(payload);
-      setNotice(`Voucher "${payload.code}" created successfully.`);
+      setNotice(tr(`Đã tạo mã khuyến mãi "${payload.code}" thành công.`, `Voucher "${payload.code}" created successfully.`));
       setShowPromoModal(false);
       setPromoForm({
         code: "",
@@ -611,7 +656,7 @@ export default function ManagerPricing() {
       loadRatesAndPromos();
       setTimeout(() => setNotice(""), 4000);
     } catch (err) {
-      setError(err?.message || "Failed to create voucher.");
+      setError(err?.message || tr("Không thể tạo mã khuyến mãi.", "Failed to create voucher."));
     } finally {
       setSavingPromo(false);
     }
@@ -630,18 +675,21 @@ export default function ManagerPricing() {
             </div>
             <div>
               <h3 className="text-[15px] font-bold text-[#0b1c30]">
-                Cấu hình giá theo m² & Phụ phí loại kho
+                {tr("Cấu hình giá theo m² & Phụ phí loại kho", "Per-m² Pricing & Category Surcharges")}
               </h3>
               <p className="mt-0.5 text-xs text-slate-500">
-                Đơn giá diện tích toàn hệ thống và mức phụ phí cộng thêm theo từng loại kho lưu trữ.
+                {tr(
+                  "Đơn giá diện tích toàn hệ thống và mức phụ phí cộng thêm theo từng loại kho lưu trữ.",
+                  "System-wide base rate per square meter and additional surcharges by storage category."
+                )}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 rounded-xl border border-blue-200/80 bg-blue-50/50 px-3.5 py-2">
+          <div className="flex flex-wrap items-center gap-2.5 rounded-xl border border-blue-200/80 bg-blue-50/50 px-3.5 py-2">
             <div className="text-right">
               <div className="text-[10px] font-bold uppercase tracking-wider text-blue-800">
-                Đơn giá cơ bản / 1m²
+                {tr("Đơn giá cơ bản / 1m²", "Base Rate / m²")}
               </div>
               <div className="mt-0.5 flex items-center gap-1">
                 <input
@@ -652,17 +700,17 @@ export default function ManagerPricing() {
                   onChange={(e) => setPricePerSqm(sanitizeNonNegative(e.target.value))}
                   className="w-28 rounded-lg border border-blue-200 bg-white px-2.5 py-1 text-right font-mono text-sm font-bold text-[#0b1c30] outline-none focus:border-blue-500"
                 />
-                <span className="text-xs font-bold text-blue-900">đ/m²</span>
+                <span className="text-xs font-bold text-blue-900">{tr("đ/m²", "VND/m²")}</span>
               </div>
             </div>
             <button
               type="button"
               disabled={saving}
               onClick={handleSavePricePerSqm}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-zinc-800 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl bg-zinc-900 px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-zinc-800 disabled:opacity-50"
             >
               <span className="material-symbols-outlined text-[16px]">save</span>
-              Lưu giá/m²
+              {tr("Lưu giá/m²", "Save Rate/m²")}
             </button>
           </div>
         </div>
@@ -675,7 +723,7 @@ export default function ManagerPricing() {
             >
               <div className="min-w-0">
                 <div className="truncate text-xs font-bold text-[#0b1c30]">{cat.name}</div>
-                <div className="text-[10px] text-slate-500">Phụ phí cộng thêm</div>
+                <div className="text-[10px] text-slate-500">{tr("Phụ phí cộng thêm", "Category surcharge")}</div>
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
                 <div className="relative flex items-center">
@@ -697,9 +745,9 @@ export default function ManagerPricing() {
                   type="button"
                   disabled={saving}
                   onClick={() => handleSaveCategorySurcharge(cat)}
-                  className="rounded-lg bg-zinc-900 px-2.5 py-1.5 text-[11px] font-bold text-white transition hover:bg-zinc-800"
+                  className="whitespace-nowrap rounded-lg bg-zinc-900 px-2.5 py-1.5 text-[11px] font-bold text-white transition hover:bg-zinc-800"
                 >
-                  Lưu
+                  {tr("Lưu", "Save")}
                 </button>
               </div>
             </div>
@@ -710,12 +758,12 @@ export default function ManagerPricing() {
           onSubmit={handleCreateCategory}
           className="flex flex-wrap items-center gap-2.5 rounded-xl border border-dashed border-slate-300 bg-slate-50/50 p-3 text-xs"
         >
-          <span className="font-bold text-slate-700">Thêm loại kho mới:</span>
+          <span className="font-bold text-slate-700">{tr("Thêm loại kho mới:", "Add New Category:")}</span>
           <input
             type="text"
             value={newCatName}
             onChange={(e) => setNewCatName(e.target.value)}
-            placeholder="Tên loại kho (VD: Kho hóa chất, Kho đông lạnh...)"
+            placeholder={tr("Tên loại kho (VD: Kho hóa chất, Kho đông lạnh...)", "Category name (e.g. Chemical storage, Cold storage...)")}
             className="min-w-[220px] flex-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs outline-none focus:border-zinc-900"
           />
           <input
@@ -724,16 +772,16 @@ export default function ManagerPricing() {
             onKeyDown={blockNegativeKeys}
             value={newCatSurcharge}
             onChange={(e) => setNewCatSurcharge(sanitizeNonNegative(e.target.value))}
-            placeholder="Phụ phí (+VNĐ)"
+            placeholder={tr("Phụ phí (+VNĐ)", "Surcharge (+VND)")}
             className="w-36 rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-mono text-xs outline-none focus:border-zinc-900"
           />
           <button
             type="submit"
             disabled={saving || !newCatName.trim()}
-            className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-blue-700 disabled:opacity-50"
+            className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg bg-blue-600 px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-blue-700 disabled:opacity-50"
           >
             <span className="material-symbols-outlined text-[15px]">add</span>
-            Thêm loại kho
+            {tr("Thêm loại kho", "Add Category")}
           </button>
         </form>
       </div>
@@ -744,9 +792,9 @@ export default function ManagerPricing() {
           type="button"
           onClick={handleRefreshAll}
           disabled={loading || loadingFees}
-          className="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 transition disabled:opacity-50"
+          className="whitespace-nowrap rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 transition disabled:opacity-50"
         >
-          {loading || loadingFees ? "Đang tải lại..." : "Làm mới"}
+          {loading || loadingFees ? tr("Đang tải lại...", "Refreshing...") : tr("Làm mới", "Refresh")}
         </button>
       </FacilityBarActions>
 
@@ -770,10 +818,13 @@ export default function ManagerPricing() {
           <span className="material-symbols-outlined text-amber-600 text-[20px]">lock</span>
           <div>
             <p className="font-bold text-amber-900">
-              Chế độ chỉ xem biểu giá
+              {tr("Chế độ chỉ xem biểu giá", "Read-Only Pricing Mode")}
             </p>
             <p className="text-[11px] text-amber-700 mt-0.5">
-              Chỉ Quản trị viên hệ thống (Admin) mới có quyền điều chỉnh đơn giá và chính sách biểu phí.
+              {tr(
+                "Chỉ Quản trị viên hệ thống (Admin) mới có quyền điều chỉnh đơn giá và chính sách biểu phí.",
+                "Only System Administrators can modify base rates and fee policies."
+              )}
             </p>
           </div>
         </div>
@@ -836,9 +887,9 @@ export default function ManagerPricing() {
                     onChange={(e) => handleFeeFilterChange("GlobalOnly", e.target.value)}
                     className="w-full"
                   >
-                    <option value="">{t("common.all", "Tất cả phạm vi")}</option>
-                    <option value="true">Toàn hệ thống (Global)</option>
-                    <option value="false">{t("common.facility", "Theo cơ sở")}</option>
+                    <option value="">{tr("Tất cả phạm vi", "All scopes")}</option>
+                    <option value="true">{tr("Toàn hệ thống (Global)", "System-wide (Global)")}</option>
+                    <option value="false">{tr("Theo cơ sở", "Facility-specific")}</option>
                   </SelectDropdown>
                   <div className="flex items-center gap-2">
                     <div className="flex-1">
@@ -847,18 +898,18 @@ export default function ManagerPricing() {
                         onChange={(e) => handleFeeFilterChange("IsActive", e.target.value)}
                         className="w-full"
                       >
-                        <option value="">{t("common.all", "Tất cả trạng thái")}</option>
-                        <option value="true">{t("status.active", "Đang áp dụng")}</option>
-                        <option value="false">Không kích hoạt</option>
+                        <option value="">{tr("Tất cả trạng thái", "All statuses")}</option>
+                        <option value="true">{tr("Đang áp dụng", "Active")}</option>
+                        <option value="false">{tr("Ngừng áp dụng", "Inactive")}</option>
                       </SelectDropdown>
                     </div>
                     {(feeFilters.Search || feeFilters.FeeType || feeFilters.GlobalOnly || feeFilters.IsActive) && (
                       <button
                         type="button"
                         onClick={handleResetFeeFilters}
-                        className="shrink-0 h-10 rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs font-semibold text-zinc-700 hover:bg-zinc-100 transition cursor-pointer"
+                        className="shrink-0 h-10 rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs font-semibold text-zinc-700 hover:bg-zinc-100 transition cursor-pointer whitespace-nowrap"
                       >
-                        Reset
+                        {t("manager.reset", tr("Đặt lại", "Reset"))}
                       </button>
                     )}
                   </div>
@@ -956,21 +1007,21 @@ export default function ManagerPricing() {
                                       : "bg-slate-100 text-slate-600"
                                     }`}
                                 >
-                                  {fee.isActive ? "Đang áp dụng" : "Ngừng áp dụng"}
+                                  {fee.isActive ? tr("Đang áp dụng", "Active") : tr("Ngừng áp dụng", "Inactive")}
                                 </span>
                               )}
                             </td>
-                            <td className="px-4 py-2.5 text-right">
+                            <td className="px-4 py-2.5 text-right whitespace-nowrap">
                               {isAdmin ? (
                                 <button
                                   type="button"
                                   onClick={() => openEditFeeModal(fee)}
-                                  className="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 transition"
+                                  className="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 transition whitespace-nowrap"
                                 >
-                                  Edit
+                                  {t("manager.edit", tr("Sửa", "Edit"))}
                                 </button>
                               ) : (
-                                <span className="text-[11px] text-slate-400">Chỉ xem</span>
+                                <span className="text-[11px] text-slate-400 whitespace-nowrap">{tr("Chỉ xem", "View only")}</span>
                               )}
                             </td>
                           </tr>
@@ -1019,11 +1070,14 @@ export default function ManagerPricing() {
             <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
               <div>
                 <h2 className="text-sm font-bold text-slate-900">
-                  {feeFormData.id ? "Chỉnh sửa chính sách biểu phí" : "Tạo mới chính sách biểu phí"}
+                  {feeFormData.id ? tr("Chỉnh sửa chính sách biểu phí", "Edit Fee Policy") : tr("Tạo mới chính sách biểu phí", "Create Fee Policy")}
                 </h2>
                 {!feeFormData.id && (
                   <p className="text-[11px] text-slate-500">
-                    Chọn mẫu biểu phí nhanh hoặc thiết lập các thông số chi tiết bên dưới.
+                    {tr(
+                      "Chọn mẫu biểu phí nhanh hoặc thiết lập các thông số chi tiết bên dưới.",
+                      "Choose a quick fee template or configure the details below."
+                    )}
                   </p>
                 )}
               </div>
@@ -1031,7 +1085,7 @@ export default function ManagerPricing() {
                 type="button"
                 onClick={() => setShowFeeModal(false)}
                 className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer"
-                aria-label="Close modal"
+                aria-label={tr("Đóng hộp thoại", "Close modal")}
               >
                 <X size={18} />
               </button>
@@ -1041,12 +1095,12 @@ export default function ManagerPricing() {
             {!feeFormData.id && (
               <div className="mb-4 rounded-xl border border-slate-200 bg-slate-50/80 p-3">
                 <div className="text-[11px] font-bold text-slate-700 mb-1.5 flex items-center gap-1.5">
-                  <span>Mẫu biểu phí nhanh:</span>
+                  <span>{tr("Mẫu biểu phí nhanh:", "Quick Fee Templates:")}</span>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  {FEE_TEMPLATES.map((tpl) => (
+                  {feeTemplates.map((tpl) => (
                     <button
-                      key={tpl.name}
+                      key={tpl.code}
                       type="button"
                       onClick={() =>
                         setFeeFormData((prev) => ({
@@ -1068,12 +1122,12 @@ export default function ManagerPricing() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <label className="block">
                   <span className="mb-1 block text-xs font-semibold text-slate-700">
-                    Mã biểu phí <span className="text-red-500">*</span>
+                    {tr("Mã biểu phí", "Fee Code")} <span className="text-red-500">*</span>
                   </span>
                   <input
                     type="text"
                     required
-                    placeholder="e.g. LATE_FEE_STD"
+                    placeholder={tr("VD: LATE_FEE_STD", "e.g. LATE_FEE_STD")}
                     value={feeFormData.code}
                     onChange={(e) => setFeeFormData({ ...feeFormData, code: e.target.value.toUpperCase() })}
                     className="w-full rounded-md border border-slate-200 px-3 py-1.5 text-xs font-mono font-bold uppercase text-slate-800 focus:outline-none focus:border-slate-400"
@@ -1082,14 +1136,14 @@ export default function ManagerPricing() {
 
                 <label className="block">
                   <span className="mb-1 block text-xs font-semibold text-slate-700">
-                    Phạm vi áp dụng (Cơ sở)
+                    {tr("Phạm vi áp dụng (Cơ sở)", "Facility Scope")}
                   </span>
                   <SelectDropdown
                     value={feeFormData.facilityId}
                     onChange={(e) => setFeeFormData({ ...feeFormData, facilityId: e.target.value })}
                     className="w-full rounded-md border border-slate-200 px-3 py-1.5 text-xs text-slate-700 focus:outline-none focus:border-slate-400"
                   >
-                    <option value="">Toàn hệ thống (Tất cả cơ sở)</option>
+                    <option value="">{tr("Toàn hệ thống (Tất cả cơ sở)", "System-wide (All Facilities)")}</option>
                     {facilitiesList.map((fac) => (
                       <option key={fac.id} value={fac.id}>
                         {fac.name} ({fac.code})
@@ -1101,7 +1155,7 @@ export default function ManagerPricing() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <label className="block">
-                  <span className="mb-1 block text-xs font-semibold text-slate-700">Loại phí <span className="text-red-500">*</span></span>
+                  <span className="mb-1 block text-xs font-semibold text-slate-700">{tr("Loại phí", "Fee Type")} <span className="text-red-500">*</span></span>
                   <SelectDropdown
                     value={feeFormData.feeType}
                     onChange={(e) => {
@@ -1121,7 +1175,7 @@ export default function ManagerPricing() {
                 </label>
 
                 <label className="block">
-                  <span className="mb-1 block text-xs font-semibold text-slate-700">Phương thức tính <span className="text-red-500">*</span></span>
+                  <span className="mb-1 block text-xs font-semibold text-slate-700">{tr("Phương thức tính", "Calculation Method")} <span className="text-red-500">*</span></span>
                   <SelectDropdown
                     value={feeFormData.calculationMethod}
                     onChange={(e) => setFeeFormData({ ...feeFormData, calculationMethod: e.target.value })}
@@ -1139,13 +1193,13 @@ export default function ManagerPricing() {
                 {feeFormData.calculationMethod === "percentage" ? (
                   <label className="block">
                     <span className="mb-1 block text-xs font-semibold text-slate-700">
-                      Tỷ lệ phần trăm (%) <span className="text-red-500">*</span>
+                      {tr("Tỷ lệ phần trăm (%)", "Percentage Rate (%)")} <span className="text-red-500">*</span>
                     </span>
                     <input
                       type="number"
                       step="0.1"
                       required
-                      placeholder="e.g. 5"
+                      placeholder={tr("VD: 5", "e.g. 5")}
                       value={feeFormData.ratePercent}
                       onChange={(e) => setFeeFormData({ ...feeFormData, ratePercent: e.target.value })}
                       className="w-full rounded-md border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-800 focus:outline-none focus:border-slate-400"
@@ -1154,13 +1208,15 @@ export default function ManagerPricing() {
                 ) : (
                   <label className="block">
                     <span className="mb-1 block text-xs font-semibold text-slate-700">
-                      {feeFormData.calculationMethod === "daily_accrual" ? "Mức phí cộng dồn mỗi ngày (₫/ngày) *" : "Mức phí cố định (₫) *"}
+                      {feeFormData.calculationMethod === "daily_accrual"
+                        ? tr("Mức phí cộng dồn mỗi ngày (₫/ngày) *", "Daily Accrual Fee (₫/day) *")
+                        : tr("Mức phí cố định (₫) *", "Fixed Amount (₫) *")}
                     </span>
                     <input
                       type="number"
                       step="1000"
                       required
-                      placeholder="e.g. 50000"
+                      placeholder={tr("VD: 50000", "e.g. 50000")}
                       value={feeFormData.amount}
                       onChange={(e) => setFeeFormData({ ...feeFormData, amount: e.target.value })}
                       className="w-full rounded-md border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-800 focus:outline-none focus:border-slate-400"
@@ -1169,7 +1225,7 @@ export default function ManagerPricing() {
                 )}
 
                 <label className="block">
-                  <span className="mb-1 block text-xs font-semibold text-slate-700">Thời gian ân hạn (Số ngày)</span>
+                  <span className="mb-1 block text-xs font-semibold text-slate-700">{tr("Thời gian ân hạn (Số ngày)", "Grace Period (Days)")}</span>
                   <input
                     type="number"
                     min="0"
@@ -1182,10 +1238,13 @@ export default function ManagerPricing() {
               </div>
 
               <label className="block">
-                <span className="mb-1 block text-xs font-semibold text-slate-700">Điều kiện áp dụng / Ghi chú</span>
+                <span className="mb-1 block text-xs font-semibold text-slate-700">{tr("Điều kiện áp dụng / Ghi chú", "Conditions / Notes")}</span>
                 <textarea
                   rows={2}
-                  placeholder="Ví dụ: Áp dụng sau 3 ngày quá hạn, tính cộng dồn theo ngày"
+                  placeholder={tr(
+                    "Ví dụ: Áp dụng sau 3 ngày quá hạn, tính cộng dồn theo ngày",
+                    "e.g. Applied after 3 overdue days, accrued daily"
+                  )}
                   value={feeFormData.conditions}
                   onChange={(e) => setFeeFormData({ ...feeFormData, conditions: e.target.value })}
                   className="w-full rounded-md border border-slate-200 px-3 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-slate-400"
@@ -1194,7 +1253,7 @@ export default function ManagerPricing() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <label className="block">
-                  <span className="mb-1 block text-xs font-semibold text-slate-700">Hiệu lực từ ngày</span>
+                  <span className="mb-1 block text-xs font-semibold text-slate-700">{tr("Hiệu lực từ ngày", "Effective From")}</span>
                   <DatePicker
                     value={feeFormData.validFrom}
                     onChange={(e) => setFeeFormData({ ...feeFormData, validFrom: e.target.value })}
@@ -1202,7 +1261,7 @@ export default function ManagerPricing() {
                 </label>
 
                 <label className="block">
-                  <span className="mb-1 block text-xs font-semibold text-slate-700">Hiệu lực đến ngày (Tùy chọn)</span>
+                  <span className="mb-1 block text-xs font-semibold text-slate-700">{tr("Hiệu lực đến ngày (Tùy chọn)", "Effective To (Optional)")}</span>
                   <DatePicker
                     value={feeFormData.validTo}
                     onChange={(e) => setFeeFormData({ ...feeFormData, validTo: e.target.value })}
@@ -1217,23 +1276,23 @@ export default function ManagerPricing() {
                   onChange={(e) => setFeeFormData({ ...feeFormData, isActive: e.target.checked })}
                   className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
                 />
-                <span className="text-xs font-medium text-slate-700">Kích hoạt chính sách này ngay</span>
+                <span className="text-xs font-medium text-slate-700">{tr("Kích hoạt chính sách này ngay", "Activate this policy immediately")}</span>
               </label>
 
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+              <div className="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setShowFeeModal(false)}
-                  className="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 transition"
+                  className="whitespace-nowrap rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 transition"
                 >
-                  Cancel
+                  {tr("Hủy", "Cancel")}
                 </button>
                 <button
                   type="submit"
                   disabled={savingFee}
-                  className="rounded-md bg-blue-600 px-4 py-1.5 text-xs font-medium text-white hover:bg-blue-700 transition disabled:opacity-50"
+                  className="whitespace-nowrap rounded-md bg-blue-600 px-4 py-1.5 text-xs font-medium text-white hover:bg-blue-700 transition disabled:opacity-50"
                 >
-                  {savingFee ? "Đang lưu..." : feeFormData.id ? "Lưu thay đổi" : "Tạo chính sách"}
+                  {savingFee ? tr("Đang lưu...", "Saving...") : feeFormData.id ? tr("Lưu thay đổi", "Save Changes") : tr("Tạo chính sách", "Create Policy")}
                 </button>
               </div>
             </form>

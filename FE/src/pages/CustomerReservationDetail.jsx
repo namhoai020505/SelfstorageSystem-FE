@@ -8,30 +8,30 @@ import Footer from "../components/Footer";
 import PageBackground from "../components/PageBackground";
 import ShiftCoverageNotice from "../components/ShiftCoverageNotice";
 
-function parseTypeAndSize(unitTypeName) {
+function parseTypeAndSize(unitTypeName, isVi = true) {
   const name = String(unitTypeName || "").toLowerCase();
-  let typeLabel = "Kho hàng khô";
+  let typeLabel = isVi ? "Kho hàng khô" : "Dry Storage";
   if (name.includes("seafood") || name.includes("freeze") || name.includes("đông lạnh") || name.includes("hải sản")) {
-    typeLabel = "Kho đông lạnh / Hải sản";
+    typeLabel = isVi ? "Kho đông lạnh / Hải sản" : "Cold / Seafood Storage";
   } else if (name.includes("warm") || name.includes("heated") || name.includes("sưởi")) {
-    typeLabel = "Kho sưởi ấm";
+    typeLabel = isVi ? "Kho sưởi ấm" : "Heated Storage";
   } else if (name.includes("climate") || name.includes("nhiệt độ")) {
-    typeLabel = "Kho kiểm soát nhiệt độ";
+    typeLabel = isVi ? "Kho kiểm soát nhiệt độ" : "Climate Controlled";
   } else if (name.includes("locker") || name.includes("tủ khóa")) {
-    typeLabel = "Tủ khóa thông minh";
+    typeLabel = isVi ? "Tủ khóa thông minh" : "Smart Locker";
   }
 
-  let sizeLabel = "Small (3 m²)";
+  let sizeLabel = isVi ? "Nhỏ (3 m²)" : "Small (3 m²)";
   if (name.includes("mini") || name.includes("1 m2") || name.includes("1 m²")) {
     sizeLabel = "Mini (1 m²)";
   } else if (name.includes("small") || name.includes("3 m2") || name.includes("3 m²")) {
-    sizeLabel = "Small (3 m²)";
+    sizeLabel = isVi ? "Nhỏ (3 m²)" : "Small (3 m²)";
   } else if (name.includes("medium") || name.includes("6 m2") || name.includes("6 m²")) {
-    sizeLabel = "Medium (6 m²)";
+    sizeLabel = isVi ? "Trung bình (6 m²)" : "Medium (6 m²)";
   } else if ((name.includes("large") && !name.includes("extra")) || name.includes("10 m2") || name.includes("10 m²")) {
-    sizeLabel = "Large (10 m²)";
+    sizeLabel = isVi ? "Lớn (10 m²)" : "Large (10 m²)";
   } else if (name.includes("extra large") || name.includes("xl") || name.includes("16 m2") || name.includes("16 m²")) {
-    sizeLabel = "Extra Large (16 m²)";
+    sizeLabel = isVi ? "Cực lớn (16 m²)" : "Extra Large (16 m²)";
   }
 
   return { typeLabel, sizeLabel };
@@ -39,7 +39,9 @@ function parseTypeAndSize(unitTypeName) {
 
 export default function CustomerReservationDetail() {
   const { id } = useParams();
-  const { t, translateStatus, formatDate, formatCurrency } = useLanguage();
+  const { t, translateStatus, formatDate, formatCurrency, lang } = useLanguage();
+  const isVi = lang === "vi";
+  const tr = (vi, en) => (isVi ? vi : en);
   const [detail, setDetail] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -63,16 +65,19 @@ export default function CustomerReservationDetail() {
   const handleCancelReservation = async () => {
     const isPaid = detail.status?.toLowerCase() === "confirmed";
     const msg = isPaid
-      ? t("reservation.confirm_cancel_refund", "Bạn có chắc muốn hủy đơn đặt chỗ này? Yêu cầu hoàn tiền sẽ được tự động gửi đến Quản lý cơ sở xử lý.")
-      : t("reservation.confirm_cancel", "Bạn có chắc muốn hủy đơn đặt chỗ này?");
+      ? t("reservation.confirm_cancel_refund", tr("Bạn có chắc muốn hủy đơn đặt chỗ này? Yêu cầu hoàn tiền sẽ được tự động gửi đến Quản lý cơ sở xử lý.", "Are you sure you want to cancel this reservation? A refund request will automatically be sent to the Facility Manager."))
+      : t("reservation.confirm_cancel", tr("Bạn có chắc muốn hủy đơn đặt chỗ này?", "Are you sure you want to cancel this reservation?"));
     if (!window.confirm(msg)) return;
 
     setCancelling(true);
     try {
-      await reservationService.cancelReservation(detail.id, "Khách hàng hủy trên trang chi tiết đặt chỗ");
+      await reservationService.cancelReservation(
+        detail.id,
+        tr("Khách hàng hủy trên trang chi tiết đặt chỗ", "Customer cancelled from reservation detail page")
+      );
       setAttempt((n) => n + 1);
     } catch (err) {
-      alert(err?.message || t("common.error", "Không thể hủy đơn đặt chỗ"));
+      alert(err?.message || t("common.error", tr("Không thể hủy đơn đặt chỗ", "Unable to cancel reservation")));
     } finally {
       setCancelling(false);
     }
@@ -111,12 +116,12 @@ export default function CustomerReservationDetail() {
             </div>
             <dl className="grid gap-4 text-sm sm:grid-cols-2">
               {(() => {
-                const { typeLabel, sizeLabel } = parseTypeAndSize(detail.unitTypeName);
+                const { typeLabel, sizeLabel } = parseTypeAndSize(detail.unitTypeName, isVi);
                 return [
-                  [t("common.facility", "Facility"), detail.facilityName],
-                  [t("common.unit", "Unit"), detail.unitCode],
-                  [t("home.unit_type", "Loại ô kho"), typeLabel],
-                  [t("common.size", "Phân loại kích thước"), sizeLabel],
+                  [t("common.facility", tr("Cơ sở", "Facility")), detail.facilityName],
+                  [t("common.unit", tr("Ô kho", "Unit")), detail.unitCode],
+                  [t("home.unit_type", tr("Loại ô kho", "Unit Type")), typeLabel],
+                  [t("common.size", tr("Phân loại kích thước", "Size Category")), sizeLabel],
                 [t("common.start_date", "Start Date"), detail.startDate ? formatDate(detail.startDate) : "—"],
                 [t("common.end_date", "End Date"), detail.endDate ? formatDate(detail.endDate) : "—"],
                 [t("common.price", "Monthly Rate"), detail.monthlyRateSnapshot == null ? null : formatCurrency(detail.monthlyRateSnapshot)],
@@ -179,7 +184,11 @@ export default function CustomerReservationDetail() {
                   className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-4 text-xs font-semibold text-red-700 shadow-xs transition hover:bg-red-100 disabled:opacity-50 cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-[16px]">cancel</span>
-                  {cancelling ? t("common.loading", "Đang xử lý...") : (detail.status?.toLowerCase() === "confirmed" ? t("reservation.cancel_and_refund", "Hủy đặt chỗ & Hoàn tiền") : t("common.cancel", "Hủy đặt chỗ"))}
+                  {cancelling
+                    ? t("common.loading", tr("Đang xử lý...", "Processing..."))
+                    : detail.status?.toLowerCase() === "confirmed"
+                    ? t("reservation.cancel_and_refund", tr("Hủy đặt chỗ & Hoàn tiền", "Cancel & Request Refund"))
+                    : t("common.cancel", tr("Hủy đặt chỗ", "Cancel Reservation"))}
                 </button>
               </div>
             )}

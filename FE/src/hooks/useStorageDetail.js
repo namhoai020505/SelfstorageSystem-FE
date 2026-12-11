@@ -7,17 +7,21 @@ import { DEFAULT_STORAGE_UNIT_IMAGE } from "../constants/assets";
 import BUSINESS_CONFIG from "../config/businessConfig";
 import { useLanguage } from "../context/LanguageContext";
 
-const WEEKDAYS_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const WEEKDAYS_SHORT_EN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const WEEKDAYS_SHORT_VI = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
 
 function toISODate(date) {
   const offset = date.getTimezoneOffset();
   return new Date(date.getTime() - offset * 60000).toISOString().slice(0, 10);
 }
 
-function formatDateCompact(date) {
+function formatDateCompact(date, isVi = false) {
   const dayStr = String(date.getDate()).padStart(2, "0");
   const monthStr = String(date.getMonth() + 1).padStart(2, "0");
-  return `${WEEKDAYS_SHORT[date.getDay()]}, ${monthStr}/${dayStr}/${date.getFullYear()}`;
+  if (isVi) {
+    return `${WEEKDAYS_SHORT_VI[date.getDay()]}, ${dayStr}/${monthStr}/${date.getFullYear()}`;
+  }
+  return `${WEEKDAYS_SHORT_EN[date.getDay()]}, ${monthStr}/${dayStr}/${date.getFullYear()}`;
 }
 
 function addDays(date, days) {
@@ -39,6 +43,7 @@ export function useStorageDetail() {
   const [searchParams] = useSearchParams();
   const { t, lang } = useLanguage();
   const isVi = lang === "vi";
+  const tr = (vi, en) => (isVi ? vi : en);
   const unitFromState = location.state?.unit || null;
 
   const [unit, setUnit] = useState(unitFromState);
@@ -71,7 +76,7 @@ export function useStorageDetail() {
           : facilities[0];
 
         if (!targetFacility) {
-          if (active) setUnitError("No active storage facilities found.");
+          if (active) setUnitError(tr("Không tìm thấy cơ sở kho đang hoạt động.", "No active storage facilities found."));
           return;
         }
 
@@ -81,12 +86,12 @@ export function useStorageDetail() {
           : available[0];
 
         if (!picked) {
-          if (active) setUnitError("No available units found at this facility.");
+          if (active) setUnitError(tr("Không còn ô kho trống tại cơ sở này.", "No available units found at this facility."));
           return;
         }
 
         const unitType = unitTypes.find((ut) => ut.id === picked.unitTypeId);
-        const categoryName = picked.storageCategory || picked.categoryName || unitType?.categoryName || unitType?.name || "Kho hàng khô";
+        const categoryName = picked.storageCategory || picked.categoryName || unitType?.categoryName || unitType?.name || tr("Kho hàng khô", "Dry Storage");
         const length = picked.customLengthM ?? picked.length ?? unitType?.lengthM ?? 2;
         const width = picked.customWidthM ?? picked.width ?? unitType?.widthM ?? 1.5;
         const height = picked.customHeightM ?? picked.height ?? unitType?.heightM ?? 2.5;
@@ -103,7 +108,10 @@ export function useStorageDetail() {
             address: targetFacility.address,
             floorLabel: picked.floorLabel || "1",
             zoneLabel: picked.zoneLabel || "A",
-            floor: [picked.floorLabel && `Tầng ${picked.floorLabel}`, picked.zoneLabel && `Khu ${picked.zoneLabel}`]
+            floor: [
+              picked.floorLabel && (isVi ? `Tầng ${picked.floorLabel}` : `Floor ${picked.floorLabel}`),
+              picked.zoneLabel && (isVi ? `Khu ${picked.zoneLabel}` : `Zone ${picked.zoneLabel}`),
+            ]
               .filter(Boolean)
               .join(" • "),
             dimension,
@@ -122,7 +130,7 @@ export function useStorageDetail() {
           });
         }
       } catch (err) {
-        if (active) setUnitError(err?.message || "Unable to load selected storage unit.");
+        if (active) setUnitError(err?.message || tr("Không thể tải thông tin ô kho đã chọn.", "Unable to load selected storage unit."));
       } finally {
         if (active) setUnitLoading(false);
       }
@@ -132,7 +140,27 @@ export function useStorageDetail() {
     return () => {
       active = false;
     };
-  }, [unitFromState, searchParams]);
+  }, [unitFromState, searchParams, isVi]);
+
+  const localizedUnit = useMemo(() => {
+    if (!unit) return unit;
+    const floor = [
+      unit.floorLabel && (isVi ? `Tầng ${unit.floorLabel}` : `Floor ${unit.floorLabel}`),
+      unit.zoneLabel && (isVi ? `Khu ${unit.zoneLabel}` : `Zone ${unit.zoneLabel}`),
+    ]
+      .filter(Boolean)
+      .join(" • ");
+    const fallbackCategory =
+      !unit.categoryName || unit.categoryName === "Kho hàng khô" || unit.categoryName === "Dry Storage"
+        ? tr("Kho hàng khô", "Dry Storage")
+        : unit.categoryName;
+    return {
+      ...unit,
+      floor: floor || unit.floor,
+      categoryName: fallbackCategory,
+      typeName: unit.typeName === "Kho hàng khô" || unit.typeName === "Dry Storage" ? fallbackCategory : (unit.typeName || fallbackCategory),
+    };
+  }, [unit, isVi]);
 
   const [moveInOption, setMoveInOption] = useState("today");
   const [durationMonths, setDurationMonths] = useState(1);
@@ -156,10 +184,10 @@ export function useStorageDetail() {
 
   const moveInOptions = useMemo(
     () => [
-      { id: "today", label: `Today (${formatDateCompact(today)})` },
-      { id: "tomorrow", label: `Tomorrow (${formatDateCompact(tomorrow)})` },
+      { id: "today", label: `${isVi ? "Hôm nay" : "Today"} (${formatDateCompact(today, isVi)})` },
+      { id: "tomorrow", label: `${isVi ? "Ngày mai" : "Tomorrow"} (${formatDateCompact(tomorrow, isVi)})` },
       { id: "fri", label: formatDateCompact(friday, isVi) },
-      { id: "custom", label: t("booking.custom_date", "Custom Date") },
+      { id: "custom", label: t("booking.custom_date", tr("Chọn ngày khác", "Custom Date")) },
     ],
     [today, tomorrow, friday, t, isVi]
   );
@@ -203,7 +231,7 @@ export function useStorageDetail() {
       })
       .catch((err) => {
         if (active) {
-          setPricingError(err?.message || "Unable to calculate pricing quote.");
+          setPricingError(err?.message || tr("Không thể tính báo giá thuê kho.", "Unable to calculate pricing quote."));
           if (appliedVoucher) setPricing(null);
         }
       })
@@ -254,11 +282,16 @@ export function useStorageDetail() {
       return { reservation, checkout };
     } catch (err) {
       if (err?.status === 409) {
-        setBookingError("Ô kho hoặc ngày bạn chọn vừa được người khác đặt trước. Vui lòng chọn ngày hoặc ô kho khác.");
+        setBookingError(
+          tr(
+            "Ô kho hoặc ngày bạn chọn vừa được người khác đặt trước. Vui lòng chọn ngày hoặc ô kho khác.",
+            "The selected unit or date was just booked by someone else. Please choose another date or unit."
+          )
+        );
       } else if (err?.status === 401) {
-        setBookingError("Vui lòng đăng nhập để đặt chỗ.");
+        setBookingError(tr("Vui lòng đăng nhập để đặt chỗ.", "Please sign in to place a reservation."));
       } else {
-        setBookingError(err?.message || "Đặt chỗ thất bại. Vui lòng thử lại.");
+        setBookingError(err?.message || tr("Đặt chỗ thất bại. Vui lòng thử lại.", "Booking failed. Please try again."));
       }
       throw err;
     } finally {
@@ -267,7 +300,7 @@ export function useStorageDetail() {
   };
 
   return {
-    unit,
+    unit: localizedUnit,
     unitLoading,
     unitError,
     moveInOptions,

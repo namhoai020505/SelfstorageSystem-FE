@@ -14,15 +14,15 @@ function localDate() {
   return new Date(date.getTime() - offset).toISOString().slice(0, 10);
 }
 
-function resolveUnitCategory(typeOrUnit) {
+function resolveUnitCategory(typeOrUnit, isVi = true) {
   const cat = typeOrUnit?.storageCategory || typeOrUnit?.categoryName;
   if (cat && typeof cat === "string" && cat.trim()) return cat.trim();
   const n = (typeOrUnit?.name || "").toLowerCase();
   const c = (typeOrUnit?.code || "").toLowerCase();
-  if (n.includes("climate") || c.includes("climate")) return "Kho mát điều hòa";
-  if (n.includes("seafood") || n.includes("freeze") || n.includes("cold") || c.includes("seafood")) return "Kho lạnh / Thủy hải sản";
-  if (n.includes("warm") || n.includes("heat") || c.includes("warm")) return "Kho sưởi ấm";
-  return "Kho hàng khô";
+  if (n.includes("climate") || c.includes("climate")) return isVi ? "Kho mát điều hòa" : "Climate Controlled";
+  if (n.includes("seafood") || n.includes("freeze") || n.includes("cold") || c.includes("seafood")) return isVi ? "Kho lạnh / Thủy hải sản" : "Cold / Seafood Storage";
+  if (n.includes("warm") || n.includes("heat") || c.includes("warm")) return isVi ? "Kho sưởi ấm" : "Heated Storage";
+  return isVi ? "Kho hàng khô" : "Dry Storage";
 }
 
 function formatUnitDimension(len, wid, area) {
@@ -35,8 +35,9 @@ function formatUnitDimension(len, wid, area) {
 export default function UnitTransferRequest({ agreementId, unitId, facilityId, currentFacilityName = "" }) {
   const navigate = useNavigate();
   const resolvedAgreementId = agreementId || unitId;
-  const { t, translateStatus, lang } = useLanguage();
+  const { t, translateStatus, lang, formatCurrency } = useLanguage();
   const isVi = lang === "vi";
+  const tr = (vi, en) => (isVi ? vi : en);
   const [open, setOpen] = useState(false);
   const [facilities, setFacilities] = useState([]);
   const [facilitiesLoading, setFacilitiesLoading] = useState(false);
@@ -86,7 +87,7 @@ export default function UnitTransferRequest({ agreementId, unitId, facilityId, c
     // 1. From real units in this facility
     if (facilityUnits.length > 0) {
       facilityUnits.forEach((u) => {
-        const cat = resolveUnitCategory(u);
+        const cat = resolveUnitCategory(u, isVi);
         if (cat && !seen.has(cat)) {
           seen.add(cat);
           list.push({ value: cat, label: cat });
@@ -97,7 +98,7 @@ export default function UnitTransferRequest({ agreementId, unitId, facilityId, c
     // 2. Fallback if facilityUnits is empty
     if (list.length === 0 && unitTypes.length > 0) {
       unitTypes.forEach((t) => {
-        const cat = resolveUnitCategory(t);
+        const cat = resolveUnitCategory(t, isVi);
         if (cat && !seen.has(cat)) {
           seen.add(cat);
           list.push({ value: cat, label: cat });
@@ -106,7 +107,7 @@ export default function UnitTransferRequest({ agreementId, unitId, facilityId, c
     }
 
     return list;
-  }, [facilityUnits, unitTypes]);
+  }, [facilityUnits, unitTypes, isVi]);
 
   // Real dimensions & sizes for the selected category in this facility
   const sizeOptions = useMemo(() => {
@@ -118,7 +119,7 @@ export default function UnitTransferRequest({ agreementId, unitId, facilityId, c
     // 1. From real units in this facility
     if (facilityUnits.length > 0) {
       const unitsInCat = facilityUnits.filter(
-        (u) => resolveUnitCategory(u) === selectedCategory
+        (u) => resolveUnitCategory(u, isVi) === selectedCategory
       );
 
       unitsInCat.forEach((u) => {
@@ -141,7 +142,7 @@ export default function UnitTransferRequest({ agreementId, unitId, facilityId, c
     // 2. Fallback to unitTypes
     if (list.length === 0 && unitTypes.length > 0) {
       const matchingTypes = unitTypes.filter(
-        (t) => resolveUnitCategory(t) === selectedCategory
+        (t) => resolveUnitCategory(t, isVi) === selectedCategory
       );
 
       matchingTypes.forEach((t) => {
@@ -162,7 +163,7 @@ export default function UnitTransferRequest({ agreementId, unitId, facilityId, c
     }
 
     return list.sort((a, b) => a.area - b.area);
-  }, [facilityUnits, unitTypes, selectedCategory]);
+  }, [facilityUnits, unitTypes, selectedCategory, isVi]);
 
   const selectedUnitType = useMemo(() => {
     return unitTypes.find((t) => String(t.id) === String(requestedUnitTypeId));
@@ -198,12 +199,12 @@ export default function UnitTransferRequest({ agreementId, unitId, facilityId, c
 
   const handleCategoryChange = (cat) => {
     setSelectedCategory(cat);
-    const matchingUnit = facilityUnits.find((u) => resolveUnitCategory(u) === cat);
+    const matchingUnit = facilityUnits.find((u) => resolveUnitCategory(u, isVi) === cat);
     if (matchingUnit) {
       setSelectedSize(String(matchingUnit.unitTypeId));
       setRequestedUnitTypeId(String(matchingUnit.unitTypeId));
     } else {
-      const matchingType = unitTypes.find((t) => resolveUnitCategory(t) === cat);
+      const matchingType = unitTypes.find((t) => resolveUnitCategory(t, isVi) === cat);
       if (matchingType) {
         setSelectedSize(String(matchingType.id));
         setRequestedUnitTypeId(String(matchingType.id));
@@ -243,19 +244,19 @@ export default function UnitTransferRequest({ agreementId, unitId, facilityId, c
     const msg = err?.message || "";
     const lower = `${code} ${msg}`.toLowerCase();
     if (lower.includes("transferprocessingfeenotconfigured")) {
-      return t("transfer.err_processing_fee", "Hệ thống chưa cấu hình biểu phí xử lý chuyển cơ sở hiệu lực. Vui lòng liên hệ quản trị viên.");
+      return t("transfer.err_processing_fee", tr("Hệ thống chưa cấu hình biểu phí xử lý chuyển cơ sở hiệu lực. Vui lòng liên hệ quản trị viên.", "Cross-facility transfer processing fee is not configured. Please contact an administrator."));
     }
     if (lower.includes("cleaningpolicynotconfigured")) {
-      return t("transfer.err_cleaning_policy", "Hợp đồng chưa cấu hình chính sách phí vệ sinh kho cũ.");
+      return t("transfer.err_cleaning_policy", tr("Hợp đồng chưa cấu hình chính sách phí vệ sinh kho cũ.", "Cleaning fee policy is not configured for this agreement."));
     }
     if (lower.includes("cleaningfeenotconfigured")) {
-      return t("transfer.err_cleaning_fee", "Chưa có biểu phí vệ sinh cho loại kho cũ này.");
+      return t("transfer.err_cleaning_fee", tr("Chưa có biểu phí vệ sinh cho loại kho cũ này.", "Cleaning fee schedule is not configured for this unit type."));
     }
     if (lower.includes("targetfacilityratenotfound")) {
-      return t("transfer.err_target_rate", "Cơ sở đích chưa cấu hình bảng giá cho loại kho đã chọn.");
+      return t("transfer.err_target_rate", tr("Cơ sở đích chưa cấu hình bảng giá cho loại kho đã chọn.", "Target facility does not have a rate configured for the selected unit type."));
     }
     if (lower.includes("debt") || lower.includes("overdue")) {
-      return t("billing.overdue_notice", "Outstanding debt must be settled first");
+      return t("billing.overdue_notice", tr("Cần thanh toán công nợ quá hạn trước.", "Outstanding debt must be settled first."));
     }
     return msg || fallback;
   };
@@ -267,20 +268,20 @@ export default function UnitTransferRequest({ agreementId, unitId, facilityId, c
     }
     const lines = [];
     if (Number(source.diffRentAmount) > 0) {
-      lines.push({ code: "DIFF_RENT", label: t("transfer.diff_rent", "Chênh lệch tiền thuê"), amount: Number(source.diffRentAmount) });
+      lines.push({ code: "DIFF_RENT", label: t("transfer.diff_rent", tr("Chênh lệch tiền thuê", "Rent difference")), amount: Number(source.diffRentAmount) });
     }
     if (Number(source.diffDepositAmount) > 0) {
-      lines.push({ code: "DIFF_DEPOSIT", label: t("transfer.diff_deposit", "Chênh lệch tiền cọc"), amount: Number(source.diffDepositAmount) });
+      lines.push({ code: "DIFF_DEPOSIT", label: t("transfer.diff_deposit", tr("Chênh lệch tiền cọc", "Deposit difference")), amount: Number(source.diffDepositAmount) });
     }
     if (Number(source.processingFee) > 0) {
-      lines.push({ code: "CROSS_FACILITY_PROCESSING_FEE", label: t("transfer.processing_fee", "Phí xử lý chuyển cơ sở"), amount: Number(source.processingFee) });
+      lines.push({ code: "CROSS_FACILITY_PROCESSING_FEE", label: t("transfer.processing_fee", tr("Phí xử lý chuyển cơ sở", "Cross-facility processing fee")), amount: Number(source.processingFee) });
     }
     if (Number(source.cleaningFee) > 0) {
-      lines.push({ code: "OLD_UNIT_CLEANING", label: t("transfer.cleaning_fee", "Phí dọn dẹp vệ sinh kho cũ"), amount: Number(source.cleaningFee) });
+      lines.push({ code: "OLD_UNIT_CLEANING", label: t("transfer.cleaning_fee", tr("Phí dọn dẹp vệ sinh kho cũ", "Old unit cleaning fee")), amount: Number(source.cleaningFee) });
     }
     lines.push({
       code: "CUSTOMER_SELF_TRANSPORT",
-      label: t("transfer.shipping_fee", "Phí vận chuyển (Khách tự vận chuyển)"),
+      label: t("transfer.shipping_fee", tr("Phí vận chuyển (Khách tự vận chuyển)", "Transport fee (Customer self-transport)")),
       amount: Number(source.shippingFee || 0),
     });
     return lines;
@@ -321,10 +322,10 @@ export default function UnitTransferRequest({ agreementId, unitId, facilityId, c
           setResult((current) => ({ ...current, ...snapshot }));
           setPaymentCheckError("");
         } else if (active) {
-          setPaymentCheckError(t("transfer.payment_status_changed", "Yêu cầu đã thay đổi. Vui lòng tải lại trang để kiểm tra."));
+          setPaymentCheckError(t("transfer.payment_status_changed", tr("Yêu cầu đã thay đổi. Vui lòng tải lại trang để kiểm tra.", "Transfer request changed. Please reload the page to check.")));
         }
       } catch (err) {
-        if (active) setPaymentCheckError(err?.message || t("transfer.payment_check_error", "Chưa kiểm tra được thanh toán. Hệ thống sẽ tự thử lại."));
+        if (active) setPaymentCheckError(err?.message || t("transfer.payment_check_error", tr("Chưa kiểm tra được thanh toán. Hệ thống sẽ tự thử lại.", "Unable to verify payment yet. Retrying automatically.")));
       } finally {
         inFlight = false;
         if (active) {
@@ -473,7 +474,7 @@ export default function UnitTransferRequest({ agreementId, unitId, facilityId, c
       const updated = await rentalService.acceptTransferFees(result.id, true);
       setResult(updated);
     } catch (err) {
-      setAcceptFeesError(err?.message || t("common.error", "Không thể chấp thuận báo giá phí."));
+      setAcceptFeesError(err?.message || t("common.error", tr("Không thể chấp thuận báo giá phí.", "Unable to accept fee quote.")));
     } finally {
       setAcceptingFees(false);
     }
@@ -512,7 +513,7 @@ export default function UnitTransferRequest({ agreementId, unitId, facilityId, c
         .catch(() => {});
     } catch (err) {
       setPaymentCheckError(
-        err?.message || t("transfer.cancel_failed", "Không thể hủy yêu cầu chuyển kho. Vui lòng thử lại.")
+        err?.message || t("transfer.cancel_failed", tr("Không thể hủy yêu cầu chuyển kho. Vui lòng thử lại.", "Unable to cancel transfer request. Please try again."))
       );
       setConfirmCancelOpen(false);
     } finally {
@@ -533,10 +534,10 @@ export default function UnitTransferRequest({ agreementId, unitId, facilityId, c
             </div>
             <div>
               <h3 className="text-sm font-bold text-slate-900 dark:text-zinc-100">
-                {t("transfer.confirm_cancel_title", "Xác nhận hủy chuyển kho")}
+                {t("transfer.confirm_cancel_title", tr("Xác nhận hủy chuyển kho", "Confirm Cancel Transfer"))}
               </h3>
               <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-zinc-400">
-                {t("transfer.confirm_cancel", "Bạn có chắc chắn muốn hủy yêu cầu chuyển kho này không?")}
+                {t("transfer.confirm_cancel", tr("Bạn có chắc chắn muốn hủy yêu cầu chuyển kho này không?", "Are you sure you want to cancel this transfer request?"))}
               </p>
             </div>
           </div>
@@ -699,7 +700,7 @@ export default function UnitTransferRequest({ agreementId, unitId, facilityId, c
                         type="button"
                         onClick={() => copyToClipboard(result.paymentContent, "memo")}
                         className="p-1 rounded hover:bg-slate-100 dark:hover:bg-zinc-800 text-slate-500 cursor-pointer"
-                        title="Copy memo"
+                        title={tr("Sao chép nội dung chuyển khoản", "Copy memo")}
                       >
                         <span className="material-symbols-outlined text-[14px]">
                           {copiedField === "memo" ? "check" : "content_copy"}
@@ -710,20 +711,20 @@ export default function UnitTransferRequest({ agreementId, unitId, facilityId, c
                 )}
 
                 <div className="space-y-1 text-[11px] text-slate-500">
-                  {resultFeeLines.map((line, idx) => (
-                    <div key={`${line.code || "fee"}-${idx}`} className="flex justify-between gap-2">
-                      <span>{line.label || line.code}:</span>
-                      <span className="font-medium text-slate-700 dark:text-zinc-300">
-                        {Number(line.amount) > 0 ? `+${Number(line.amount).toLocaleString()} đ` : "0 đ"}
-                      </span>
-                    </div>
-                  ))}
-                  {result.holdUntil && (
-                    <div className="flex justify-between gap-2 pt-1 text-amber-700 dark:text-amber-300 font-semibold">
-                      <span>{t("transfer.hold_until", "Giữ chỗ đến:")}</span>
-                      <span>{new Date(result.holdUntil).toLocaleString("vi-VN")}</span>
-                    </div>
-                  )}
+              {resultFeeLines.map((line, idx) => (
+                <div key={`${line.code || "fee"}-${idx}`} className="flex justify-between gap-2">
+                  <span>{line.label || line.code}:</span>
+                  <span className="font-medium text-slate-700 dark:text-zinc-300">
+                    {Number(line.amount) > 0 ? `+${formatCurrency(Number(line.amount))}` : formatCurrency(0)}
+                  </span>
+                </div>
+              ))}
+              {result.holdUntil && (
+                <div className="flex justify-between gap-2 pt-1 text-amber-700 dark:text-amber-300 font-semibold">
+                  <span>{t("transfer.hold_until", tr("Giữ chỗ đến:", "Held until:"))}</span>
+                  <span>{new Date(result.holdUntil).toLocaleString(isVi ? "vi-VN" : "en-US")}</span>
+                </div>
+              )}
                 </div>
               </div>
             </div>
@@ -1037,12 +1038,12 @@ return (
 
             <div className="grid grid-cols-2 gap-2 pt-1 border-t border-blue-100 dark:border-blue-900/40 text-slate-600 dark:text-zinc-400">
               <div>
-                <span className="block text-[10px] text-slate-500">{t("transfer.current_rate", "Giá thuê hiện tại:")}</span>
-                <span className="font-semibold text-slate-800 dark:text-zinc-200">{Number(preview.currentMonthlyRate || 0).toLocaleString()} đ/tháng</span>
+                <span className="block text-[10px] text-slate-500">{t("transfer.current_rate", tr("Giá thuê hiện tại:", "Current monthly rate:"))}</span>
+                <span className="font-semibold text-slate-800 dark:text-zinc-200">{formatCurrency(Number(preview.currentMonthlyRate || 0))}/{tr("tháng", "mo")}</span>
               </div>
               <div>
-                <span className="block text-[10px] text-slate-500">{t("transfer.target_rate", "Giá thuê kho mới:")}</span>
-                <span className="font-bold text-blue-600 dark:text-blue-400">{Number(preview.targetMonthlyRate || 0).toLocaleString()} đ/tháng</span>
+                <span className="block text-[10px] text-slate-500">{t("transfer.target_rate", tr("Giá thuê kho mới:", "New unit monthly rate:"))}</span>
+                <span className="font-bold text-blue-600 dark:text-blue-400">{formatCurrency(Number(preview.targetMonthlyRate || 0))}/{tr("tháng", "mo")}</span>
               </div>
             </div>
 
@@ -1050,24 +1051,24 @@ return (
               {preview.cleaningFeePolicyStatus === "included_in_contract" && (
                 <div className="inline-flex items-center gap-1 rounded-full bg-emerald-100 dark:bg-emerald-950/60 px-2.5 py-0.5 text-[10px] font-bold text-emerald-800 dark:text-emerald-300">
                   <span className="material-symbols-outlined text-[13px]">verified</span>
-                  {t("transfer.cleaning_included", "Đã bao gồm vệ sinh cơ bản trong hợp đồng (0 đ)")}
+                  {t("transfer.cleaning_included", tr("Đã bao gồm vệ sinh cơ bản trong hợp đồng (0 đ)", "Basic cleaning included in contract (0 VND)"))}
                 </div>
               )}
               {getDisplayFeeLines(preview).map((line, idx) => (
                 <div key={`${line.code || "preview-fee"}-${idx}`} className="flex justify-between gap-2 text-slate-600 dark:text-zinc-400">
                   <span>{line.label || line.code}:</span>
                   <span className="font-semibold text-slate-800 dark:text-zinc-200">
-                    {Number(line.amount) > 0 ? `+${Number(line.amount).toLocaleString()} đ` : "0 đ"}
+                    {Number(line.amount) > 0 ? `+${formatCurrency(Number(line.amount))}` : formatCurrency(0)}
                   </span>
                 </div>
               ))}
               <p className="text-[10px] text-slate-500 dark:text-zinc-400">
-                {t("transfer.self_transport_note", "Phí vận chuyển: 0 đ (Khách hàng tự vận chuyển đồ đạc).")}
+                {t("transfer.self_transport_note", tr("Phí vận chuyển: 0 đ (Khách hàng tự vận chuyển đồ đạc).", "Transport fee: 0 VND (Customer self-transport)."))}
               </p>
               <div className="flex justify-between font-bold text-sm text-slate-900 dark:text-zinc-100 pt-1.5 border-t border-blue-200 dark:border-blue-900">
-                <span>{t("transfer.total_payment", "Tổng thanh toán bổ sung:")}</span>
+                <span>{t("transfer.total_payment", tr("Tổng thanh toán bổ sung:", "Total additional payment:"))}</span>
                 <span className={preview.totalRequiredPayment > 0 ? "text-amber-600 dark:text-amber-400 font-extrabold" : "text-emerald-600 dark:text-emerald-400"}>
-                  {preview.totalRequiredPayment > 0 ? `${Number(preview.totalRequiredPayment).toLocaleString()} đ` : t("transfer.free_transfer", "0 đ (Miễn phí)")}
+                  {preview.totalRequiredPayment > 0 ? formatCurrency(Number(preview.totalRequiredPayment)) : t("transfer.free_transfer", tr("0 đ (Miễn phí)", "0 VND (Free)"))}
                 </span>
               </div>
             </div>
@@ -1075,7 +1076,7 @@ return (
             {preview.isDowngrade && (
               <div className="rounded-lg bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 p-2 text-emerald-800 dark:text-emerald-300 text-[11px] flex items-start gap-1.5">
                 <span className="material-symbols-outlined text-[16px] text-emerald-600 mt-0.5">redeem</span>
-                <span>{t("transfer.downgrade_notice", "Kho mới có giá tiết kiệm hơn! Quý khách sẽ nhận được voucher ưu đãi giảm 10% cho kỳ thanh toán tiếp theo.")}</span>
+                <span>{t("transfer.downgrade_notice", tr("Kho mới có giá tiết kiệm hơn! Quý khách sẽ nhận được voucher ưu đãi giảm 10% cho kỳ thanh toán tiếp theo.", "Lower monthly rate! You will receive a 10% discount voucher for your next billing period."))}</span>
               </div>
             )}
           </div>
@@ -1103,7 +1104,13 @@ return (
             className="mt-0.5 h-3.5 w-3.5 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
           />
           <span>
-            {t("transfer.accept_fee_quote_label", "Tôi đã xem chi tiết các khoản phí chuyển kho và đồng ý áp dụng báo giá này (có thể bỏ chọn để lưu nháp và xác nhận sau).")}
+            {t(
+              "transfer.accept_fee_quote_label",
+              tr(
+                "Tôi đã xem chi tiết các khoản phí chuyển kho và đồng ý áp dụng báo giá này (có thể bỏ chọn để lưu nháp và xác nhận sau).",
+                "I have reviewed the transfer fee breakdown and accept this quote (uncheck to save as draft and confirm later)."
+              )
+            )}
           </span>
         </label>
 

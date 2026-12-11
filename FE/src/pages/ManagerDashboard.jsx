@@ -8,7 +8,9 @@ import PeakAccessHoursPanel from "../components/PeakAccessHoursPanel";
 import { formatVnd } from "../lib/utils";
 
 export default function ManagerDashboard() {
-  const { t, formatCurrency } = useLanguage();
+  const { t, lang } = useLanguage();
+  const isVi = lang === "vi";
+  const tr = (vi, en) => (isVi ? vi : en);
   const { facilityId, loading: facilityLoading } = useManagerFacility();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -25,7 +27,7 @@ export default function ManagerDashboard() {
       const res = await managerService.getDashboard(facilityId);
       setData(res);
     } catch (err) {
-      setError(err?.message || "Unable to load facility dashboard.");
+      setError(err?.message || tr("Không thể tải bảng điều khiển cơ sở.", "Unable to load facility dashboard."));
     } finally {
       setLoading(false);
     }
@@ -67,9 +69,9 @@ export default function ManagerDashboard() {
           type="button"
           onClick={loadDashboard}
           disabled={loading || facilityLoading || !facilityId}
-          className="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 transition disabled:opacity-50"
+          className="whitespace-nowrap rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 transition disabled:opacity-50"
         >
-          {loading ? t("common.loading", "Đang tải...") : t("common.refresh", "Làm mới")}
+          {loading ? t("common.loading", tr("Đang tải...", "Loading...")) : t("common.refresh", tr("Làm mới", "Refresh"))}
         </button>
       </FacilityBarActions>
 
@@ -78,7 +80,7 @@ export default function ManagerDashboard() {
         <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-800">
           <p className="font-semibold">{error}</p>
           <button type="button" onClick={loadDashboard} className="mt-1 font-bold underline hover:no-underline">
-            {t("common.refresh", "Thử lại")}
+            {t("common.retry", tr("Thử lại", "Retry"))}
           </button>
         </div>
       )}
@@ -188,8 +190,7 @@ export default function ManagerDashboard() {
 
                 <div className="flex items-center justify-between rounded-md border border-slate-100 bg-slate-50/70 p-3">
                   <div>
-                    <div className="text-xs font-bold text-slate-800">Check-out</div>
-                    
+                    <div className="text-xs font-bold text-slate-800">{tr("Khách trả kho", "Check-out")}</div>
                   </div>
                   <div className="text-xl font-bold text-slate-900">
                     {stats.dailySchedule.todayCheckOutsCount}
@@ -198,8 +199,8 @@ export default function ManagerDashboard() {
 
                 <div className="flex items-center justify-between rounded-md border border-slate-100 bg-slate-50/70 p-3">
                   <div>
-                    <div className="text-xs font-bold text-slate-800">{t("manager.unit_inspections", "Kiểm tra ô kho")}</div>
-                    <div className="text-xs text-slate-500">Maintenance &amp; condition review</div>
+                    <div className="text-xs font-bold text-slate-800">{t("manager.unit_inspections", tr("Kiểm tra ô kho", "Unit Inspections"))}</div>
+                    <div className="text-xs text-slate-500">{tr("Bảo trì & đánh giá hiện trạng", "Maintenance & condition review")}</div>
                   </div>
                   <div className="text-xl font-bold text-slate-900">
                     {stats.dailySchedule.todayInspectionsCount}
@@ -212,45 +213,45 @@ export default function ManagerDashboard() {
                   to="/manager-tickets"
                   className="block text-center text-xs font-semibold text-blue-600 hover:underline"
                 >
-                  View Facility Tickets &amp; Tasks &rarr;
+                  {tr("Xem sự cố & nhiệm vụ cơ sở", "View Facility Tickets & Tasks")} &rarr;
                 </Link>
               </div>
             </div>
 
             {/* Inventory Distribution */}
             <div className="rounded-lg border border-slate-200 bg-white p-4 lg:col-span-2">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                <h2 className="text-sm font-bold text-slate-900">Unit Status Distribution</h2>
-                <Link to="/manager-units" className="text-xs font-semibold text-blue-600 hover:underline">
-                  Units &amp; Layout &rarr;
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                <h2 className="text-sm font-bold text-slate-900">{tr("Phân bổ trạng thái ô kho", "Unit Status Distribution")}</h2>
+                <Link to="/manager-units" className="whitespace-nowrap text-xs font-semibold text-blue-600 hover:underline">
+                  {tr("Ô kho & Mặt bằng", "Units & Layout")} &rarr;
                 </Link>
               </div>
 
               <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-5">
                 <div className="rounded-md border border-slate-200 bg-slate-50 p-3 text-center">
-                  <div className="text-xs font-medium text-slate-500">Total</div>
+                  <div className="text-xs font-medium text-slate-500">{tr("Tổng cộng", "Total")}</div>
                   <div className="mt-1 text-xl font-bold text-slate-900">{stats.totalUnits}</div>
-                  <div className="mt-0.5 text-xs text-slate-400">All Units</div>
+                  <div className="mt-0.5 text-xs text-slate-400">{tr("Tất cả ô kho", "All Units")}</div>
                 </div>
                 <div className="rounded-md border border-blue-200 bg-blue-50/70 p-3 text-center">
-                  <div className="text-xs font-medium text-blue-700">Occupied</div>
+                  <div className="text-xs font-medium text-blue-700">{tr("Đang thuê", "Occupied")}</div>
                   <div className="mt-1 text-xl font-bold text-blue-900">{stats.occupiedUnits}</div>
-                  <div className="mt-0.5 text-xs text-blue-600">Active</div>
+                  <div className="mt-0.5 text-xs text-blue-600">{tr("Đang hoạt động", "Active")}</div>
                 </div>
                 <div className="rounded-md border border-emerald-200 bg-emerald-50/70 p-3 text-center">
-                  <div className="text-xs font-medium text-emerald-700">Available</div>
+                  <div className="text-xs font-medium text-emerald-700">{tr("Khả dụng", "Available")}</div>
                   <div className="mt-1 text-xl font-bold text-emerald-900">{stats.availableUnits}</div>
-                  <div className="mt-0.5 text-xs text-emerald-600">Ready</div>
+                  <div className="mt-0.5 text-xs text-emerald-600">{tr("Sẵn sàng", "Ready")}</div>
                 </div>
                 <div className="rounded-md border border-amber-200 bg-amber-50/70 p-3 text-center">
-                  <div className="text-xs font-medium text-amber-700">Reserved</div>
+                  <div className="text-xs font-medium text-amber-700">{tr("Đã đặt trước", "Reserved")}</div>
                   <div className="mt-1 text-xl font-bold text-amber-900">{stats.reservedUnits}</div>
-                  <div className="mt-0.5 text-xs text-amber-600">Pending</div>
+                  <div className="mt-0.5 text-xs text-amber-600">{tr("Chờ nhận", "Pending")}</div>
                 </div>
                 <div className="rounded-md border border-rose-200 bg-rose-50/70 p-3 text-center">
-                  <div className="text-xs font-medium text-rose-700">Maintenance</div>
+                  <div className="text-xs font-medium text-rose-700">{tr("Bảo trì", "Maintenance")}</div>
                   <div className="mt-1 text-xl font-bold text-rose-900">{stats.maintenanceUnits}</div>
-                  <div className="mt-0.5 text-xs text-rose-600">Repair</div>
+                  <div className="mt-0.5 text-xs text-rose-600">{tr("Sửa chữa", "Repair")}</div>
                 </div>
               </div>
             </div>
@@ -261,7 +262,7 @@ export default function ManagerDashboard() {
             mode="manager"
             defaultFacilityId={facilityId}
             showShiftCta={true}
-            title="Giờ cao điểm truy cập & Đối chiếu nhân sự trực"
+            title={tr("Giờ cao điểm truy cập & Đối chiếu nhân sự trực", "Peak Access Hours & Staffing Coverage")}
           />
         </>
       )}

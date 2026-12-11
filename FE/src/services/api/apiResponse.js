@@ -3,8 +3,14 @@
 
 export function unwrap(res, fallbackMessage = "Request failed.") {
   if (res?.success === false) {
-    const detail = Array.isArray(res.errors) ? res.errors.join(", ") : "";
-    throw new Error(res.message || detail || fallbackMessage);
+    let detail = "";
+    if (Array.isArray(res.errors)) {
+      detail = res.errors.filter(Boolean).join(" • ");
+    } else if (res.errors && typeof res.errors === "object") {
+      detail = Object.values(res.errors).flat().filter(Boolean).join(" • ");
+    }
+    const isGeneric = !res.message || /^one or more validation errors occurred\.?$/i.test(String(res.message).trim());
+    throw new Error((isGeneric && detail) ? detail : (res.message || detail || fallbackMessage));
   }
   return res?.data ?? null;
 }

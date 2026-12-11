@@ -16,6 +16,7 @@ const SHIFT_PRESETS = [
   {
     type: "morning",
     name: "Morning Shift",
+    nameVi: "Ca sáng",
     code: "MS",
     time: "06:00 - 14:00",
     startHour: 6,
@@ -28,6 +29,7 @@ const SHIFT_PRESETS = [
   {
     type: "afternoon",
     name: "Afternoon Shift",
+    nameVi: "Ca chiều",
     code: "AS",
     time: "14:00 - 22:00",
     startHour: 14,
@@ -40,6 +42,7 @@ const SHIFT_PRESETS = [
   {
     type: "night",
     name: "Night Shift",
+    nameVi: "Ca đêm",
     code: "NS",
     time: "22:00 - 06:00",
     startHour: 22,
@@ -52,6 +55,7 @@ const SHIFT_PRESETS = [
   {
     type: "duty24h",
     name: "24h Shift",
+    nameVi: "Ca trực 24h",
     code: "24H",
     time: "08:00 - 08:00",
     startHour: 8,
@@ -63,6 +67,23 @@ const SHIFT_PRESETS = [
   },
 ];
 
+function getPresetDisplayName(preset, isVi) {
+  if (!preset) return "";
+  if (isVi) return preset.nameVi || preset.name;
+  return preset.name;
+}
+
+function getShiftDisplayName(shift, isVi) {
+  if (!shift) return "";
+  if (shift.type === "morning") return isVi ? "Ca sáng" : "Morning Shift";
+  if (shift.type === "afternoon") return isVi ? "Ca chiều" : "Afternoon Shift";
+  if (shift.type === "night" || shift.type === "night_conflict") return isVi ? "Ca đêm" : "Night Shift";
+  if (shift.type === "duty24h") return isVi ? "Ca trực 24h" : "24h Shift";
+  if (shift.type === "leave") return isVi ? "Nghỉ phép" : "Leave";
+  if (shift.type === "rest") return isVi ? "Nghỉ bù" : "Rest Day";
+  return shift.name;
+}
+
 const AVATAR_LIST = DEFAULT_STAFF_AVATARS;
 
 const getStaffAvatar = (id) => {
@@ -71,7 +92,7 @@ const getStaffAvatar = (id) => {
 };
 
 // Compute 7 dynamic week days (Monday - Sunday)
-const computeWeekDays = (baseDate) => {
+const computeWeekDays = (baseDate, isVi = true) => {
   const d = new Date(baseDate);
   const day = d.getDay();
   const diff = (day === 0 ? -6 : 1) - day;
@@ -80,9 +101,9 @@ const computeWeekDays = (baseDate) => {
   monday.setHours(0, 0, 0, 0);
 
   const days = [];
-  const dayNames = [
-    "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday",
-  ];
+  const dayNames = isVi
+    ? ["Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy", "Chủ Nhật"]
+    : ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
   for (let i = 0; i < 7; i++) {
     const cur = new Date(monday);
@@ -110,7 +131,8 @@ const computeWeekDays = (baseDate) => {
 };
 
 // Component: Individual Shift Card (Compact Mode)
-function ShiftCard({ shift, onDelete }) {
+function ShiftCard({ shift, onDelete, isVi = true }) {
+  const displayName = getShiftDisplayName(shift, isVi);
   const DeleteButton = () => (
     <button
       type="button"
@@ -119,7 +141,7 @@ function ShiftCard({ shift, onDelete }) {
         onDelete?.();
       }}
       className="absolute -top-1 -right-1 z-10 hidden group-hover:flex h-4 w-4 items-center justify-center rounded-full bg-white text-[#d92d20] shadow-sm border border-[#fda29b] hover:bg-[#fee4e2] transition cursor-pointer"
-      title="Xóa ca này"
+      title={isVi ? "Xóa ca này" : "Delete shift"}
     >
       <span className="text-[10px] font-bold leading-none">✕</span>
     </button>
@@ -131,7 +153,7 @@ function ShiftCard({ shift, onDelete }) {
       <div className="group relative rounded-lg border border-[#a6f4c5] dark:border-emerald-800 bg-[#eefdf5] dark:bg-emerald-950/60 py-1 px-2 transition hover:shadow-xs">
         <DeleteButton />
         <div className="flex items-center justify-between gap-1">
-          <span className="truncate text-[11px] font-bold text-[#027a48] dark:text-emerald-300">{shift.name}</span>
+          <span className="truncate text-[11px] font-bold text-[#027a48] dark:text-emerald-300">{displayName}</span>
           <span className="shrink-0 rounded bg-[#d1fadf] dark:bg-emerald-900/80 px-1 py-0.2 text-[9px] font-black uppercase text-[#027a48] dark:text-emerald-200">
             {shift.code || "MS"}
           </span>
@@ -154,7 +176,7 @@ function ShiftCard({ shift, onDelete }) {
       <div className="group relative rounded-lg border border-[#fedf89] dark:border-amber-800 bg-[#fef9ee] dark:bg-amber-950/60 py-1 px-2 transition hover:shadow-xs">
         <DeleteButton />
         <div className="flex items-center justify-between gap-1">
-          <span className="truncate text-[11px] font-bold text-[#b54708] dark:text-amber-300">{shift.name}</span>
+          <span className="truncate text-[11px] font-bold text-[#b54708] dark:text-amber-300">{displayName}</span>
           <span className="shrink-0 rounded bg-[#fef0c7] dark:bg-amber-900/80 px-1 py-0.2 text-[9px] font-black uppercase text-[#b54708] dark:text-amber-200">
             {shift.code || "AS"}
           </span>
@@ -177,7 +199,7 @@ function ShiftCard({ shift, onDelete }) {
       <div className="group relative rounded-lg border border-[#c7d7fe] dark:border-indigo-800 bg-[#f5f6ff] dark:bg-indigo-950/60 py-1 px-2 transition hover:shadow-xs">
         <DeleteButton />
         <div className="flex items-center justify-between gap-1">
-          <span className="truncate text-[11px] font-bold text-[#3538cd] dark:text-indigo-300">{shift.name}</span>
+          <span className="truncate text-[11px] font-bold text-[#3538cd] dark:text-indigo-300">{displayName}</span>
           <span className="shrink-0 rounded bg-[#e0eaff] dark:bg-indigo-900/80 px-1 py-0.2 text-[9px] font-black uppercase text-[#3538cd] dark:text-indigo-200">
             {shift.code || "NS"}
           </span>
@@ -200,9 +222,9 @@ function ShiftCard({ shift, onDelete }) {
       <div className="group relative rounded-lg border border-[#fecdca] dark:border-rose-800 bg-[#fff1f3] dark:bg-rose-950/60 py-1 px-2 transition hover:shadow-xs">
         <DeleteButton />
         <div className="flex items-center justify-between gap-1">
-          <span className="truncate text-[11px] font-bold text-[#b42318] dark:text-rose-300">{shift.name}</span>
+          <span className="truncate text-[11px] font-bold text-[#b42318] dark:text-rose-300">{displayName}</span>
           <span className="shrink-0 inline-flex items-center gap-0.5 rounded bg-[#fee4e2] dark:bg-rose-900/80 px-1 py-0.2 text-[9px] font-extrabold text-[#d92d20] dark:text-rose-200">
-            <span>{shift.warning || "Conflict"}</span>
+            <span>{shift.warning || (isVi ? "Xung đột" : "Conflict")}</span>
           </span>
         </div>
         <div className="mt-0.5 flex items-center justify-between font-mono text-[10px] font-extrabold text-[#912018] dark:text-rose-200">
@@ -222,8 +244,8 @@ function ShiftCard({ shift, onDelete }) {
     return (
       <div className="group relative flex min-h-[44px] flex-col items-center justify-center rounded-lg border border-[#e9d7fe] dark:border-purple-800 bg-[#faf5ff] dark:bg-purple-950/60 py-1 px-2 text-center transition hover:shadow-xs">
         <DeleteButton />
-        <div className="text-[11px] font-extrabold text-[#6941c6] dark:text-purple-300">{shift.name}</div>
-        <div className="text-[9px] font-medium text-[#7f56d9] dark:text-purple-300/80">{shift.location || "Annual Leave"}</div>
+        <div className="text-[11px] font-extrabold text-[#6941c6] dark:text-purple-300">{displayName}</div>
+        <div className="text-[9px] font-medium text-[#7f56d9] dark:text-purple-300/80">{shift.location || (isVi ? "Nghỉ phép năm" : "Annual Leave")}</div>
       </div>
     );
   }
@@ -233,8 +255,8 @@ function ShiftCard({ shift, onDelete }) {
     return (
       <div className="group relative flex min-h-[44px] flex-col items-center justify-center rounded-lg border border-[#e4e7ec] dark:border-zinc-700 bg-[#f8f9fc] dark:bg-zinc-800/80 py-1 px-2 text-center transition hover:shadow-xs">
         <DeleteButton />
-        <div className="text-[11px] font-black uppercase tracking-wider text-[#475467] dark:text-zinc-200">{shift.name}</div>
-        <div className="text-[9px] font-bold uppercase tracking-widest text-[#98a2b3] dark:text-zinc-400">{shift.code || "REST"}</div>
+        <div className="text-[11px] font-black uppercase tracking-wider text-[#475467] dark:text-zinc-200">{displayName}</div>
+        <div className="text-[9px] font-bold uppercase tracking-widest text-[#98a2b3] dark:text-zinc-400">{shift.code || (isVi ? "NGHỈ" : "REST")}</div>
       </div>
     );
   }
@@ -245,7 +267,7 @@ function ShiftCard({ shift, onDelete }) {
       <div className="group relative rounded-lg border border-[#99f6e4] dark:border-teal-800 bg-[#f0fdf9] dark:bg-teal-950/60 py-1 px-2 transition hover:shadow-xs">
         <DeleteButton />
         <div className="flex items-center justify-between gap-1">
-          <span className="truncate text-[11px] font-bold text-[#0f766e] dark:text-teal-300">{shift.name}</span>
+          <span className="truncate text-[11px] font-bold text-[#0f766e] dark:text-teal-300">{displayName}</span>
           <span className="shrink-0 rounded bg-[#ccfbf1] dark:bg-teal-900/80 px-1 py-0.2 text-[9px] font-black text-[#0f766e] dark:text-teal-200">24H</span>
         </div>
         <div className="mt-0.5 flex items-center justify-between font-mono text-[10px] font-extrabold text-[#115e59] dark:text-teal-200">
@@ -263,14 +285,16 @@ function ShiftCard({ shift, onDelete }) {
   return (
     <div className="group relative rounded-lg border border-[#dfe7f5] bg-white py-1 px-2 text-xs text-[#0b1c30] hover:shadow-xs transition">
       <DeleteButton />
-      <div className="font-bold text-[11px]">{shift.name}</div>
+      <div className="font-bold text-[11px]">{displayName}</div>
       <div className="text-[9px] text-[#8996a9]">{shift.time}</div>
     </div>
   );
 }
 
 function ManagerShifts() {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
+  const isVi = lang === "vi";
+  const tr = (vi, en) => (isVi ? vi : en);
   const { user } = useAuth();
   const [searchParams] = useSearchParams();
   const { facilityId, setFacilityId } = useManagerFacility();
@@ -314,7 +338,7 @@ function ManagerShifts() {
 
   // Dynamic date state
   const [baseDate, setBaseDate] = useState(() => new Date());
-  const weekDays = useMemo(() => computeWeekDays(baseDate), [baseDate]);
+  const weekDays = useMemo(() => computeWeekDays(baseDate, isVi), [baseDate, isVi]);
 
   // Backend state (zero hardcoded mock data)
   const [staffList, setStaffList] = useState([]);
@@ -397,7 +421,8 @@ function ManagerShifts() {
             .map((s) => ({
               id: s.employeeId || s.userId,
               name: s.fullName,
-              title: s.dutyRole === "shift_lead" ? "Shift Lead" : "Operations Staff",
+              dutyRoleKey: s.dutyRole === "shift_lead" ? "shift_lead" : "operations",
+              title: s.dutyRole === "shift_lead" ? tr("Trưởng ca", "Shift Lead") : tr("Nhân viên vận hành", "Operations Staff"),
               code: s.employeeCode,
               avatar: getStaffAvatar(s.employeeId || s.userId),
               standardHours: BUSINESS_CONFIG.WORKLOAD.STANDARD_SHIFT_HOURS_PER_WEEK,
@@ -416,8 +441,9 @@ function ManagerShifts() {
             if (!initialStaff.some((s) => s.id === item.employeeId)) {
               initialStaff.push({
                 id: item.employeeId,
-                name: item.employeeName || `Staff ${item.employeeCode}`,
-                title: item.dutyRole === "shift_lead" ? "Shift Lead" : "Duty Staff",
+                name: item.employeeName || tr(`Nhân viên ${item.employeeCode}`, `Staff ${item.employeeCode}`),
+                dutyRoleKey: item.dutyRole === "shift_lead" ? "shift_lead" : "duty",
+                title: item.dutyRole === "shift_lead" ? tr("Trưởng ca", "Shift Lead") : tr("Nhân viên trực", "Duty Staff"),
                 code: item.employeeCode || `EMP-${item.employeeId}`,
                 avatar: getStaffAvatar(item.employeeId),
                 standardHours: BUSINESS_CONFIG.WORKLOAD.STANDARD_SHIFT_HOURS_PER_WEEK,
@@ -490,7 +516,7 @@ function ManagerShifts() {
       })
       .catch((err) => {
         if (!active) return;
-        setError(err?.message || "Failed to load shift roster from server.");
+        setError(err?.message || tr("Không thể tải lịch phân ca từ máy chủ.", "Failed to load shift roster from server."));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -551,15 +577,16 @@ function ManagerShifts() {
       });
 
       const isShortage = night === 0 && (morning > 0 || afternoon > 0);
+      const staffUnit = isVi ? "NV" : "Staff";
       summary[day.key] = {
-        morning: `${morning} Staff`,
-        afternoon: `${afternoon} Staff`,
-        night: night > 0 ? `${night} Staff` : "Night Shortage",
+        morning: `${morning} ${staffUnit}`,
+        afternoon: `${afternoon} ${staffUnit}`,
+        night: night > 0 ? `${night} ${staffUnit}` : tr("Thiếu ca đêm", "Night Shortage"),
         isShortage,
       };
     });
     return summary;
-  }, [weekDays, staffList]);
+  }, [weekDays, staffList, isVi]);
 
   // Filtered staff list by search query
   const filteredStaff = useMemo(() => {
@@ -655,7 +682,12 @@ function ManagerShifts() {
       (s) => s.type === preset.type || s.name?.toLowerCase() === preset.name?.toLowerCase()
     );
     if (alreadyHasThisShift) {
-      setNotice(`${staff.name} đã được phân ${preset.name} vào ngày ${dayKey}.`);
+      const pName = getPresetDisplayName(preset, isVi);
+      setNotice(
+        isVi
+          ? `${staff.name} đã được phân ${pName} vào ngày ${dayKey}.`
+          : `${staff.name} is already assigned ${pName} on ${dayKey}.`
+      );
       setTimeout(() => setNotice(""), 3000);
       return;
     }
@@ -707,10 +739,19 @@ function ManagerShifts() {
       })
     );
 
+    const pName = getPresetDisplayName(preset, isVi);
     if (conflictingShifts.length > 0) {
-      setNotice(`Đã chuyển sang ${preset.name} (${preset.time}) cho ${staff.name}.`);
+      setNotice(
+        isVi
+          ? `Đã chuyển sang ${pName} (${preset.time}) cho ${staff.name}.`
+          : `Switched to ${pName} (${preset.time}) for ${staff.name}.`
+      );
     } else {
-      setNotice(`Đã phân ${preset.name} (${preset.time}) cho ${staff.name}!`);
+      setNotice(
+        isVi
+          ? `Đã phân ${pName} (${preset.time}) cho ${staff.name}!`
+          : `Assigned ${pName} (${preset.time}) to ${staff.name}!`
+      );
     }
     setTimeout(() => setNotice(""), 3000);
 
@@ -767,7 +808,7 @@ function ManagerShifts() {
           err?.response?.data?.message ||
           err?.response?.data?.errors?.join?.(", ") ||
           err?.message ||
-          "Không thể lưu phân ca làm việc";
+          tr("Không thể lưu phân ca làm việc", "Failed to save shift assignment");
         setError(errorMessage);
         setTimeout(() => setError(""), 5000);
       }
@@ -794,7 +835,7 @@ function ManagerShifts() {
       })
     );
 
-    setNotice(`Removed shift for ${staff.name}.`);
+    setNotice(isVi ? `Đã xóa ca trực của ${staff.name}.` : `Removed shift for ${staff.name}.`);
     setTimeout(() => setNotice(""), 2500);
 
     if (facilityId && shiftItem?.shiftId) {
@@ -808,7 +849,7 @@ function ManagerShifts() {
           err?.response?.data?.message ||
           err?.response?.data?.errors?.join?.(", ") ||
           err?.message ||
-          "Failed to remove shift assignment";
+          tr("Không thể xóa phân ca làm việc", "Failed to remove shift assignment");
         setError(errorMessage);
         setTimeout(() => setError(""), 5000);
       }
@@ -838,16 +879,16 @@ function ManagerShifts() {
 
   const handleAutoFillWeek = async () => {
     if (staffList.length === 0) {
-      setError("Không tìm thấy nhân viên vận hành nào để phân ca.");
+      setError(tr("Không tìm thấy nhân viên vận hành nào để phân ca.", "No operations staff found to schedule."));
       return;
     }
     if (!facilityId) {
-      setError("Vui lòng chọn cơ sở kho trước khi phân ca.");
+      setError(tr("Vui lòng chọn cơ sở kho trước khi phân ca.", "Please select a facility before scheduling."));
       return;
     }
 
     setIsAutoFilling(true);
-    setNotice("Đang tính toán phân bổ tối ưu 7 ngày (Sáng, Chiều, Đêm)...");
+    setNotice(tr("Đang tính toán phân bổ tối ưu 7 ngày (Sáng, Chiều, Đêm)...", "Calculating optimal 7-day shift distribution (Morning, Afternoon, Night)..."));
     setError("");
 
     try {
@@ -996,13 +1037,17 @@ function ManagerShifts() {
       setStaffList(updatedStaffList);
 
       if (autoFilledCount === 0) {
-        setNotice("Tất cả các ca (Sáng, Chiều, Đêm) trong 7 ngày đã được phân bổ đầy đủ!");
+        setNotice(tr("Tất cả các ca (Sáng, Chiều, Đêm) trong 7 ngày đã được phân bổ đầy đủ!", "All 7-day shifts (Morning, Afternoon, Night) are already fully covered!"));
         setIsAutoFilling(false);
         setTimeout(() => setNotice(""), 3500);
         return;
       }
 
-      setNotice(`Đã phân bổ tối ưu ${autoFilledCount} ca trực. Đang đồng bộ lên máy chủ...`);
+      setNotice(
+        isVi
+          ? `Đã phân bổ tối ưu ${autoFilledCount} ca trực. Đang đồng bộ lên máy chủ...`
+          : `Allocated ${autoFilledCount} shifts optimally. Syncing to server...`
+      );
 
       // 3. Đồng bộ các ca mới tạo lên backend bằng Batch API
       const autoFillAssignmentsToAdd = [];
@@ -1053,10 +1098,14 @@ function ManagerShifts() {
       }
 
       setShifts(newShiftsPool);
-      setNotice(`Đã tự động phân ca tối ưu 7 ngày (Sáng, Chiều, Đêm) cho toàn bộ nhân viên! (${autoFilledCount} ca đã tạo)`);
+      setNotice(
+        isVi
+          ? `Đã tự động phân ca tối ưu 7 ngày (Sáng, Chiều, Đêm) cho toàn bộ nhân viên! (${autoFilledCount} ca đã tạo)`
+          : `Auto-filled 7-day shifts (Morning, Afternoon, Night) for all staff! (${autoFilledCount} shifts created)`
+      );
       setTimeout(() => setNotice(""), 4500);
     } catch (err) {
-      setError(err?.message || "Không thể tự động phân ca cho cả tuần.");
+      setError(err?.message || tr("Không thể tự động phân ca cho cả tuần.", "Failed to auto-fill weekly shifts."));
     } finally {
       setIsAutoFilling(false);
     }
@@ -1064,16 +1113,16 @@ function ManagerShifts() {
 
   const handleCopyPreviousWeek = async () => {
     if (staffList.length === 0) {
-      setError("Không tìm thấy nhân viên vận hành nào để sao chép lịch.");
+      setError(tr("Không tìm thấy nhân viên vận hành nào để sao chép lịch.", "No operations staff found to copy schedule."));
       return;
     }
     if (!facilityId) {
-      setError("Vui lòng chọn cơ sở kho trước khi sao chép lịch.");
+      setError(tr("Vui lòng chọn cơ sở kho trước khi sao chép lịch.", "Please select a facility before copying schedule."));
       return;
     }
 
     setIsAutoFilling(true);
-    setNotice("Đang kiểm tra lịch phân ca của tuần trước...");
+    setNotice(tr("Đang kiểm tra lịch phân ca của tuần trước...", "Checking previous week's shift roster..."));
     setError("");
 
     try {
@@ -1094,13 +1143,13 @@ function ManagerShifts() {
       });
 
       if (!Array.isArray(prevRoster) || prevRoster.length === 0) {
-        setNotice("Tuần trước không có lịch phân ca để sao chép.");
+        setNotice(tr("Tuần trước không có lịch phân ca để sao chép.", "No shifts found in the previous week to copy."));
         setIsAutoFilling(false);
         setTimeout(() => setNotice(""), 4000);
         return;
       }
 
-      setNotice("Đang sao chép các ca làm việc sang tuần hiện tại...");
+      setNotice(tr("Đang sao chép các ca làm việc sang tuần hiện tại...", "Copying shifts to the current week..."));
 
       // 3. Phân tích các ca tuần trước và ánh xạ sang tuần hiện tại
       let copiedCount = 0;
@@ -1211,13 +1260,17 @@ function ManagerShifts() {
       setStaffList(updatedStaffList);
 
       if (copiedCount === 0) {
-        setNotice("Tất cả các ca của tuần trước đã có sẵn trong tuần hiện tại.");
+        setNotice(tr("Tất cả các ca của tuần trước đã có sẵn trong tuần hiện tại.", "All shifts from last week already exist in the current week."));
       } else {
-        setNotice(`Đã sao chép thành công ${copiedCount} ca làm việc từ tuần trước!`);
+        setNotice(
+          isVi
+            ? `Đã sao chép thành công ${copiedCount} ca làm việc từ tuần trước!`
+            : `Successfully copied ${copiedCount} shifts from last week!`
+        );
       }
       setTimeout(() => setNotice(""), 4000);
     } catch (err) {
-      setError(err?.message || "Không thể sao chép lịch phân ca của tuần trước.");
+      setError(err?.message || tr("Không thể sao chép lịch phân ca của tuần trước.", "Failed to copy previous week's roster."));
     } finally {
       setIsAutoFilling(false);
     }
@@ -1256,7 +1309,7 @@ function ManagerShifts() {
               type="button"
               onClick={handlePrevWeek}
               className="flex h-8 w-8 items-center justify-center rounded-lg text-[#58657a] hover:bg-[#f8faff] hover:text-[#0b1c30] transition"
-              title="Previous week"
+              title={tr("Tuần trước", "Previous week")}
             >
               <span className="text-base font-bold">‹</span>
             </button>
@@ -1264,8 +1317,8 @@ function ManagerShifts() {
             <button
               type="button"
               onClick={handleCurrentWeek}
-              className="px-3 text-xs font-bold text-[#0b1c30] hover:text-zinc-900 dark:text-zinc-100 transition"
-              title="Jump to current week"
+              className="whitespace-nowrap px-3 text-xs font-bold text-[#0b1c30] hover:text-zinc-900 dark:text-zinc-100 transition"
+              title={tr("Về tuần hiện tại", "Jump to current week")}
             >
               {weekLabel}
             </button>
@@ -1274,7 +1327,7 @@ function ManagerShifts() {
               type="button"
               onClick={handleNextWeek}
               className="flex h-8 w-8 items-center justify-center rounded-lg text-[#58657a] hover:bg-[#f8faff] hover:text-[#0b1c30] transition"
-              title="Next week"
+              title={tr("Tuần sau", "Next week")}
             >
               <span className="text-base font-bold">›</span>
             </button>
@@ -1284,7 +1337,7 @@ function ManagerShifts() {
           <div>
             <input
               type="text"
-              placeholder="Search staff name, code..."
+              placeholder={tr("Tìm tên, mã nhân viên...", "Search staff name, code...")}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="h-9 w-44 rounded-xl border border-[#dfe7f5] dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 text-xs font-medium text-[#0b1c30] dark:text-zinc-100 outline-none transition focus:w-56 focus:border-blue-600 dark:focus:border-blue-500"
@@ -1292,24 +1345,24 @@ function ManagerShifts() {
           </div>
 
           {/* 1-Click Roster Automation Utilities */}
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               disabled={isAutoFilling}
               onClick={handleCopyPreviousWeek}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50/80 px-3 py-2 text-xs font-bold text-indigo-700 shadow-2xs hover:bg-indigo-100 transition disabled:opacity-50"
-              title={t("shifts.copy_previous", "Sao chép tuần trước")}
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-indigo-200 bg-indigo-50/80 px-3 py-2 text-xs font-bold text-indigo-700 shadow-2xs hover:bg-indigo-100 transition disabled:opacity-50"
+              title={t("shifts.copy_previous", tr("Sao chép tuần trước", "Copy Previous Week"))}
             >
-              <span>{t("shifts.copy_previous", "Sao chép tuần trước")}</span>
+              <span>{t("shifts.copy_previous", tr("Sao chép tuần trước", "Copy Previous Week"))}</span>
             </button>
             <button
               type="button"
               disabled={isAutoFilling}
               onClick={handleAutoFillWeek}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-blue-600 bg-blue-600 px-3.5 py-2 text-xs font-bold text-white shadow-2xs hover:bg-blue-700 transition disabled:opacity-50"
-              title={t("shifts.autofill", "Tự động xếp ca")}
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-blue-600 bg-blue-600 px-3.5 py-2 text-xs font-bold text-white shadow-2xs hover:bg-blue-700 transition disabled:opacity-50"
+              title={t("shifts.autofill", tr("Tự động xếp ca", "Auto-fill Shifts"))}
             >
-              <span>{isAutoFilling ? t("shifts.filling", "Đang xếp ca...") : t("shifts.autofill", "Tự động xếp ca")}</span>
+              <span>{isAutoFilling ? t("shifts.filling", tr("Đang xếp ca...", "Scheduling...")) : t("shifts.autofill", tr("Tự động xếp ca", "Auto-fill Shifts"))}</span>
             </button>
           </div>
         </div>
@@ -1321,24 +1374,24 @@ function ManagerShifts() {
           <button
             type="button"
             onClick={() => setActiveView("roster")}
-            className={`rounded-xl px-4 py-2 text-xs font-bold transition cursor-pointer ${
+            className={`whitespace-nowrap rounded-xl px-4 py-2 text-xs font-bold transition cursor-pointer ${
               activeView === "roster"
                 ? "bg-slate-900 text-white shadow-xs"
                 : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-50"
             }`}
           >
-            Lịch phân ca tuần (Shift Roster)
+            {tr("Lịch phân ca tuần", "Weekly Shift Roster")}
           </button>
           <button
             type="button"
             onClick={() => setActiveView("swaps")}
-            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition cursor-pointer ${
+            className={`inline-flex items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-bold transition cursor-pointer ${
               activeView === "swaps"
                 ? "bg-blue-600 text-white shadow-xs"
                 : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-50"
             }`}
           >
-            <span>Duyệt đổi ca 1-1 (Shift Swaps)</span>
+            <span>{tr("Duyệt đổi ca 1-1", "1-1 Shift Swaps")}</span>
             {pendingSwapsCount > 0 && (
               <span
                 className={`rounded-full px-1.5 py-0.5 text-[10px] font-extrabold ${
@@ -1362,7 +1415,7 @@ function ManagerShifts() {
           collapsible={true}
           defaultExpanded={false}
           showShiftCta={false}
-          title="Tham khảo giờ cao điểm (30 ngày gần nhất)"
+          title={tr("Tham khảo giờ cao điểm (30 ngày gần nhất)", "Peak Access Hours Reference (Last 30 Days)")}
         />
       )}
 
@@ -1387,14 +1440,14 @@ function ManagerShifts() {
                 onDragStart={(e) => handleDragStart(e, preset)}
                 onDragEnd={handleDragEnd}
                 onClick={() => handlePresetClick(preset)}
-                title="Drag and drop onto a date cell or click to select brush"
+                title={tr("Kéo thả vào ô ngày hoặc bấm để chọn cọ phân ca", "Drag and drop onto a date cell or click to select brush")}
                 className={`group relative flex cursor-grab items-center gap-1.5 rounded-xl border px-3 py-1.5 transition select-none active:cursor-grabbing hover:shadow-md hover:-translate-y-0.5 ${
                   preset.containerClass
                 } ${
                   isSelectedBrush ? "ring-2 ring-offset-1 ring-zinc-900/20 dark:ring-zinc-100/20 scale-[1.03]" : ""
                 }`}
               >
-                <span className="text-xs font-black">{preset.name}</span>
+                <span className="text-xs font-black whitespace-nowrap">{getPresetDisplayName(preset, isVi)}</span>
                 <span className={`rounded px-1.5 py-0.5 text-[9px] font-black uppercase ${preset.codeClass}`}>
                   {preset.code}
                 </span>
@@ -1415,9 +1468,9 @@ function ManagerShifts() {
           <button
             type="button"
             onClick={() => setSelectedBrush(null)}
-            className="inline-flex items-center gap-1 rounded-xl border border-[#fda29b] dark:border-rose-800 bg-[#fffbfa] dark:bg-rose-950/60 px-2.5 py-1 text-[11px] font-bold text-[#b42318] dark:text-rose-300 hover:bg-[#fee4e2] dark:hover:bg-rose-900/70 transition shadow-2xs"
+            className="inline-flex items-center gap-1 whitespace-nowrap rounded-xl border border-[#fda29b] dark:border-rose-800 bg-[#fffbfa] dark:bg-rose-950/60 px-2.5 py-1 text-[11px] font-bold text-[#b42318] dark:text-rose-300 hover:bg-[#fee4e2] dark:hover:bg-rose-900/70 transition shadow-2xs"
           >
-            Cancel ({selectedBrush.name})
+            {tr("Hủy cọ", "Cancel")} ({getPresetDisplayName(selectedBrush, isVi)})
           </button>
         )}
       </div>
@@ -1443,12 +1496,12 @@ function ManagerShifts() {
               <tr className="border-b border-[#eaecf0] bg-white text-xs font-bold">
                 {/* Staff Column Header */}
                 <th className="w-[280px] min-w-[280px] p-3.5 align-middle border-r border-[#eaecf0] bg-white">
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-2">
                     <span className="font-black uppercase tracking-wider text-[#0b1c30]">
-                      ON-DUTY STAFF ({filteredStaff.length})
+                      {tr("NHÂN VIÊN TRỰC", "ON-DUTY STAFF")} ({filteredStaff.length})
                     </span>
-                    <span className="rounded-full bg-[#f2f4f7] px-2 py-0.5 text-[10px] font-bold text-[#475467]">
-                      Standard: {BUSINESS_CONFIG.WORKLOAD.STANDARD_SHIFT_HOURS_PER_WEEK}h
+                    <span className="whitespace-nowrap rounded-full bg-[#f2f4f7] px-2 py-0.5 text-[10px] font-bold text-[#475467]">
+                      {tr("Định mức:", "Standard:")} {BUSINESS_CONFIG.WORKLOAD.STANDARD_SHIFT_HOURS_PER_WEEK}h
                     </span>
                   </div>
                 </th>
@@ -1512,7 +1565,11 @@ function ManagerShifts() {
                             {staff.name}
                           </div>
                           <div className="truncate text-[11px] font-medium text-[#475467]">
-                            {staff.title} • {staff.code}
+                            {staff.dutyRoleKey === "shift_lead"
+                              ? tr("Trưởng ca", "Shift Lead")
+                              : staff.dutyRoleKey === "duty"
+                              ? tr("Nhân viên trực", "Duty Staff")
+                              : tr("Nhân viên vận hành", "Operations Staff")} • {staff.code}
                           </div>
 
                           {/* Hours status badge */}
@@ -1565,7 +1622,7 @@ function ManagerShifts() {
                               type="button"
                               onClick={(e) => handlePlusClick(e, staff, day.key)}
                               className="absolute top-1.5 right-1.5 z-10 flex h-5 w-5 items-center justify-center rounded-md bg-white border border-slate-200 text-slate-500 hover:bg-blue-600 hover:text-white hover:border-blue-600 shadow-2xs opacity-0 group-hover:opacity-100 transition-all cursor-pointer"
-                              title="Thêm ca trực khác cho ngày này"
+                              title={tr("Thêm ca trực khác cho ngày này", "Add another shift for this day")}
                             >
                               <span className="text-xs font-bold leading-none">+</span>
                             </button>
@@ -1584,8 +1641,14 @@ function ManagerShifts() {
                                 }`}
                                 title={
                                   selectedBrush
-                                    ? `Nhấp để gán ${selectedBrush.name}`
-                                    : "Nhấp để gán nhanh ca trực (Sáng, Chiều, Đêm)"
+                                    ? tr(
+                                        `Nhấp để gán ${getPresetDisplayName(selectedBrush, true)}`,
+                                        `Click to assign ${getPresetDisplayName(selectedBrush, false)}`
+                                      )
+                                    : tr(
+                                        "Nhấp để gán nhanh ca trực (Sáng, Chiều, Đêm)",
+                                        "Click to quick-assign a shift (Morning, Afternoon, Night)"
+                                      )
                                 }
                               >
                                 <span className="text-base font-bold text-slate-300 group-hover/btn:text-blue-600 group-hover/btn:scale-110 transition-all opacity-0 group-hover/btn:opacity-100 group-hover:opacity-100">
@@ -1598,6 +1661,7 @@ function ManagerShifts() {
                                 <ShiftCard
                                   key={sh.shiftId || idx}
                                   shift={sh}
+                                  isVi={isVi}
                                   onDelete={() => handleDeleteShift(staff, day.key, idx, sh)}
                                 />
                               ))
@@ -1612,12 +1676,12 @@ function ManagerShifts() {
                               className="absolute top-2 right-2 z-50 w-52 rounded-xl border border-blue-100 bg-white p-2.5 shadow-2xl space-y-1.5 animate-in fade-in zoom-in-95 duration-150"
                             >
                               <div className="flex items-center justify-between border-b border-slate-100 pb-1.5">
-                                <span className="text-[11px] font-bold text-slate-800">{t("manager.quick_assign_shift", "Gán ca nhanh")}</span>
+                                <span className="text-[11px] font-bold text-slate-800">{t("manager.quick_assign_shift", tr("Gán ca nhanh", "Quick Assign Shift"))}</span>
                                 <button
                                   type="button"
                                   onClick={() => setActiveCellPopover(null)}
                                   className="h-5 w-5 flex items-center justify-center rounded-md text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition"
-                                  title="Đóng"
+                                  title={tr("Đóng", "Close")}
                                 >
                                   ✕
                                 </button>
@@ -1628,7 +1692,7 @@ function ManagerShifts() {
                                   onClick={() => handleQuickAssignFromPopover(staff, day.key, "morning")}
                                   className="flex items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50/80 px-2.5 py-1.5 text-left text-[11px] font-bold text-emerald-800 hover:bg-emerald-100 transition shadow-2xs cursor-pointer"
                                 >
-                                  <span>🌅 Morning</span>
+                                  <span>🌅 {tr("Ca sáng", "Morning")}</span>
                                   <span className="font-mono text-[9px] font-semibold text-emerald-600">06:00 - 14:00</span>
                                 </button>
                                 <button
@@ -1636,7 +1700,7 @@ function ManagerShifts() {
                                   onClick={() => handleQuickAssignFromPopover(staff, day.key, "afternoon")}
                                   className="flex items-center justify-between rounded-lg border border-amber-200 bg-amber-50/80 px-2.5 py-1.5 text-left text-[11px] font-bold text-amber-800 hover:bg-amber-100 transition shadow-2xs cursor-pointer"
                                 >
-                                  <span>☀️ Afternoon</span>
+                                  <span>☀️ {tr("Ca chiều", "Afternoon")}</span>
                                   <span className="font-mono text-[9px] font-semibold text-amber-600">14:00 - 22:00</span>
                                 </button>
                                 <button
@@ -1644,7 +1708,7 @@ function ManagerShifts() {
                                   onClick={() => handleQuickAssignFromPopover(staff, day.key, "night")}
                                   className="flex items-center justify-between rounded-lg border border-indigo-200 bg-indigo-50/80 px-2.5 py-1.5 text-left text-[11px] font-bold text-indigo-800 hover:bg-indigo-100 transition shadow-2xs cursor-pointer"
                                 >
-                                  <span>🌙 Night</span>
+                                  <span>🌙 {tr("Ca đêm", "Night")}</span>
                                   <span className="font-mono text-[9px] font-semibold text-indigo-600">22:00 - 06:00</span>
                                 </button>
                                 <button
@@ -1652,7 +1716,7 @@ function ManagerShifts() {
                                   onClick={() => handleQuickAssignFromPopover(staff, day.key, "duty24h")}
                                   className="flex items-center justify-between rounded-lg border border-teal-200 bg-teal-50/80 px-2.5 py-1.5 text-left text-[11px] font-bold text-teal-800 hover:bg-teal-100 transition shadow-2xs cursor-pointer"
                                 >
-                                  <span>🛡️ 24h Shift</span>
+                                  <span>🛡️ {tr("Ca 24h", "24h Shift")}</span>
                                   <span className="font-mono text-[9px] font-semibold text-teal-600">08:00 - 08:00</span>
                                 </button>
                               </div>
@@ -1679,10 +1743,11 @@ function ManagerShifts() {
                 </td>
 
                 {weekDays.map((day) => {
+                  const zeroLabel = isVi ? "0 NV" : "0 Staff";
                   const summary = dailySummary[day.key] || {
-                    morning: "0 Staff",
-                    afternoon: "0 Staff",
-                    night: "0 Staff",
+                    morning: zeroLabel,
+                    afternoon: zeroLabel,
+                    night: zeroLabel,
                     isShortage: false,
                   };
 
@@ -1695,10 +1760,10 @@ function ManagerShifts() {
                     >
                       <div className="flex flex-col items-center gap-1">
                         <div className="text-[11px] font-bold text-[#027a48] dark:text-emerald-300">
-                          Morning: {summary.morning}
+                          {tr("Sáng:", "Morning:")} {summary.morning}
                         </div>
                         <div className="text-[11px] font-bold text-[#b54708] dark:text-amber-300">
-                          Afternoon: {summary.afternoon}
+                          {tr("Chiều:", "Afternoon:")} {summary.afternoon}
                         </div>
                         <div
                           className={`text-[11px] font-black ${
@@ -1707,7 +1772,7 @@ function ManagerShifts() {
                               : "text-[#3538cd] dark:text-indigo-300"
                           }`}
                         >
-                          Night: {summary.night}
+                          {tr("Đêm:", "Night:")} {summary.night}
                         </div>
                       </div>
                     </td>

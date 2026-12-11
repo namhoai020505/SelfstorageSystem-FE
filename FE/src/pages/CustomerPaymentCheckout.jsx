@@ -10,7 +10,9 @@ import { formatVnd } from "../lib/utils";
 import { CHECKOUT_STATUS } from "../constants/paymentConstants";
 
 function CustomerPaymentCheckout() {
-  const { t, formatCurrency } = useLanguage();
+  const { t, formatCurrency, lang } = useLanguage();
+  const isVi = lang === "vi";
+  const tr = (vi, en) => (isVi ? vi : en);
   const {
     checkout,
     reservation,
@@ -136,28 +138,28 @@ function CustomerPaymentCheckout() {
             const rsvTargetId = reservation?.reservationId || reservation?.id || checkout?.reservationId;
 
             const successTitle = isChargeInvoice
-              ? "Thanh toán phụ phí thành công"
+              ? tr("Thanh toán phụ phí thành công", "Extra Charge Paid Successfully")
               : isPenaltyInvoice
-              ? "Tất toán phí phạt trả kho thành công"
+              ? tr("Tất toán phí phạt trả kho thành công", "Move-out Penalty Settled")
               : isRenewalInvoice
-              ? "Thanh toán gia hạn / kỳ thuê thành công"
-              : t("billing.pay_success", "Payment Successful");
+              ? tr("Thanh toán gia hạn / kỳ thuê thành công", "Renewal / Billing Period Paid")
+              : t("billing.pay_success", tr("Thanh toán thành công", "Payment Successful"));
 
             const successSubtitle = isChargeInvoice
-              ? "Khoản phụ phí hư hại / sự cố đã được ghi nhận thanh toán đầy đủ."
+              ? tr("Khoản phụ phí hư hại / sự cố đã được ghi nhận thanh toán đầy đủ.", "The damage/incident charge has been recorded as paid in full.")
               : isPenaltyInvoice
-              ? "Công nợ sau nghiệm thu đã được tất toán. Hợp đồng của bạn đã hoàn tất."
+              ? tr("Công nợ sau nghiệm thu đã được tất toán. Hợp đồng của bạn đã hoàn tất.", "Post-inspection balance has been settled. Your agreement is now complete.")
               : isRenewalInvoice
-              ? "Hóa đơn thuê kho kỳ mới đã được thanh toán và cập nhật vào hợp đồng."
-              : t("common.success", "Success");
+              ? tr("Hóa đơn thuê kho kỳ mới đã được thanh toán và cập nhật vào hợp đồng.", "Your rental renewal invoice has been paid and applied to your agreement.")
+              : t("common.success", tr("Thành công", "Success"));
 
             const successTypeLabel = isChargeInvoice
-              ? "Phụ phí hư hại / Sự cố (Ticket)"
+              ? tr("Phụ phí hư hại / Sự cố (Ticket)", "Damage / Incident Fee (Ticket)")
               : isPenaltyInvoice
-              ? "Phí phạt nghiệm thu trả kho"
+              ? tr("Phí phạt nghiệm thu trả kho", "Move-out Inspection Penalty")
               : isRenewalInvoice
-              ? "Tiền thuê / Gia hạn định kỳ"
-              : "Đặt chỗ & Thuê kho";
+              ? tr("Tiền thuê / Gia hạn định kỳ", "Recurring Rent / Renewal")
+              : tr("Đặt chỗ & Thuê kho", "Reservation & Storage Rental");
 
             return (
               <div className="mx-auto mt-8 max-w-[540px] rounded-[22px] border border-[#a6f4c5] bg-white p-8 text-center shadow-[0_16px_40px_rgba(16,24,40,0.06)]">
@@ -245,7 +247,9 @@ function CustomerPaymentCheckout() {
                 </div>
                     {checkInQrToken && (
                   <div className="mt-5 rounded-[12px] border border-[#dfe7f5] bg-[#f8faff] p-4 text-center text-xs">
-                    <div className="font-bold text-[#0b1c30] mb-2">Check-in QR (Present at Counter)</div>
+                    <div className="font-bold text-[#0b1c30] mb-2">
+                      {tr("Mã QR Check-in (Xuất trình tại quầy)", "Check-in QR (Present at Counter)")}
+                    </div>
                     {checkInQrImageUrl && (
                       <img
                         src={checkInQrImageUrl}
@@ -375,7 +379,10 @@ function CustomerPaymentCheckout() {
                 </div>
                 {partialInfo && (
                   <div className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">
-                    Partial payment received: {formatCurrency(partialInfo.paidAmount)} / {formatCurrency(partialInfo.totalAmount)}. Please transfer remaining {formatCurrency(partialInfo.remainingAmount)}.
+                    {tr(
+                      `Đã nhận thanh toán một phần: ${formatCurrency(partialInfo.paidAmount)} / ${formatCurrency(partialInfo.totalAmount)}. Vui lòng chuyển khoản phần còn lại ${formatCurrency(partialInfo.remainingAmount)}.`,
+                      `Partial payment received: ${formatCurrency(partialInfo.paidAmount)} / ${formatCurrency(partialInfo.totalAmount)}. Please transfer remaining ${formatCurrency(partialInfo.remainingAmount)}.`
+                    )}
                   </div>
                 )}
 
@@ -438,7 +445,7 @@ function CustomerPaymentCheckout() {
                     className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-[12px] bg-zinc-900 px-5 py-2.5 text-[13px] font-bold text-white shadow-sm transition hover:bg-[#154ec1]"
                   >
                     <span className="material-symbols-outlined text-[18px]">open_in_new</span>
-                    {t("billing.open_payos_checkout", "Mở trang thanh toán PayOS")}
+                    {t("billing.open_payos_checkout", tr("Mở trang thanh toán PayOS", "Open PayOS Checkout"))}
                   </a>
                 )}
               </div>

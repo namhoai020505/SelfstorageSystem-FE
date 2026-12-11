@@ -11,15 +11,29 @@ const RESULT_STYLES = {
   failed: "bg-red-100 text-red-700",
 };
 
-function formatDateTime(value) {
+function formatDateTime(value, isVi) {
   if (!value) return "—";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "—";
-  return date.toLocaleString("vi-VN");
+  return date.toLocaleString(isVi ? "vi-VN" : "en-US");
 }
 
 export default function StaffAccessEventsPanel({ facilityId = "" }) {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
+  const isVi = lang === "vi";
+  const tr = (vi, en) => (isVi ? vi : en);
+  const formatResultLabel = (value) => {
+    switch (String(value || "").toLowerCase()) {
+      case "success":
+        return tr("Thành công", "Success");
+      case "denied":
+        return tr("Từ chối", "Denied");
+      case "failed":
+        return tr("Thất bại", "Failed");
+      default:
+        return value || "—";
+    }
+  };
   const [events, setEvents] = useState([]);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(0);
@@ -44,7 +58,7 @@ export default function StaffAccessEventsPanel({ facilityId = "" }) {
       if (currentRequest !== requestId.current) return;
       setEvents([]);
       setTotalPages(0);
-      setError(err?.message || "Unable to load access events.");
+      setError(err?.message || tr("Không thể tải nhật ký ra vào.", "Unable to load access events."));
     } finally {
       if (currentRequest === requestId.current) setLoading(false);
     }
@@ -74,7 +88,7 @@ export default function StaffAccessEventsPanel({ facilityId = "" }) {
           >
             {RESULT_OPTIONS.map((option) => (
               <option key={option || "all"} value={option}>
-                {option ? option : t("common.all", "Tất cả")}
+                {option ? formatResultLabel(option) : t("common.all", tr("Tất cả", "All"))}
               </option>
             ))}
           </select>
@@ -82,9 +96,9 @@ export default function StaffAccessEventsPanel({ facilityId = "" }) {
             type="button"
             onClick={load}
             disabled={loading}
-            className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+            className="whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
           >
-            {loading ? "Refreshing..." : "Refresh"}
+            {loading ? tr("Đang tải...", "Refreshing...") : tr("Làm mới", "Refresh")}
           </button>
         </div>
       </div>
@@ -115,7 +129,7 @@ export default function StaffAccessEventsPanel({ facilityId = "" }) {
                 const key = String(event.result || "").toLowerCase();
                 return (
                   <tr key={event.id} className="border-b border-slate-50 align-top">
-                    <td className="py-2 pr-3 whitespace-nowrap text-slate-600">{formatDateTime(event.occurredAt)}</td>
+                    <td className="py-2 pr-3 whitespace-nowrap text-slate-600">{formatDateTime(event.occurredAt, isVi)}</td>
                     <td className="py-2 pr-3 font-semibold text-slate-800">
                       {event.unitCode || "—"}
                       {event.agreementNo && <span className="block text-[11px] font-normal text-slate-500">{event.agreementNo}</span>}
@@ -123,8 +137,8 @@ export default function StaffAccessEventsPanel({ facilityId = "" }) {
                     <td className="py-2 pr-3 text-slate-700">{event.accessPointName || "—"}</td>
                     <td className="py-2 pr-3 text-slate-700">{event.actorName || "—"}</td>
                     <td className="py-2 pr-3">
-                      <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${RESULT_STYLES[key] || "bg-slate-100 text-slate-600"}`}>
-                        {event.result || "—"}
+                      <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-bold ${RESULT_STYLES[key] || "bg-slate-100 text-slate-600"}`}>
+                        {formatResultLabel(event.result)}
                       </span>
                     </td>
                     <td className="py-2 text-slate-500">{event.reason || "—"}</td>

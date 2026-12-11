@@ -189,10 +189,10 @@ function CustomerSupport() {
                 <button
                   type="button"
                   onClick={() => navigate("/compensation-claims")}
-                  className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-900 hover:bg-amber-100 dark:border-amber-700/60 dark:bg-amber-950/40 dark:text-amber-200 dark:hover:bg-amber-900/50 cursor-pointer"
+                  className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-900 hover:bg-amber-100 cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-[14px]">gavel</span>
-                  Yêu cầu bồi thường hàng hóa
+                  {isVi ? "Yêu cầu bồi thường hàng hóa" : "Goods Compensation Claims"}
                 </button>
               )}
             </div>
