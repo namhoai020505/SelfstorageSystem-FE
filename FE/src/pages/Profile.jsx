@@ -677,13 +677,13 @@ export default function Profile() {
 
               {/* SECTION: NGƯỜI LIÊN HỆ KHẨN CẤP (CHỈ DÀNH CHO KHÁCH HÀNG THUÊ KHO) */}
               {!isEmployee && (
-                <div className="rounded-xl border border-amber-200 bg-amber-50/40 p-4 space-y-3 mt-4">
+                <div className="rounded-xl border border-amber-200 bg-amber-50/40 p-4 space-y-3 mt-4 dark:border-amber-800/60 dark:bg-amber-950/30">
                   <div>
-                    <div className="flex items-center gap-1.5 text-xs font-bold text-amber-950">
-                      <Phone size={14} className="text-amber-600" />
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-amber-950 dark:text-amber-200">
+                      <Phone size={14} className="text-amber-600 dark:text-amber-400" />
                       <span>{isVi ? "Người liên hệ khẩn cấp (Emergency Contact)" : "Emergency Contact"}</span>
                     </div>
-                    <p className="text-[11px] text-amber-800/80 mt-0.5">
+                    <p className="text-[11px] text-amber-800/80 dark:text-amber-300/90 mt-0.5">
                       {isVi
                         ? "Bắt buộc đối với dịch vụ thuê kho tự quản để liên hệ khi xảy ra sự cố kho, mất liên lạc hoặc thanh lý tài sản."
                         : "Required for self-storage rental safety, emergencies, or unreachable scenarios."}

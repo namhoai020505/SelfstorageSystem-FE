@@ -51,3 +51,14 @@
 - **Nguyên nhân:** Khung ngoài modal đổi sang nền tối `#18181B` khi bật Night Shift (`.dark`), nhưng các thẻ `<h3>`, `<label>`, `<input className="bg-white text-slate-900">`, hoặc nút `bg-zinc-900` bên trong vẫn giữ màu chữ tối/nền tối cố định làm mất tương phản.
 - **Cách phòng tránh:**
   - Theo `.impeccable/design.json`, mọi modal `createPortal` khi thêm `dark:bg-[#18181B]` bắt buộc kiểm tra đủ 4 thành phần bên trong: tiêu đề (`dark:text-zinc-100`), nhãn phụ (`dark:text-zinc-400`), ô nhập (`dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100`), và nút chính (`dark:bg-zinc-100 dark:text-zinc-900`), đồng thời hỗ trợ phím `Escape` để đóng modal.
+
+---
+
+## 7. Trùng màu chữ sáng trên nút/huy hiệu nền hex sáng khi bật giao diện tối (`.dark`)
+- **Vị trí:** `CustomerStoragePass.jsx` (nút `Sao chép`, huy hiệu `Ô kho`), `CustomerBilling.jsx` (thanh tab lọc), `Profile.jsx` (khung `Người liên hệ khẩn cấp`), `FE/src/index.css`
+- **Nguyên nhân:**
+  1. Dùng nền mã màu hex tùy chỉnh sáng (`bg-[#eef4ff]`, `bg-[#dfe7f5]`, `bg-[#ecfdf3]`, `bg-[#fffcf5]`) kết hợp `dark:text-zinc-100` hoặc `text-[#0b1c30]` (được `index.css` đảo thành `#f4f4f5` trắng trong `.dark`), trong khi mã nền hex đó chưa có `dark:bg-*` hoặc chưa được khai báo trong `index.css` -> chữ trắng nằm trên nền sáng (`CR = 1.00:1`).
+  2. Dùng `text-amber-950` / `text-amber-800/80` trên `bg-amber-50` -> `bg-amber-50` được `index.css` chuyển sang nâu sẫm nhưng `text-*-950` trước đó chưa có trong danh sách đảo màu của `index.css` -> chữ sẫm trên nền sẫm (`CR = 1.16:1`).
+- **Cách phòng tránh:**
+  - Khi gán `dark:text-zinc-100` / `dark:text-white`, bắt buộc phải đi kèm `dark:bg-*` tối tương ứng trên chính phần tử đó.
+  - Ưu tiên dùng token chuẩn của hệ thống thiết kế (`bg-zinc-100 dark:bg-zinc-800`) thay vì mã hex lẻ `bg-[#eef4ff]`.
