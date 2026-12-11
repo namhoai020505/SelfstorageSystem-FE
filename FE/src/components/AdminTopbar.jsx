@@ -16,7 +16,8 @@ const adminNavigation = {
 export default function AdminTopbar({
   profile, pageTitle, navGroups = [], activeId, onToggleMobileSidebar, logout }) {
   const navigate = useNavigate();
-  const { t, formatDate } = useLanguage();
+  const { t, lang, formatDate } = useLanguage();
+  const isVi = lang === "vi";
   const [profileOpen, setProfileOpen] = useState(false);
   const dropdownRef = useRef(null);
   const triggerRef = useRef(null);
@@ -43,7 +44,13 @@ export default function AdminTopbar({
   }, [profileOpen]);
 
   const initial = (profile?.name || "U").charAt(0).toUpperCase();
-  const defaultTitle = profile?.isOperations ? "Business Operations Console" : "Management Console";
+  const defaultTitle = profile?.isOperations
+    ? isVi
+      ? "Cổng Điều hành Kinh doanh"
+      : "Business Operations Console"
+    : isVi
+    ? "Cổng Quản trị Cơ sở"
+    : "Management Console";
 
   return (
     <header className="admin-topbar">
@@ -52,7 +59,7 @@ export default function AdminTopbar({
           type="button"
           onClick={onToggleMobileSidebar}
           className="admin-icon-button lg:hidden"
-          aria-label="Toggle navigation menu"
+          aria-label={isVi ? "Mở/đóng menu điều hướng" : "Toggle navigation menu"}
         >
           <Menu size={21} />
         </button>
@@ -75,7 +82,7 @@ export default function AdminTopbar({
       </div>
 
       {profile?.isAdmin && (
-        <nav className="reference-nav" aria-label="Admin navigation">
+        <nav className="reference-nav" aria-label={isVi ? "Điều hướng quản trị" : "Admin navigation"}>
           {navGroups.flatMap((group) => group.items).map((item) => {
             const [fallbackLabel, Icon] = adminNavigation[item.id] || [item.label, Box];
             const label = item.label || fallbackLabel;
@@ -124,8 +131,8 @@ export default function AdminTopbar({
               )}
             </span>
             <span className="hidden text-left sm:block">
-              <strong>{profile?.name || "Account"}</strong>
-              <small>{profile?.role || "Administrator"}</small>
+              <strong>{profile?.name || (isVi ? "Tài khoản" : "Account")}</strong>
+              <small>{profile?.role || (isVi ? "Quản trị viên" : "Administrator")}</small>
             </span>
             <ChevronDown size={14} className="text-slate-400" />
           </button>

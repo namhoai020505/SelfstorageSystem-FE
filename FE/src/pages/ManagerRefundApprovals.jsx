@@ -66,9 +66,27 @@ function fixMojibake(text) {
   }
 }
 
+function getRefundStatusLabel(status, isVi = true) {
+  const s = String(status || "").toLowerCase();
+  const map = {
+    pending: isVi ? "Chờ xử lý" : "Pending",
+    requested: isVi ? "Đã yêu cầu" : "Requested",
+    pending_manager_payout: isVi ? "Chờ Manager chi trả" : "Pending Manager Payout",
+    pending_counter_payout: isVi ? "Chờ chi tại quầy" : "Pending Counter Payout",
+    approved: isVi ? "Đã duyệt" : "Approved",
+    processing: isVi ? "Đang xử lý" : "Processing",
+    completed: isVi ? "Đã hoàn tất" : "Completed",
+    paid: isVi ? "Đã chi trả" : "Paid",
+    rejected: isVi ? "Đã từ chối" : "Rejected",
+  };
+  return map[s] || formatStatusToEnglish(status);
+}
+
 export default function ManagerRefundApprovals() {
   const { facilityId, loading: facilityLoading } = useManagerFacility();
-  const { t, formatCurrency, formatDate } = useLanguage();
+  const { t, formatCurrency, formatDate, lang } = useLanguage();
+  const isVi = lang === "vi";
+  const tr = (vi, en) => (isVi ? vi : en);
   const { subscribe } = useSignalR();
   const [refunds, setRefunds] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -127,7 +145,12 @@ export default function ManagerRefundApprovals() {
 
   async function handleReject(id) {
     const draft = drafts[id] || {};
-    const confirmReject = window.confirm("Bạn có chắc chắn muốn từ chối yêu cầu hoàn cọc này?");
+    const confirmReject = window.confirm(
+      tr(
+        "Bạn có chắc chắn muốn từ chối yêu cầu hoàn cọc này?",
+        "Are you sure you want to reject this deposit refund request?"
+      )
+    );
     if (!confirmReject) return;
 
     setDecidingId(id);
@@ -135,13 +158,18 @@ export default function ManagerRefundApprovals() {
     try {
       await managerService.decideRefundApproval(id, {
         decision: DECISION_STATUS.REJECTED,
-        reason: draft.reason || "Từ chối hoàn cọc theo quyết định của Quản lý cơ sở.",
+        reason:
+          draft.reason ||
+          tr(
+            "Từ chối hoàn cọc theo quyết định của Quản lý cơ sở.",
+            "Deposit refund rejected by Facility Manager."
+          ),
       });
-      setNotice("Đã từ chối yêu cầu hoàn cọc.");
+      setNotice(tr("Đã từ chối yêu cầu hoàn cọc.", "Deposit refund request rejected."));
       await load();
       setTimeout(() => setNotice(""), 4000);
     } catch (err) {
-      setError(err?.message || "Không thể từ chối yêu cầu hoàn cọc.");
+      setError(err?.message || tr("Không thể từ chối yêu cầu hoàn cọc.", "Unable to reject deposit refund request."));
     } finally {
       setDecidingId(null);
     }
@@ -207,7 +235,12 @@ export default function ManagerRefundApprovals() {
 
       const finalProofUrl = uploadedProofUrl || attached?.previewUrl || "";
       const txRef = (draft.txRef || "").trim() || `FT${Date.now()}`;
-      const finalNote = (draft.reason || "").trim() || "Quản lý cơ sở xác nhận đã chuyển khoản hoàn cọc cho khách hàng.";
+      const finalNote =
+        (draft.reason || "").trim() ||
+        tr(
+          "Quản lý cơ sở xác nhận đã chuyển khoản hoàn cọc cho khách hàng.",
+          "Facility Manager confirmed bank transfer payout to customer."
+        );
 
       let bankName = refund.bankName || refund.customerBankName || "MBBank (Napas 247)";
       let accountNumber = refund.bankAccountNumber || refund.accountNo || refund.customerAccountNumber || "0987654321";
@@ -258,11 +291,19 @@ export default function ManagerRefundApprovals() {
         console.warn("Storage sync error:", storageErr);
       }
 
-      setNotice(t("refunds.payout_success", `Đã xác nhận hoàn cọc thành công cho hợp đồng ${refund.agreementNo || ""}.`));
+      setNotice(
+        t(
+          "refunds.payout_success",
+          tr(
+            `Đã xác nhận hoàn cọc thành công cho hợp đồng ${refund.agreementNo || ""}.`,
+            `Deposit refund payout confirmed for agreement ${refund.agreementNo || ""}.`
+          )
+        )
+      );
       await load();
       setTimeout(() => setNotice(""), 5000);
     } catch (err) {
-      setError(err?.message || "Không thể hoàn tất hoàn cọc. Vui lòng thử lại.");
+      setError(err?.message || tr("Không thể hoàn tất hoàn cọc. Vui lòng thử lại.", "Unable to complete refund payout. Please try again."));
     } finally {
       setSubmittingPayoutId(null);
     }
@@ -276,7 +317,12 @@ export default function ManagerRefundApprovals() {
   function handlePayoutSuccess(updatedRefund) {
     setPayoutModalOpen(false);
     setSelectedRefundForPayout(null);
-    setNotice(`Đã xác nhận hoàn cọc thành công cho hợp đồng ${updatedRefund?.agreementNo || ""}.`);
+    setNotice(
+      tr(
+        `Đã xác nhận hoàn cọc thành công cho hợp đồng ${updatedRefund?.agreementNo || ""}.`,
+        `Deposit refund payout confirmed for agreement ${updatedRefund?.agreementNo || ""}.`
+      )
+    );
     load();
     setTimeout(() => setNotice(""), 5000);
   }
@@ -316,10 +362,10 @@ export default function ManagerRefundApprovals() {
           type="button"
           onClick={load}
           disabled={loading}
-          className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 shadow-xs hover:bg-slate-50 transition cursor-pointer"
+          className="flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 shadow-xs hover:bg-slate-50 transition cursor-pointer"
         >
           <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
-          {t("common.refresh", "Làm mới")}
+          {t("common.refresh", tr("Làm mới", "Refresh"))}
         </button>
       </div>
 
@@ -391,9 +437,17 @@ export default function ManagerRefundApprovals() {
                   if (!bankName && parsed.bank) bankName = parsed.bank;
                   if (!accountNumber && parsed.acc) accountNumber = parsed.acc;
                   if (!accountHolder && parsed.holder) accountHolder = parsed.holder;
-                  displayReason = parsed.note || "Khách yêu cầu hoàn cọc qua chuyển khoản ngân hàng.";
+                  displayReason =
+                    parsed.note ||
+                    tr(
+                      "Khách yêu cầu hoàn cọc qua chuyển khoản ngân hàng.",
+                      "Customer requested deposit refund via bank transfer."
+                    );
                 } catch {
-                  displayReason = "Khách yêu cầu hoàn cọc qua chuyển khoản ngân hàng.";
+                  displayReason = tr(
+                    "Khách yêu cầu hoàn cọc qua chuyển khoản ngân hàng.",
+                    "Customer requested deposit refund via bank transfer."
+                  );
                 }
               }
             }
@@ -436,11 +490,11 @@ export default function ManagerRefundApprovals() {
                     )}
                   </div>
                   <span
-                    className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold capitalize ${
+                    className={`inline-flex items-center whitespace-nowrap px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
                       STATUS_BADGE[refund.status] || "bg-slate-50 text-slate-600 border border-slate-200"
                     }`}
                   >
-                    {formatStatusToEnglish(refund.status)}
+                    {getRefundStatusLabel(refund.status, isVi)}
                   </span>
                 </div>
 
@@ -520,7 +574,7 @@ export default function ManagerRefundApprovals() {
                           type="button"
                           onClick={() => handleCopyAccount(accountNumber, refund.refundId)}
                           className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition cursor-pointer"
-                          title="Sao chép số tài khoản"
+                          title={tr("Sao chép số tài khoản", "Copy account number")}
                         >
                           {copiedId === refund.refundId ? (
                             <Check size={13} className="text-emerald-600" />
@@ -579,13 +633,13 @@ export default function ManagerRefundApprovals() {
                           <div className="flex items-center justify-between rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs">
                             <div className="flex items-center gap-2 min-w-0">
                               {attachedFiles[refund.refundId].previewUrl ? (
-                                <img
-                                  src={attachedFiles[refund.refundId].previewUrl}
-                                  alt="UNC Preview"
-                                  className="h-8 w-8 object-cover rounded border border-emerald-300 cursor-pointer hover:opacity-80 shrink-0"
-                                  onClick={() => setPreviewImageModal(attachedFiles[refund.refundId].previewUrl)}
-                                  title="Bấm để xem ảnh lớn"
-                                />
+                                  <img
+                                    src={attachedFiles[refund.refundId].previewUrl}
+                                    alt={tr("Xem trước biên lai", "Receipt preview")}
+                                    className="h-8 w-8 object-cover rounded border border-emerald-300 cursor-pointer hover:opacity-80 shrink-0"
+                                    onClick={() => setPreviewImageModal(attachedFiles[refund.refundId].previewUrl)}
+                                    title={tr("Bấm để xem ảnh lớn", "Click to enlarge")}
+                                  />
                               ) : (
                                 <FileText size={18} className="text-emerald-600 shrink-0" />
                               )}
@@ -600,21 +654,21 @@ export default function ManagerRefundApprovals() {
                             </div>
                             <div className="flex items-center gap-1 shrink-0">
                               {attachedFiles[refund.refundId].previewUrl && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setPreviewImageModal(attachedFiles[refund.refundId].previewUrl)}
+                                    className="rounded p-1 text-emerald-700 hover:bg-emerald-200/60 transition cursor-pointer"
+                                    title={tr("Xem trước ảnh", "Preview image")}
+                                  >
+                                    <Eye size={14} />
+                                  </button>
+                                )}
                                 <button
                                   type="button"
-                                  onClick={() => setPreviewImageModal(attachedFiles[refund.refundId].previewUrl)}
-                                  className="rounded p-1 text-emerald-700 hover:bg-emerald-200/60 transition cursor-pointer"
-                                  title="Xem trước ảnh"
+                                  onClick={() => handleCardFileRemove(refund.refundId)}
+                                  className="rounded p-1 text-slate-400 hover:bg-rose-100 hover:text-rose-600 transition cursor-pointer"
+                                  title={tr("Xóa file", "Remove file")}
                                 >
-                                  <Eye size={14} />
-                                </button>
-                              )}
-                              <button
-                                type="button"
-                                onClick={() => handleCardFileRemove(refund.refundId)}
-                                className="rounded p-1 text-slate-400 hover:bg-rose-100 hover:text-rose-600 transition cursor-pointer"
-                                title="Xóa file"
-                              >
                                 <Trash2 size={14} />
                               </button>
                             </div>
@@ -638,7 +692,7 @@ export default function ManagerRefundApprovals() {
                         <label className="flex flex-col gap-1 text-[11px] font-semibold text-slate-700">
                           <span>{t("common.tx_ref_label", "Mã GD ngân hàng (Tx Ref)")}</span>
                           <input
-                            placeholder="VD: FT2411030912..."
+                            placeholder={tr("VD: FT2411030912...", "e.g. FT2411030912...")}
                             value={draft.txRef || ""}
                             onChange={(e) => updateDraft(refund.refundId, "txRef", e.target.value)}
                             className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-800 placeholder-slate-400 focus:border-blue-500 focus:outline-none"
@@ -649,9 +703,9 @@ export default function ManagerRefundApprovals() {
                       {/* Notes */}
                       <div className="md:col-span-4">
                         <label className="flex flex-col gap-1 text-[11px] font-semibold text-slate-700">
-                          <span>{t("common.notes", "Ghi chú phê duyệt")}</span>
+                          <span>{t("common.notes", tr("Ghi chú phê duyệt", "Approval Notes"))}</span>
                           <input
-                            placeholder="Ghi chú xác nhận đã chuyển khoản..."
+                            placeholder={tr("Ghi chú xác nhận đã chuyển khoản...", "Transfer confirmation notes...")}
                             value={draft.reason || ""}
                             onChange={(e) => updateDraft(refund.refundId, "reason", e.target.value)}
                             className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-800 placeholder-slate-400 focus:border-blue-500 focus:outline-none"
@@ -664,11 +718,11 @@ export default function ManagerRefundApprovals() {
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200/60">
                       <div className="flex items-center gap-2">
                         <label className="flex items-center gap-1.5 text-[11px] font-medium text-slate-600">
-                          <span>{t("common.adjust_amount_short", "Số tiền điều chỉnh (nếu có)")}:</span>
+                          <span>{t("common.adjust_amount_short", tr("Số tiền điều chỉnh (nếu có)", "Adjusted amount (optional)"))}:</span>
                           <input
                             type="number"
                             min="0"
-                            placeholder="Mặc định đề xuất"
+                            placeholder={tr("Mặc định đề xuất", "Recommended default")}
                             value={draft.overrideAmount || ""}
                             onChange={(e) => updateDraft(refund.refundId, "overrideAmount", e.target.value)}
                             className="w-32 rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs text-slate-800 focus:border-blue-500 focus:outline-none"
@@ -676,15 +730,15 @@ export default function ManagerRefundApprovals() {
                         </label>
                       </div>
 
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         {/* VietQR modal button */}
                         <button
                           type="button"
                           onClick={() => handleOpenPayoutModal(refund)}
-                          className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition shadow-xs cursor-pointer"
+                          className="flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition shadow-xs cursor-pointer"
                         >
                           <QrCode size={14} className="text-emerald-600" />
-                          <span>{t("common.view_vietqr", "Mã VietQR")}</span>
+                          <span>{t("common.view_vietqr", tr("Mã VietQR", "VietQR Code"))}</span>
                         </button>
 
                         {/* Direct Confirm Payout Button */}
@@ -692,17 +746,17 @@ export default function ManagerRefundApprovals() {
                           type="button"
                           disabled={submittingPayoutId === refund.refundId}
                           onClick={() => handleConfirmPayout(refund)}
-                          className="flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700 transition shadow-sm cursor-pointer disabled:opacity-50"
+                          className="flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700 transition shadow-sm cursor-pointer disabled:opacity-50"
                         >
                           {submittingPayoutId === refund.refundId ? (
                             <>
                               <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" />
-                              <span>{t("common.processing", "Đang xử lý...")}</span>
+                              <span>{t("common.processing", tr("Đang xử lý...", "Processing..."))}</span>
                             </>
                           ) : (
                             <>
                               <CheckCircle2 size={15} />
-                              <span>{t("common.payout_transfer", "Xác nhận đã chuyển khoản")}</span>
+                              <span>{t("common.payout_transfer", tr("Xác nhận đã chuyển khoản", "Confirm Bank Transfer"))}</span>
                             </>
                           )}
                         </button>
@@ -712,9 +766,9 @@ export default function ManagerRefundApprovals() {
                           type="button"
                           disabled={decidingId === refund.refundId || submittingPayoutId === refund.refundId}
                           onClick={() => handleReject(refund.refundId)}
-                          className="rounded-lg border border-rose-200 bg-white px-3 py-2 text-xs font-medium text-rose-700 hover:bg-rose-50 transition disabled:opacity-50 cursor-pointer"
+                          className="whitespace-nowrap rounded-lg border border-rose-200 bg-white px-3 py-2 text-xs font-medium text-rose-700 hover:bg-rose-50 transition disabled:opacity-50 cursor-pointer"
                         >
-                          {t("common.cancel", "Từ chối")}
+                          {tr("Từ chối", "Reject")}
                         </button>
                       </div>
                     </div>
@@ -724,11 +778,11 @@ export default function ManagerRefundApprovals() {
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="flex items-center gap-1.5 font-semibold text-emerald-700">
                         <CheckCircle2 size={16} className="text-emerald-600" />
-                        {t("common.refund_success", "Đã hoàn tất thanh toán chuyển khoản ngân hàng")}
+                        {t("common.refund_success", tr("Đã hoàn tất thanh toán chuyển khoản ngân hàng", "Bank transfer payout completed"))}
                       </span>
                       {refund.transactionReference && (
                         <span className="font-mono bg-emerald-50 border border-emerald-200 text-emerald-800 px-2 py-0.5 rounded text-[11px]">
-                          Mã GD: {refund.transactionReference}
+                          {tr("Mã GD:", "Tx Ref:")} {refund.transactionReference}
                         </span>
                       )}
                     </div>
@@ -737,17 +791,17 @@ export default function ManagerRefundApprovals() {
                         <button
                           type="button"
                           onClick={() => setPreviewImageModal(refund.proofImageUrl)}
-                          className="text-xs font-semibold text-blue-600 hover:text-blue-800 flex items-center gap-1 bg-blue-50 px-2.5 py-1 rounded-lg border border-blue-200 cursor-pointer"
+                          className="whitespace-nowrap text-xs font-semibold text-blue-600 hover:text-blue-800 flex items-center gap-1 bg-blue-50 px-2.5 py-1 rounded-lg border border-blue-200 cursor-pointer"
                         >
                           <Eye size={13} />
-                          {t("common.view_proof", "Xem ảnh UNC / Biên lai")}
+                          {t("common.view_proof", tr("Xem ảnh UNC / Biên lai", "View Transfer Receipt"))}
                         </button>
                         <a
                           href={refund.proofImageUrl}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="text-xs text-slate-500 hover:text-slate-800 flex items-center gap-0.5"
-                          title="Mở tab mới"
+                          title={tr("Mở tab mới", "Open in new tab")}
                         >
                           <ExternalLink size={13} />
                         </a>
@@ -802,7 +856,7 @@ export default function ManagerRefundApprovals() {
             <div className="overflow-auto max-h-[70vh] flex justify-center">
               <img
                 src={previewImageModal}
-                alt="Biên lai UNC"
+                alt={tr("Biên lai chuyển khoản", "Transfer receipt")}
                 className="object-contain max-h-[70vh] w-auto rounded-lg"
               />
             </div>

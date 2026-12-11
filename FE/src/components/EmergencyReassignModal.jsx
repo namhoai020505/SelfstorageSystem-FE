@@ -5,7 +5,7 @@ import managerTicketService from "../api/managerTicketService";
 import staffFacilityService from "../api/staffFacilityService";
 
 // Tách mã kho và hậu tố trạng thái (ví dụ: "A-906-PENDING-INSPECT" -> code: "A-906", badge: "Chờ kiểm tra")
-function formatUnitCodeDisplay(rawCode) {
+function formatUnitCodeDisplay(rawCode, isVi = true) {
   if (!rawCode) return { code: "—", badge: null };
   const str = String(rawCode).trim();
   const match = str.match(/^(.*?)(?:-(PENDING-INSPECT|OCCUPIED|AVAILABLE|MAINTENANCE|CLEANING))$/i);
@@ -15,24 +15,43 @@ function formatUnitCodeDisplay(rawCode) {
     let badgeLabel = suffix;
     let badgeClass = "bg-slate-100 text-slate-700 border-slate-200";
     if (suffix === "PENDING-INSPECT") {
-      badgeLabel = "Chờ kiểm tra";
+      badgeLabel = isVi ? "Chờ kiểm tra" : "Pending Inspection";
       badgeClass = "bg-amber-100 text-amber-800 border-amber-300";
     } else if (suffix === "OCCUPIED") {
-      badgeLabel = "Đang thuê";
+      badgeLabel = isVi ? "Đang thuê" : "Occupied";
       badgeClass = "bg-blue-100 text-blue-800 border-blue-300";
     } else if (suffix === "AVAILABLE") {
-      badgeLabel = "Khả dụng";
+      badgeLabel = isVi ? "Khả dụng" : "Available";
       badgeClass = "bg-emerald-100 text-emerald-800 border-emerald-300";
     } else if (suffix === "MAINTENANCE") {
-      badgeLabel = "Bảo trì";
+      badgeLabel = isVi ? "Bảo trì" : "Maintenance";
       badgeClass = "bg-rose-100 text-rose-800 border-rose-300";
     } else if (suffix === "CLEANING") {
-      badgeLabel = "Đang dọn dẹp";
+      badgeLabel = isVi ? "Đang dọn dẹp" : "Cleaning";
       badgeClass = "bg-sky-100 text-sky-800 border-sky-300";
     }
     return { code, badge: { label: badgeLabel, className: badgeClass } };
   }
   return { code: str, badge: null };
+}
+
+function getReassignReasons(isVi) {
+  return [
+    { key: "severe", label: isVi ? "Sự cố hư hỏng nặng (Cần đổi kho)" : "Severe damage incident (Relocation required)" },
+    { key: "moisture", label: isVi ? "Kho bị ẩm mốc, thấm dột trần / sàn" : "Unit dampness, mold, or roof/floor leak" },
+    { key: "door", label: isVi ? "Kẹt cửa kho / Hỏng khóa không khắc phục tại chỗ được" : "Jammed door / broken lock unfixable on-site" },
+    { key: "maintenance", label: isVi ? "Lý do kỹ thuật / bảo trì định kỳ cơ sở" : "Technical / scheduled facility maintenance" },
+    { key: "other", label: isVi ? "Lý do khác (Nhập chi tiết)..." : "Other reason (Enter details)..." },
+  ];
+}
+
+function getRefundReasons(isVi) {
+  return [
+    { key: "out_of_units", label: isVi ? "Cơ sở hết kho thay thế sự cố, không thể tiếp tục bàn giao kho" : "No replacement units available at facility; unable to hand over" },
+    { key: "customer_declined", label: isVi ? "Khách hàng không đồng ý đổi sang loại kho khác do sự cố" : "Customer declined switching to a different unit type after incident" },
+    { key: "damaged_at_handover", label: isVi ? "Kho bị hỏng hóc nghiêm trọng tại thời điểm nhận kho" : "Unit severely damaged at move-in handover" },
+    { key: "other", label: isVi ? "Lý do khác (Nhập chi tiết)..." : "Other reason (Enter details)..." },
+  ];
 }
 
 // Trích xuất số diện tích (m²) từ chuỗi kích thước/tên loại kho
@@ -58,12 +77,16 @@ export default function EmergencyReassignModal({
   unitTypeId = null,
   oldUnitCode = null,
 }) {
-  const { t, translateStatus, formatCurrency } = useLanguage();
+  const { t, translateStatus, lang } = useLanguage();
+  const isVi = lang === "vi";
+  const tr = (vi, en) => (isVi ? vi : en);
+  const reassignReasonOptions = useMemo(() => getReassignReasons(isVi), [isVi]);
+  const refundReasonOptions = useMemo(() => getRefundReasons(isVi), [isVi]);
   const [allUnits, setAllUnits] = useState([]);
   const [loadingUnits, setLoadingUnits] = useState(false);
   const [allowCrossType, setAllowCrossType] = useState(false);
   const [selectedUnitId, setSelectedUnitId] = useState("");
-  const [reason, setReason] = useState("Sự cố hư hỏng nặng (Severe_Need_Relocation)");
+  const [reason, setReason] = useState("severe");
   const [customReason, setCustomReason] = useState("");
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -72,7 +95,7 @@ export default function EmergencyReassignModal({
 
   // Chế độ Hủy hợp đồng & Hoàn tiền 100%
   const [showRefundConfirm, setShowRefundConfirm] = useState(false);
-  const [refundReason, setRefundReason] = useState("Cơ sở hết kho thay thế sự cố, không thể tiếp tục bàn giao kho");
+  const [refundReason, setRefundReason] = useState("out_of_units");
   const [refundCustomReason, setRefundCustomReason] = useState("");
   const [refundNotes, setRefundNotes] = useState("");
   const [refundSubmitting, setRefundSubmitting] = useState(false);
@@ -119,8 +142,8 @@ export default function EmergencyReassignModal({
     ticket?.unitId;
 
   const formattedOldUnit = useMemo(
-    () => formatUnitCodeDisplay(effectiveOldUnitCode),
-    [effectiveOldUnitCode]
+    () => formatUnitCodeDisplay(effectiveOldUnitCode, isVi),
+    [effectiveOldUnitCode, isVi]
   );
 
   // Resolve target unit type ID
@@ -144,7 +167,7 @@ export default function EmergencyReassignModal({
         setAllUnits(Array.isArray(units) ? units : []);
       })
       .catch((err) => {
-        if (active) setError(err.message || "Không thể tải danh sách ô kho tại cơ sở.");
+        if (active) setError(err.message || tr("Không thể tải danh sách ô kho tại cơ sở.", "Unable to load facility units."));
       })
       .finally(() => {
         if (active) setLoadingUnits(false);
@@ -254,11 +277,12 @@ export default function EmergencyReassignModal({
       setRefundNotes("");
       setAllowCrossType(false);
       if (ticket?.reportNote) {
-        setReason("Sự cố hư hỏng nặng (Severe_Need_Relocation)");
+        setReason("severe");
         setNotes(ticket.reportNote);
       } else {
-        setReason("Sự cố hư hỏng nặng (Severe_Need_Relocation)");
+        setReason("severe");
       }
+      setRefundReason("out_of_units");
     }
   }, [isOpen, ticket]);
 
@@ -267,18 +291,19 @@ export default function EmergencyReassignModal({
   async function handleSubmit(e) {
     e.preventDefault();
     if (!effectiveAgreementId) {
-      setError("Không tìm thấy mã hợp đồng để thực hiện đổi kho.");
+      setError(tr("Không tìm thấy mã hợp đồng để thực hiện đổi kho.", "Missing agreement ID to reassign unit."));
       return;
     }
 
     if (!selectedUnitId) {
-      setError("Vui lòng chọn một ô kho thay thế để điều chuyển.");
+      setError(tr("Vui lòng chọn một ô kho thay thế để điều chuyển.", "Please select a replacement unit."));
       return;
     }
 
-    const finalReason = reason === "other" ? customReason.trim() : reason;
+    const selectedReasonObj = reassignReasonOptions.find((opt) => opt.key === reason);
+    const finalReason = reason === "other" ? customReason.trim() : (selectedReasonObj?.label || reason);
     if (!finalReason) {
-      setError("Vui lòng nhập lý do điều chuyển (Reason).");
+      setError(tr("Vui lòng nhập lý do điều chuyển.", "Please enter a reassignment reason."));
       return;
     }
 
@@ -288,7 +313,7 @@ export default function EmergencyReassignModal({
     const selectedUnit = displayUnits.find(
       (u) => String(u.unitId || u.id) === String(selectedUnitId)
     );
-    const newUnitCode = selectedUnit?.unitCode || `Unit #${selectedUnitId}`;
+    const newUnitCode = selectedUnit?.unitCode || tr(`Kho #${selectedUnitId}`, `Unit #${selectedUnitId}`);
 
     try {
       const payload = {
@@ -313,7 +338,7 @@ export default function EmergencyReassignModal({
         onSuccess(outputResult);
       }
     } catch (err) {
-      setError(err.message || "Không thể thực hiện đổi ô kho khẩn cấp.");
+      setError(err.message || tr("Không thể thực hiện đổi ô kho khẩn cấp.", "Unable to complete emergency unit reassignment."));
     } finally {
       setSubmitting(false);
     }
@@ -322,13 +347,14 @@ export default function EmergencyReassignModal({
   async function handleEmergencyCancelRefund(e) {
     e.preventDefault();
     if (!effectiveAgreementId) {
-      setError("Không tìm thấy mã hợp đồng để hủy và hoàn tiền.");
+      setError(tr("Không tìm thấy mã hợp đồng để hủy và hoàn tiền.", "Missing agreement ID to cancel and refund."));
       return;
     }
 
-    const finalRefundReason = refundReason === "other" ? refundCustomReason.trim() : refundReason;
+    const selectedRefundObj = refundReasonOptions.find((opt) => opt.key === refundReason);
+    const finalRefundReason = refundReason === "other" ? refundCustomReason.trim() : (selectedRefundObj?.label || refundReason);
     if (!finalRefundReason) {
-      setError("Vui lòng nhập lý do hủy hợp đồng & hoàn tiền.");
+      setError(tr("Vui lòng nhập lý do hủy hợp đồng & hoàn tiền.", "Please enter a cancellation & refund reason."));
       return;
     }
 
@@ -349,7 +375,7 @@ export default function EmergencyReassignModal({
         onSuccess({ cancelled: true, ...result });
       }
     } catch (err) {
-      setError(err.message || "Không thể thực hiện hủy hợp đồng và hoàn tiền.");
+      setError(err.message || tr("Không thể thực hiện hủy hợp đồng và hoàn tiền.", "Unable to cancel agreement and issue refund."));
     } finally {
       setRefundSubmitting(false);
     }
@@ -372,14 +398,20 @@ export default function EmergencyReassignModal({
               </span>
               <h2 id="emergency-reassign-modal-title" className="text-base font-extrabold text-rose-900">
                 {showRefundConfirm
-                  ? "Hủy hợp đồng & Hoàn tiền 100% (Emergency Full Refund)"
-                  : "Đổi kho khẩn cấp (Emergency Reassign)"}
+                  ? tr("Hủy hợp đồng & Hoàn tiền 100%", "Emergency Cancel & 100% Full Refund")
+                  : tr("Đổi kho khẩn cấp", "Emergency Unit Reassignment")}
               </h2>
             </div>
             <p className="mt-1 text-xs text-slate-500">
               {showRefundConfirm
-                ? "Phương án xử lý khẩn cấp khi cơ sở hết kho thay thế hoặc khách không đồng ý đổi loại kho."
-                : "Điều phối chuyển kho tương đương cùng cơ sở cho khách hàng (0 VNĐ)."}
+                ? tr(
+                    "Phương án xử lý khẩn cấp khi cơ sở hết kho thay thế hoặc khách không đồng ý đổi loại kho.",
+                    "Emergency fallback when no replacement units remain or the customer declines switching unit types."
+                  )
+                : tr(
+                    "Điều phối chuyển kho tương đương cùng cơ sở cho khách hàng (0 VNĐ).",
+                    "Relocate customer to an equivalent unit within the same facility (0 VND)."
+                  )}
             </p>
           </div>
           <button
@@ -398,35 +430,36 @@ export default function EmergencyReassignModal({
             <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-amber-950 space-y-2.5 shadow-xs">
               <div className="flex items-center gap-2 font-bold text-amber-900 text-sm">
                 <span className="material-symbols-outlined text-amber-600 text-[22px]">assignment_turned_in</span>
-                <span>{t("tickets.cancel_and_refund_success", "Hủy hợp đồng & Duyệt hoàn tiền 100% thành công!")}</span>
+                <span>{t("tickets.cancel_and_refund_success", tr("Hủy hợp đồng & Duyệt hoàn tiền 100% thành công!", "Agreement cancelled & 100% refund approved!"))}</span>
               </div>
               <p className="text-amber-900 leading-relaxed">
-                {t("tickets.agreement_cancelled", "Hệ thống đã hủy hợp đồng")} <strong>#{refundSuccessResult.agreementNo || effectiveAgreementNo}</strong> {t("tickets.and_auto_refund_100", "và tự động phê duyệt hoàn trả 100% với số tiền")} <strong>{(refundSuccessResult.totalRefundAmount || 0).toLocaleString("vi-VN")} VNĐ</strong> 
+                {t("tickets.agreement_cancelled", tr("Hệ thống đã hủy hợp đồng", "Cancelled agreement"))}{" "}
+                <strong>#{refundSuccessResult.agreementNo || effectiveAgreementNo}</strong>{" "}
+                {t("tickets.and_auto_refund_100", tr("và tự động phê duyệt hoàn trả 100% với số tiền", "and auto-approved a 100% refund of"))}{" "}
+                <strong>{(refundSuccessResult.totalRefundAmount || 0).toLocaleString(isVi ? "vi-VN" : "en-US")} {isVi ? "VNĐ" : "VND"}</strong>
               </p>
 
               <div className="grid grid-cols-2 gap-2 border-t border-amber-200 pt-2.5">
                 <div>
-                  <span className="text-slate-500 block text-[11px]">Kho sự cố:</span>
-                  <strong className="text-rose-800 text-sm">Kho {refundSuccessResult.unitCode || formattedOldUnit.code}</strong>
-                  <span className="block text-[10px] text-rose-600 font-semibold">→ Trạng thái: MAINTENANCE</span>
+                  <span className="text-slate-500 block text-[11px]">{tr("Kho sự cố:", "Affected Unit:")}</span>
+                  <strong className="text-rose-800 text-sm">{tr("Kho", "Unit")} {refundSuccessResult.unitCode || formattedOldUnit.code}</strong>
+                  <span className="block text-[10px] text-rose-600 font-semibold">→ {tr("Trạng thái: BẢO TRÌ", "Status: MAINTENANCE")}</span>
                 </div>
                 <div>
-                  <span className="text-slate-500 block text-[11px]">Trạng thái hợp đồng:</span>
+                  <span className="text-slate-500 block text-[11px]">{tr("Trạng thái hợp đồng:", "Agreement Status:")}</span>
                   <strong className="text-amber-800 text-sm">{translateStatus("cancelled")}</strong>
-                  <span className="block text-[10px] text-amber-700 font-semibold">→ Đã gửi thông báo cho khách</span>
+                  <span className="block text-[10px] text-amber-700 font-semibold">→ {tr("Đã gửi thông báo cho khách", "Customer notified")}</span>
                 </div>
               </div>
-
-              
             </div>
 
             <div className="flex justify-end pt-2">
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-lg bg-amber-800 hover:bg-amber-900 px-4 py-2 font-bold text-white text-xs shadow-xs transition cursor-pointer"
+                className="whitespace-nowrap rounded-lg bg-amber-800 hover:bg-amber-900 px-4 py-2 font-bold text-white text-xs shadow-xs transition cursor-pointer"
               >
-                Đóng
+                {tr("Đóng", "Close")}
               </button>
             </div>
           </div>
@@ -436,38 +469,41 @@ export default function EmergencyReassignModal({
             <div className="rounded-2xl border border-emerald-300 bg-emerald-50 p-4 text-emerald-950 space-y-2.5 shadow-xs">
               <div className="flex items-center gap-2 font-bold text-emerald-800 text-sm">
                 <span className="material-symbols-outlined text-emerald-600 text-[22px]">task_alt</span>
-                <span>{t("tickets.reassign_success", "Đổi kho khẩn cấp thành công!")}</span>
+                <span>{t("tickets.reassign_success", tr("Đổi kho khẩn cấp thành công!", "Emergency reassignment completed!"))}</span>
               </div>
               <p className="text-emerald-900 leading-relaxed">
-                {t("modal.new_qr_activated", "Mã QR Gate Pass mới đã được kích hoạt.")}
+                {t("modal.new_qr_activated", tr("Mã QR Gate Pass mới đã được kích hoạt.", "New Gate Pass QR code has been activated."))}
               </p>
 
               <div className="grid grid-cols-2 gap-2 border-t border-emerald-200 pt-2.5">
                 <div>
-                  <span className="text-slate-500 block text-[11px]">Kho cũ (Đã thu hồi):</span>
-                  <strong className="text-rose-800 text-sm">Kho {successResult.oldUnitCode}</strong>
-                  <span className="block text-[10px] text-rose-600 font-semibold">→ Trạng thái: MAINTENANCE</span>
+                  <span className="text-slate-500 block text-[11px]">{tr("Kho cũ (Đã thu hồi):", "Old Unit (Revoked):")}</span>
+                  <strong className="text-rose-800 text-sm">{tr("Kho", "Unit")} {successResult.oldUnitCode}</strong>
+                  <span className="block text-[10px] text-rose-600 font-semibold">→ {tr("Trạng thái: BẢO TRÌ", "Status: MAINTENANCE")}</span>
                 </div>
                 <div>
-                  <span className="text-slate-500 block text-[11px]">Kho mới thay thế:</span>
-                  <strong className="text-emerald-800 text-sm">Kho {successResult.newUnitCode}</strong>
-                  <span className="block text-[10px] text-emerald-600 font-semibold">→ Trạng thái: OCCUPIED</span>
+                  <span className="text-slate-500 block text-[11px]">{tr("Kho mới thay thế:", "New Replacement Unit:")}</span>
+                  <strong className="text-emerald-800 text-sm">{tr("Kho", "Unit")} {successResult.newUnitCode}</strong>
+                  <span className="block text-[10px] text-emerald-600 font-semibold">→ {tr("Trạng thái: ĐANG THUÊ", "Status: OCCUPIED")}</span>
                 </div>
               </div>
 
               {/* Thông tin mã PIN / QR mới */}
               <div className="mt-2 rounded-xl bg-white p-3 border border-emerald-200 space-y-1.5">
                 <span className="text-[11px] font-bold text-slate-700 block">
-                  Mã truy cập điện tử mới cấp cho khách hàng:
+                  {tr("Mã truy cập điện tử mới cấp cho khách hàng:", "New digital access credentials issued to customer:")}
                 </span>
                 <div className="flex items-center justify-between">
-                  <span className="text-xs text-slate-600">Mã PIN mở khóa:</span>
+                  <span className="text-xs text-slate-600">{tr("Mã PIN mở khóa:", "Unlock PIN Code:")}</span>
                   <span className="font-mono text-base font-extrabold text-blue-600 bg-blue-50 px-2.5 py-0.5 rounded-lg border border-blue-200">
                     {successResult.newPin}
                   </span>
                 </div>
                 <div className="text-[11px] text-slate-500 pt-1">
-                  Mã QR Gate Pass mới đã được kích hoạt và đồng bộ lên ứng dụng của khách hàng.
+                  {tr(
+                    "Mã QR Gate Pass mới đã được kích hoạt và đồng bộ lên ứng dụng của khách hàng.",
+                    "The new Gate Pass QR code is active and synced to the customer's app."
+                  )}
                 </div>
               </div>
             </div>
@@ -476,9 +512,9 @@ export default function EmergencyReassignModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-lg bg-emerald-700 hover:bg-emerald-800 px-4 py-2 font-bold text-white text-xs shadow-xs transition cursor-pointer"
+                className="whitespace-nowrap rounded-lg bg-emerald-700 hover:bg-emerald-800 px-4 py-2 font-bold text-white text-xs shadow-xs transition cursor-pointer"
               >
-                Đóng
+                {tr("Đóng", "Close")}
               </button>
             </div>
           </div>
@@ -488,16 +524,43 @@ export default function EmergencyReassignModal({
             <div className="rounded-xl border border-rose-300 bg-rose-50/80 p-3.5 space-y-2 text-rose-950">
               <div className="flex items-center gap-1.5 font-bold text-rose-900">
                 <span className="material-symbols-outlined text-[18px] text-rose-600">warning</span>
-                <span>Phương án Hủy hợp đồng &amp; Hoàn trả 100% tiền</span>
+                <span>{tr("Phương án Hủy hợp đồng & Hoàn trả 100% tiền", "Cancel Agreement & 100% Full Refund")}</span>
               </div>
               <p className="text-xs text-rose-800 leading-relaxed">
-                Áp dụng khi cơ sở <strong>hết sạch ô kho thay thế</strong> hoặc khách hàng không đồng ý đổi sang loại kho khác. Hệ thống sẽ tự động:
+                {isVi ? (
+                  <>Áp dụng khi cơ sở <strong>hết sạch ô kho thay thế</strong> hoặc khách hàng không đồng ý đổi sang loại kho khác. Hệ thống sẽ tự động:</>
+                ) : (
+                  <>Use when the facility has <strong>no replacement units left</strong> or the customer declines another unit type. The system will automatically:</>
+                )}
               </p>
               <ul className="list-disc pl-5 space-y-1 text-[11px] text-rose-900">
-                <li>Chuyển ô kho gặp sự cố sang trạng thái <strong>MAINTENANCE</strong> (bảo trì).</li>
-                <li>Hủy hợp đồng <strong>#{effectiveAgreementNo}</strong> (Chuyển sang <strong>{translateStatus("cancelled")}</strong>).</li>
-                <li>Thu hồi toàn bộ mã PIN / QR mở cửa hiện có của khách.</li>
-                <li>Tự động lập và phê duyệt hoàn trả <strong>100% số tiền</strong> đã thanh toán của hợp đồng này.</li>
+                <li>
+                  {isVi ? (
+                    <>Chuyển ô kho gặp sự cố sang trạng thái <strong>MAINTENANCE</strong> (bảo trì).</>
+                  ) : (
+                    <>Set the damaged unit status to <strong>MAINTENANCE</strong>.</>
+                  )}
+                </li>
+                <li>
+                  {isVi ? (
+                    <>Hủy hợp đồng <strong>#{effectiveAgreementNo}</strong> (Chuyển sang <strong>{translateStatus("cancelled")}</strong>).</>
+                  ) : (
+                    <>Cancel agreement <strong>#{effectiveAgreementNo}</strong> (Status: <strong>{translateStatus("cancelled")}</strong>).</>
+                  )}
+                </li>
+                <li>
+                  {tr(
+                    "Thu hồi toàn bộ mã PIN / QR mở cửa hiện có của khách.",
+                    "Revoke all active PIN / QR access credentials for the customer."
+                  )}
+                </li>
+                <li>
+                  {isVi ? (
+                    <>Tự động lập và phê duyệt hoàn trả <strong>100% số tiền</strong> đã thanh toán của hợp đồng này.</>
+                  ) : (
+                    <>Automatically create and approve a <strong>100% refund</strong> of all payments for this agreement.</>
+                  )}
+                </li>
               </ul>
             </div>
 
@@ -505,20 +568,20 @@ export default function EmergencyReassignModal({
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-1.5 text-[11px]">
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <span className="text-slate-500">Khách hàng:</span>{" "}
+                  <span className="text-slate-500">{tr("Khách hàng:", "Customer:")}</span>{" "}
                   <strong className="text-slate-900">{effectiveCustomerName}</strong>
                 </div>
                 <div>
-                  <span className="text-slate-500">Số điện thoại:</span>{" "}
+                  <span className="text-slate-500">{tr("Số điện thoại:", "Phone:")}</span>{" "}
                   <strong className="text-slate-900">{effectiveCustomerPhone}</strong>
                 </div>
                 <div>
-                  <span className="text-slate-500">Hợp đồng:</span>{" "}
+                  <span className="text-slate-500">{tr("Hợp đồng:", "Agreement:")}</span>{" "}
                   <strong className="text-slate-900 font-mono">{effectiveAgreementNo}</strong>
                 </div>
                 <div>
-                  <span className="text-slate-500">Kho sự cố:</span>{" "}
-                  <strong className="text-rose-700 font-bold">Kho {formattedOldUnit.code}</strong>
+                  <span className="text-slate-500">{tr("Kho sự cố:", "Affected Unit:")}</span>{" "}
+                  <strong className="text-rose-700 font-bold">{tr("Kho", "Unit")} {formattedOldUnit.code}</strong>
                 </div>
               </div>
             </div>
@@ -526,17 +589,18 @@ export default function EmergencyReassignModal({
             {/* Lý do hủy hợp đồng */}
             <div>
               <label className="block font-bold text-slate-800 uppercase tracking-wide mb-1">
-                Lý do hủy hợp đồng &amp; Hoàn cọc 100% *
+                {tr("Lý do hủy hợp đồng & Hoàn cọc 100% *", "Cancellation & 100% Refund Reason *")}
               </label>
               <SelectDropdown
                 value={refundReason}
                 onChange={(e) => setRefundReason(e.target.value)}
                 className="w-full rounded-xl border border-slate-200 bg-white p-2.5 text-xs text-slate-900 outline-none focus:border-rose-500 mb-2"
               >
-                <option value="Cơ sở hết kho thay thế sự cố, không thể tiếp tục bàn giao kho">Cơ sở hết kho thay thế sự cố, không thể tiếp tục bàn giao kho</option>
-                <option value="Khách hàng không đồng ý đổi sang loại kho khác do sự cố">Khách hàng không đồng ý đổi sang loại kho khác do sự cố</option>
-                <option value="Kho bị hỏng hóc nghiêm trọng tại thời điểm nhận kho">Kho bị hỏng hóc nghiêm trọng tại thời điểm nhận kho</option>
-                <option value="other">Lý do khác (Nhập chi tiết)...</option>
+                {refundReasonOptions.map((opt) => (
+                  <option key={opt.key} value={opt.key}>
+                    {opt.label}
+                  </option>
+                ))}
               </SelectDropdown>
 
               {refundReason === "other" && (
@@ -545,7 +609,7 @@ export default function EmergencyReassignModal({
                   required
                   value={refundCustomReason}
                   onChange={(e) => setRefundCustomReason(e.target.value)}
-                  placeholder="Nhập lý do hủy và hoàn tiền cụ thể..."
+                  placeholder={tr("Nhập lý do hủy và hoàn tiền cụ thể...", "Enter specific cancellation & refund reason...")}
                   className="w-full rounded-xl border border-slate-200 bg-white p-2.5 text-xs text-slate-900 outline-none focus:border-rose-500"
                 />
               )}
@@ -554,13 +618,13 @@ export default function EmergencyReassignModal({
             {/* Ghi chú thêm */}
             <div>
               <label className="block font-semibold text-slate-700 mb-1">
-                Ghi chú phê duyệt hoàn tiền (Notes):
+                {tr("Ghi chú phê duyệt hoàn tiền:", "Refund Approval Notes:")}
               </label>
               <textarea
                 rows={2}
                 value={refundNotes}
                 onChange={(e) => setRefundNotes(e.target.value)}
-                placeholder="Ghi chú thêm về thông tin tài khoản hoặc biên bản xử lý..."
+                placeholder={tr("Ghi chú thêm về thông tin tài khoản hoặc biên bản xử lý...", "Additional notes on payout account or incident report...")}
                 className="w-full rounded-xl border border-slate-200 bg-slate-50/50 p-2.5 text-xs text-slate-900 outline-none focus:border-rose-500 focus:bg-white"
               />
             </div>
@@ -572,7 +636,7 @@ export default function EmergencyReassignModal({
             )}
 
             {/* Footer Buttons for Cancel & Refund */}
-            <div className="flex items-center justify-between border-t border-slate-100 pt-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
               <button
                 type="button"
                 disabled={refundSubmitting}
@@ -580,19 +644,23 @@ export default function EmergencyReassignModal({
                   setShowRefundConfirm(false);
                   setError("");
                 }}
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
+                className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[16px]">arrow_back</span>
-                <span>Quay lại đổi kho</span>
+                <span>{tr("Quay lại đổi kho", "Back to Reassign")}</span>
               </button>
 
               <button
                 type="submit"
                 disabled={!effectiveAgreementId || refundSubmitting}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 px-4 py-2 font-bold text-white shadow-xs transition disabled:opacity-50 cursor-pointer"
+                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-rose-600 hover:bg-rose-700 px-4 py-2 font-bold text-white shadow-xs transition disabled:opacity-50 cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[16px]">cancel_presentation</span>
-                <span>{refundSubmitting ? "Đang hủy & hoàn tiền..." : "Xác nhận Hủy HĐ & Hoàn tiền 100%"}</span>
+                <span>
+                  {refundSubmitting
+                    ? tr("Đang hủy & hoàn tiền...", "Cancelling & refunding...")
+                    : tr("Xác nhận Hủy HĐ & Hoàn tiền 100%", "Confirm Cancel & 100% Refund")}
+                </span>
               </button>
             </div>
           </form>
@@ -603,8 +671,15 @@ export default function EmergencyReassignModal({
               <div role="alert" className="rounded-xl border border-rose-300 bg-rose-50 p-3 text-rose-800 text-xs flex items-start gap-2 shadow-xs">
                 <span className="material-symbols-outlined text-rose-600 text-[18px] shrink-0 mt-0.5">error</span>
                 <div>
-                  <strong className="block font-bold">Không tìm thấy mã hợp đồng hợp lệ (Missing Agreement ID)</strong>
-                  <span>Ticket sự cố này chưa được liên kết với một Hợp đồng thuê hợp lệ. Vui lòng kiểm tra lại trước khi thực hiện đổi kho khẩn cấp hoặc hủy hoàn tiền.</span>
+                  <strong className="block font-bold">
+                    {tr("Không tìm thấy mã hợp đồng hợp lệ", "Missing Valid Agreement ID")}
+                  </strong>
+                  <span>
+                    {tr(
+                      "Ticket sự cố này chưa được liên kết với một Hợp đồng thuê hợp lệ. Vui lòng kiểm tra lại trước khi thực hiện đổi kho khẩn cấp hoặc hủy hoàn tiền.",
+                      "This incident ticket is not linked to a valid rental agreement. Please verify before reassigning or refunding."
+                    )}
+                  </span>
                 </div>
               </div>
             )}
@@ -613,27 +688,27 @@ export default function EmergencyReassignModal({
             <div className="rounded-xl border border-rose-200 bg-rose-50/70 p-3.5 space-y-2 text-rose-950">
               <div className="flex items-center gap-1.5 font-bold text-rose-900">
                 <span className="material-symbols-outlined text-[16px] text-rose-600">info</span>
-                <span>Thông tin hợp đồng &amp; Ô kho hiện tại:</span>
+                <span>{tr("Thông tin hợp đồng & Ô kho hiện tại:", "Current Agreement & Unit Info:")}</span>
               </div>
               <div className="grid grid-cols-2 gap-2 text-[11px]">
                 <div>
-                  <span className="text-slate-500">Khách hàng:</span>{" "}
+                  <span className="text-slate-500">{tr("Khách hàng:", "Customer:")}</span>{" "}
                   <strong className="text-slate-900">{effectiveCustomerName}</strong>
                 </div>
                 <div>
-                  <span className="text-slate-500">Số điện thoại:</span>{" "}
+                  <span className="text-slate-500">{tr("Số điện thoại:", "Phone:")}</span>{" "}
                   <strong className="text-slate-900">{effectiveCustomerPhone}</strong>
                 </div>
                 <div>
-                  <span className="text-slate-500">Hợp đồng:</span>{" "}
+                  <span className="text-slate-500">{tr("Hợp đồng:", "Agreement:")}</span>{" "}
                   <strong className="text-slate-900 font-mono">{effectiveAgreementNo}</strong>
                 </div>
                 <div>
-                  <span className="text-slate-500">Kho hiện tại:</span>{" "}
-                  <strong className="text-rose-700 font-bold">Kho {formattedOldUnit.code}</strong>
+                  <span className="text-slate-500">{tr("Kho hiện tại:", "Current Unit:")}</span>{" "}
+                  <strong className="text-rose-700 font-bold">{tr("Kho", "Unit")} {formattedOldUnit.code}</strong>
                   {formattedOldUnit.badge && (
                     <span
-                      className={`ml-1.5 inline-block px-1.5 py-0.5 rounded text-[10px] font-semibold border ${formattedOldUnit.badge.className}`}
+                      className={`ml-1.5 inline-block whitespace-nowrap px-1.5 py-0.5 rounded text-[10px] font-semibold border ${formattedOldUnit.badge.className}`}
                     >
                       {formattedOldUnit.badge.label}
                     </span>
@@ -646,7 +721,7 @@ export default function EmergencyReassignModal({
                     edit_note
                   </span>
                   <div>
-                    <span className="font-semibold text-rose-800 mr-1">Ghi chú từ Staff:</span>
+                    <span className="font-semibold text-rose-800 mr-1">{tr("Ghi chú từ Staff:", "Staff Note:")}</span>
                     <span>{ticket.reportNote}</span>
                   </div>
                 </div>
@@ -655,9 +730,9 @@ export default function EmergencyReassignModal({
 
             {/* Dropdown kho mới & Tùy chọn Mở rộng */}
             <div className="space-y-2">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <label className="block font-bold text-slate-800 uppercase tracking-wide">
-                  Chọn ô kho mới thay thế (Available) *
+                  {tr("Chọn ô kho mới thay thế (Khả dụng) *", "Select Replacement Unit (Available) *")}
                 </label>
                 {availableSameTypeUnits.length > 0 && (
                   <button
@@ -665,28 +740,38 @@ export default function EmergencyReassignModal({
                     onClick={() => setAllowCrossType((prev) => !prev)}
                     className="text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 underline cursor-pointer"
                   >
-                    {allowCrossType ? "Thu gọn về kho cùng loại" : "+ Mở rộng chọn kho khác / nâng cấp"}
+                    {allowCrossType
+                      ? tr("Thu gọn về kho cùng loại", "Show same unit type only")
+                      : tr("+ Mở rộng chọn kho khác / nâng cấp", "+ Expand to other types / upgrades")}
                   </button>
                 )}
               </div>
 
               {loadingUnits ? (
-                <p className="text-slate-400 italic">Đang tải danh sách kho trống tại cơ sở...</p>
+                <p className="text-slate-400 italic">{tr("Đang tải danh sách kho trống tại cơ sở...", "Loading available units...")}</p>
               ) : (
                 <>
                   {availableSameTypeUnits.length === 0 && !allowCrossType && (
                     <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-amber-900 text-xs space-y-2">
                       <div className="flex items-center gap-1.5 font-bold">
                         <span className="material-symbols-outlined text-[18px] text-amber-600">warning</span>
-                        <span>Hiện không còn ô kho khả dụng cùng loại (UnitTypeId{currentUnitTypeId ? `: #${currentUnitTypeId}` : ""})</span>
+                        <span>
+                          {tr(
+                            `Hiện không còn ô kho khả dụng cùng loại (UnitTypeId${currentUnitTypeId ? `: #${currentUnitTypeId}` : ""})`,
+                            `No available units of the same type (UnitTypeId${currentUnitTypeId ? `: #${currentUnitTypeId}` : ""})`
+                          )}
+                        </span>
                       </div>
                       <p className="text-[11px] text-amber-800">
-                        Cơ sở đã hết kho trống cùng loại với kho của khách. Bấm nút bên dưới để mở rộng tìm kho khác hoặc nâng cấp miễn phí.
+                        {tr(
+                          "Cơ sở đã hết kho trống cùng loại với kho của khách. Bấm tùy chọn bên dưới để mở rộng tìm kho khác hoặc nâng cấp miễn phí.",
+                          "No available units match the customer's current type. Enable the option below to pick another type or offer a free upgrade."
+                        )}
                       </p>
                     </div>
                   )}
 
-                  {/* Nút gạt / Checkbox Mở rộng theo yêu cầu đề bài */}
+                  {/* Nút gạt / Checkbox Mở rộng */}
                   <label className="flex items-start gap-2.5 p-2.5 rounded-xl border border-indigo-200 bg-indigo-50/60 cursor-pointer hover:bg-indigo-50 transition">
                     <input
                       type="checkbox"
@@ -696,17 +781,27 @@ export default function EmergencyReassignModal({
                     />
                     <div className="text-[11px]">
                       <span className="font-bold text-indigo-950 block">
-                        Mở rộng: Cho phép chọn ô kho loại khác / lớn hơn tại cơ sở
+                        {tr(
+                          "Mở rộng: Cho phép chọn ô kho loại khác / lớn hơn tại cơ sở",
+                          "Expand: Allow selecting another unit type / larger unit at this facility"
+                        )}
                       </span>
                       <span className="text-indigo-700">
-                        Hỗ trợ đổi ngang 0 VNĐ do sự cố không thể bàn giao ô kho cùng loại (Ưu tiên ô kho diện tích lớn hơn).
+                        {tr(
+                          "Hỗ trợ đổi ngang 0 VNĐ do sự cố không thể bàn giao ô kho cùng loại (Ưu tiên ô kho diện tích lớn hơn).",
+                          "Supports 0 VND relocation when no same-type unit is available (prioritizes larger floor area)."
+                        )}
                       </span>
                     </div>
                   </label>
 
                   {displayUnits.length === 0 ? (
                     <div className="rounded-xl border border-rose-300 bg-rose-50 p-3 text-rose-900 text-xs">
-                      Cơ sở này hiện không còn bất kỳ ô kho trống (Available) nào để thay thế! Vui lòng chọn phương án <strong>Hủy HĐ &amp; Hoàn tiền 100%</strong>.
+                      {isVi ? (
+                        <>Cơ sở này hiện không còn bất kỳ ô kho trống nào để thay thế! Vui lòng chọn phương án <strong>Hủy HĐ &amp; Hoàn tiền 100%</strong>.</>
+                      ) : (
+                        <>No available units remain at this facility! Please use <strong>Cancel Agreement &amp; 100% Refund</strong>.</>
+                      )}
                     </div>
                   ) : (
                     <SelectDropdown
@@ -723,16 +818,19 @@ export default function EmergencyReassignModal({
                         const area = extractAreaNumber(unit);
                         let badgeTag = "";
                         if (isSame) {
-                          badgeTag = "[Cùng loại]";
+                          badgeTag = tr("[Cùng loại]", "[Same Type]");
                         } else if (area >= currentArea && currentArea > 0) {
-                          badgeTag = `✨ Miễn phí nâng cấp (${area}m²)`;
+                          badgeTag = tr(`✨ Miễn phí nâng cấp (${area}m²)`, `✨ Free Upgrade (${area}m²)`);
                         } else {
-                          badgeTag = `[Đổi ngang loại khác${area > 0 ? ` - ${area}m²` : ""}]`;
+                          badgeTag = tr(
+                            `[Đổi ngang loại khác${area > 0 ? ` - ${area}m²` : ""}]`,
+                            `[Cross-Type Swap${area > 0 ? ` - ${area}m²` : ""}]`
+                          );
                         }
 
                         return (
                           <option key={unitId} value={unitId}>
-                            Kho {unit.unitCode} · {unit.unitTypeName || unit.type || "Tiêu chuẩn"} {unit.dimensions ? `(${unit.dimensions})` : ""} · Tầng {unit.floorNumber || "1"} — {badgeTag}
+                            {tr("Kho", "Unit")} {unit.unitCode} · {unit.unitTypeName || unit.type || tr("Tiêu chuẩn", "Standard")} {unit.dimensions ? `(${unit.dimensions})` : ""} · {tr("Tầng", "Floor")} {unit.floorNumber || "1"} — {badgeTag}
                           </option>
                         );
                       })}
@@ -742,21 +840,21 @@ export default function EmergencyReassignModal({
               )}
             </div>
 
-            {/* Nhập Reason (lý do điều chuyển) */}
+            {/* Nhập Reason */}
             <div>
               <label className="block font-bold text-slate-800 uppercase tracking-wide mb-1">
-                Lý do điều chuyển (Reason) *
+                {tr("Lý do điều chuyển *", "Reassignment Reason *")}
               </label>
               <SelectDropdown
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 className="w-full rounded-xl border border-slate-200 bg-white p-2.5 text-xs text-slate-900 outline-none focus:border-zinc-900 dark:border-zinc-100 mb-2"
               >
-                <option value="Sự cố hư hỏng nặng (Severe_Need_Relocation)">Sự cố hư hỏng nặng (Severe_Need_Relocation)</option>
-                <option value="Kho bị ẩm mốc, thấm dột trần / sàn">Kho bị ẩm mốc, thấm dột trần / sàn</option>
-                <option value="Kẹt cửa kho / Hỏng khóa không khắc phục tại chỗ được">Kẹt cửa kho / Hỏng khóa không khắc phục tại chỗ được</option>
-                <option value="Lý do kỹ thuật / bảo trì định kỳ cơ sở">Lý do kỹ thuật / bảo trì định kỳ cơ sở</option>
-                <option value="other">Lý do khác (Nhập chi tiết)...</option>
+                {reassignReasonOptions.map((opt) => (
+                  <option key={opt.key} value={opt.key}>
+                    {opt.label}
+                  </option>
+                ))}
               </SelectDropdown>
 
               {reason === "other" && (
@@ -765,7 +863,7 @@ export default function EmergencyReassignModal({
                   required
                   value={customReason}
                   onChange={(e) => setCustomReason(e.target.value)}
-                  placeholder="Nhập lý do điều chuyển cụ thể..."
+                  placeholder={tr("Nhập lý do điều chuyển cụ thể...", "Enter specific reassignment reason...")}
                   className="w-full rounded-xl border border-slate-200 bg-white p-2.5 text-xs text-slate-900 outline-none focus:border-zinc-900 dark:border-zinc-100"
                 />
               )}
@@ -774,29 +872,35 @@ export default function EmergencyReassignModal({
             {/* Ghi chú thêm */}
             <div>
               <label className="block font-semibold text-slate-700 mb-1">
-                Ghi chú bổ sung (Notes):
+                {tr("Ghi chú bổ sung:", "Additional Notes:")}
               </label>
               <textarea
                 rows={2}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                placeholder="Ghi chú thêm về hiện trạng hoặc chỉ dẫn cho khách..."
+                placeholder={tr("Ghi chú thêm về hiện trạng hoặc chỉ dẫn cho khách...", "Additional condition notes or customer instructions...")}
                 className="w-full rounded-xl border border-slate-200 bg-slate-50/50 p-2.5 text-xs text-slate-900 outline-none focus:border-zinc-900 dark:border-zinc-100 focus:bg-white"
               />
             </div>
 
-            {/* Cam kết / Xác nhận chuẩn:
-                “Chi phí chuyển đổi: 0 VNĐ – Giữ nguyên hạn hợp đồng & tiền cọc – Tự động cấp mã PIN/QR mới” */}
+            {/* Cam kết / Xác nhận */}
             <div className="rounded-xl border border-emerald-300 bg-emerald-50/90 p-3.5 space-y-1.5 text-emerald-950">
               <div className="flex items-center gap-1.5 font-bold text-emerald-900">
                 <span className="material-symbols-outlined text-[18px] text-emerald-600">verified</span>
-                <span>Xác nhận điều chuyển:</span>
+                <span>{tr("Xác nhận điều chuyển:", "Reassignment Guarantee:")}</span>
               </div>
               <p className="text-xs font-semibold text-emerald-800 leading-relaxed">
-                “Chi phí chuyển đổi: 0 VNĐ – Giữ nguyên hạn hợp đồng &amp; tiền cọc – Tự động cấp mã PIN/QR mới”
+                {tr(
+                  "“Chi phí chuyển đổi: 0 VNĐ – Giữ nguyên hạn hợp đồng & tiền cọc – Tự động cấp mã PIN/QR mới”",
+                  "“Relocation fee: 0 VND – Existing contract term & deposit unchanged – New PIN/QR issued automatically”"
+                )}
               </p>
               <p className="text-[11px] text-slate-600 border-t border-emerald-200/80 pt-1.5">
-                Kho cũ sẽ tự động chuyển sang <strong className="text-rose-700">MAINTENANCE</strong> (bảo trì) và kho mới chuyển sang <strong className="text-emerald-700">OCCUPIED</strong> (đang thuê).
+                {isVi ? (
+                  <>Kho cũ sẽ tự động chuyển sang <strong className="text-rose-700">MAINTENANCE</strong> (bảo trì) và kho mới chuyển sang <strong className="text-emerald-700">OCCUPIED</strong> (đang thuê).</>
+                ) : (
+                  <>The old unit will automatically switch to <strong className="text-rose-700">MAINTENANCE</strong> and the new unit to <strong className="text-emerald-700">OCCUPIED</strong>.</>
+                )}
               </p>
             </div>
 
@@ -807,7 +911,7 @@ export default function EmergencyReassignModal({
             )}
 
             {/* Footer Buttons */}
-            <div className="flex items-center justify-between border-t border-slate-100 pt-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
               {/* Nút dự phòng: Hủy HĐ & Hoàn tiền 100% khi hết kho thay thế */}
               <button
                 type="button"
@@ -815,11 +919,14 @@ export default function EmergencyReassignModal({
                   setError("");
                   setShowRefundConfirm(true);
                 }}
-                className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 px-3 py-1.5 font-bold text-[11px] transition cursor-pointer"
-                title="Sử dụng khi cơ sở hết kho thay thế hoặc khách không đồng ý đổi kho"
+                className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 px-3 py-1.5 font-bold text-[11px] transition cursor-pointer"
+                title={tr(
+                  "Sử dụng khi cơ sở hết kho thay thế hoặc khách không đồng ý đổi kho",
+                  "Use when no replacement unit is available or the customer declines swapping"
+                )}
               >
                 <span className="material-symbols-outlined text-[15px] text-amber-700">cancel</span>
-                <span>⚠️ Hết kho thay thế — Hủy HĐ &amp; Hoàn tiền 100%</span>
+                <span>{tr("⚠️ Hết kho thay thế — Hủy HĐ & Hoàn tiền 100%", "⚠️ No Units Left — Cancel & 100% Refund")}</span>
               </button>
 
               <div className="flex items-center gap-2">
@@ -828,18 +935,18 @@ export default function EmergencyReassignModal({
                   type="button"
                   disabled={submitting}
                   onClick={onClose}
-                  className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
+                  className="whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
                 >
-                  Hủy
+                  {tr("Hủy", "Cancel")}
                 </button>
                 <button
                   id="btn-confirm-emergency-reassign"
                   type="submit"
                   disabled={!effectiveAgreementId || submitting || !selectedUnitId || displayUnits.length === 0}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 px-4 py-2 font-bold text-white shadow-xs transition disabled:opacity-50 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-rose-600 hover:bg-rose-700 px-4 py-2 font-bold text-white shadow-xs transition disabled:opacity-50 cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-[16px]">published_with_changes</span>
-                  <span>{submitting ? "Đang xử lý..." : "Xác nhận đổi kho khẩn cấp"}</span>
+                  <span>{submitting ? tr("Đang xử lý...", "Processing...") : tr("Xác nhận đổi kho khẩn cấp", "Confirm Emergency Reassign")}</span>
                 </button>
               </div>
             </div>

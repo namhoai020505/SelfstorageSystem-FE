@@ -19,13 +19,16 @@ function cleanCity(city) {
  * Right: Portal destination for page-level actions (e.g. Refresh, tab toggles).
  */
 export function FacilitySwitcher() {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
+  const isVi = lang === "vi";
   const { facilities, facilityId, setFacilityId, loading, error } = useManagerFacility();
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-4 py-2.5 lg:px-8">
       <div className="flex items-center gap-2">
-        <span className="text-xs font-semibold text-slate-500 dark:text-zinc-400">Facility:</span>
+        <span className="text-xs font-semibold text-slate-500 dark:text-zinc-400">
+          {isVi ? "Cơ sở:" : "Facility:"}
+        </span>
         {loading ? (
           <span className="text-xs text-slate-400 dark:text-zinc-500">{t("common.loading", "Đang tải cơ sở...")}</span>
         ) : error ? (

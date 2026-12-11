@@ -67,7 +67,9 @@ function parseReasonAndBank(rawReason) {
 }
 
 export default function StaffMoveOuts() {
-  const { t, translateStatus } = useLanguage();
+  const { t, translateStatus, lang } = useLanguage();
+  const isVi = lang === "vi";
+  const tr = (vi, en) => (isVi ? vi : en);
   const [query, setQuery] = useState(() => ({ date: today() }));
   const [date, setDate] = useState(query.date);
   const [facilityId, setFacilityId] = useState("");
@@ -81,7 +83,7 @@ export default function StaffMoveOuts() {
     let active = true;
     staffMoveOutService.getMoveOuts(query)
       .then((data) => { if (active && request === generation.current) setItems(data); })
-      .catch((err) => { if (active && request === generation.current) setError(err.status === 403 ? "You do not have permission to view these move-out requests." : err.message || "Unable to load move-out requests."); })
+      .catch((err) => { if (active && request === generation.current) setError(err.status === 403 ? tr("Bạn không có quyền xem các yêu cầu trả kho này.", "You do not have permission to view these move-out requests.") : err.message || tr("Không thể tải danh sách yêu cầu trả kho.", "Unable to load move-out requests.")); })
       .finally(() => { if (active && request === generation.current) setLoading(false); });
     return () => { active = false; };
   }, [query]);
@@ -108,7 +110,7 @@ export default function StaffMoveOuts() {
           <button type="submit" className="rounded-lg bg-zinc-900 text-white px-4 py-2 font-semibold text-white">{t("common.filter", "Lọc")}</button>
           <button type="button" onClick={() => { const currentDate = today(); setDate(currentDate); load({ facilityId, date: currentDate }); }} className="rounded-lg border px-4 py-2">{t("common.today", "Hôm nay")}</button>
         </form>
-        <section aria-label="Move-out requests" aria-busy={loading} className="mt-5">
+        <section aria-label={tr("Danh sách yêu cầu trả kho", "Move-out requests")} aria-busy={loading} className="mt-5">
           {loading ? <p role="status">{t("common.loading", "Đang tải...")}</p> : error ? <div role="alert" className="rounded-xl bg-white p-4 text-red-600"><p>{error}</p><button type="button" onClick={() => load(query)} className="mt-2 underline">{t("common.refresh", "Thử lại")}</button></div> : items.length === 0 ? <p className="rounded-xl border bg-white p-8 text-center">{t("common.no_data", "Không có dữ liệu")}</p> : <>
             <p className="mb-3 text-sm text-[#58657a]">{items.length} {t("staff.moveout_tab", "Trả kho")} · {query.date}</p>
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -120,9 +122,9 @@ export default function StaffMoveOuts() {
                     <div>
                       <div className="flex flex-wrap justify-between gap-2 border-b border-slate-100 pb-2.5">
                         <h2 className="font-bold text-slate-900">
-                          {code !== "—" ? `${t("common.unit", "Ô kho")} ${code}` : (item.agreementNo ? `HĐ #${item.agreementNo}` : "—")}
+                          {code !== "—" ? `${t("common.unit", tr("Ô kho", "Unit"))} ${code}` : (item.agreementNo ? `${tr("HĐ", "Agr.")} #${item.agreementNo}` : "—")}
                         </h2>
-                        <span className="rounded-full bg-[#eef4ff] px-2 py-1 text-xs">{translateStatus(item.status)}</span>
+                        <span className="whitespace-nowrap rounded-full bg-[#eef4ff] px-2 py-1 text-xs">{translateStatus(item.status)}</span>
                       </div>
                       <dl className="mt-3 space-y-2">
                         {[[t("common.customer", "Khách hàng"), item.customerName || item.customerId], [t("common.agreement", "Hợp đồng"), item.agreementNo || item.agreementId], [t("common.facility", "Cơ sở"), item.facilityId], [t("moveout.moveout_date", "Ngày trả kho"), item.requestedMoveOutDate]].map(([label, value]) => <div key={label}><dt className="text-xs text-[#58657a]">{label}</dt><dd className="break-words font-medium">{value ?? "—"}</dd></div>)}

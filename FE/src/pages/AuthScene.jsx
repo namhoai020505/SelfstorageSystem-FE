@@ -95,6 +95,7 @@ export default function AuthScene() {
   const { googleLogin } = useAuth();
   const { t, lang } = useLanguage();
   const isVi = lang === "vi";
+  const tr = (vi, en) => (isVi ? vi : en);
 
   const isRegister = location.pathname.startsWith("/register");
   const direction = isRegister ? 1 : -1;
@@ -130,7 +131,7 @@ export default function AuthScene() {
         navigate(getDefaultRouteForUser(user));
       }, 700);
     } catch (err) {
-      setGoogleError(err?.message || "Google sign-in failed. Please try again.");
+      setGoogleError(err?.message || tr("Đăng nhập Google thất bại. Vui lòng thử lại.", "Google sign-in failed. Please try again."));
     } finally {
       setGoogleLoading(false);
     }
@@ -198,7 +199,10 @@ export default function AuthScene() {
       setGoogleError(
         t(
           "auth.google_init_error",
-          "Google Sign-In đang khởi động. Vui lòng thử lại sau vài giây hoặc kiểm tra kết nối mạng."
+          tr(
+            "Google Sign-In đang khởi động. Vui lòng thử lại sau vài giây hoặc kiểm tra kết nối mạng.",
+            "Google Sign-In is initializing. Please try again in a few seconds or check your network connection."
+          )
         )
       );
       return;
@@ -223,7 +227,10 @@ export default function AuthScene() {
           setGoogleError(
             t(
               "auth.google_origin_warning",
-              `Đăng nhập Google bị chặn: Nguồn truy cập (${currentOrigin}) chưa được cấp quyền trong Google Cloud Console. Hãy thử truy cập bằng ${altOrigin} hoặc đăng nhập trực tiếp bằng Email/Mật khẩu bên dưới.`
+              tr(
+                `Đăng nhập Google bị chặn: Nguồn truy cập (${currentOrigin}) chưa được cấp quyền trong Google Cloud Console. Hãy thử truy cập bằng ${altOrigin} hoặc đăng nhập trực tiếp bằng Email/Mật khẩu bên dưới.`,
+                `Google Sign-In blocked: Origin (${currentOrigin}) is not authorized in Google Cloud Console. Try ${altOrigin} or sign in directly with Email/Password below.`
+              )
             )
           );
         }
@@ -636,7 +643,7 @@ export default function AuthScene() {
                                 type="button"
                                 aria-pressed={showForgotNewPassword}
                                 onClick={() => setShowForgotNewPassword((prev) => !prev)}
-                                aria-label={showForgotNewPassword ? "Hide password" : "Show password"}
+                                aria-label={showForgotNewPassword ? tr("Ẩn mật khẩu", "Hide password") : tr("Hiện mật khẩu", "Show password")}
                                 className="absolute right-2.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-zinc-400 hover:bg-zinc-200/70 hover:text-zinc-800 dark:hover:bg-zinc-800 dark:hover:text-zinc-200 transition cursor-pointer"
                               >
                                 {showForgotNewPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -668,7 +675,7 @@ export default function AuthScene() {
                                 type="button"
                                 aria-pressed={showForgotConfirmNewPassword}
                                 onClick={() => setShowForgotConfirmNewPassword((prev) => !prev)}
-                                aria-label={showForgotConfirmNewPassword ? "Hide password" : "Show password"}
+                                aria-label={showForgotConfirmNewPassword ? tr("Ẩn mật khẩu", "Hide password") : tr("Hiện mật khẩu", "Show password")}
                                 className="absolute right-2.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-zinc-400 hover:bg-zinc-200/70 hover:text-zinc-800 dark:hover:bg-zinc-800 dark:hover:text-zinc-200 transition cursor-pointer"
                               >
                                 {showForgotConfirmNewPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -892,7 +899,7 @@ export default function AuthScene() {
                               type="button"
                               aria-pressed={showLoginPassword}
                               onClick={() => setShowLoginPassword((prev) => !prev)}
-                              aria-label={showLoginPassword ? "Hide password" : "Show password"}
+                              aria-label={showLoginPassword ? tr("Ẩn mật khẩu", "Hide password") : tr("Hiện mật khẩu", "Show password")}
                               className="absolute right-2.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-zinc-400 hover:bg-zinc-200/70 hover:text-zinc-800 dark:hover:bg-zinc-800 dark:hover:text-zinc-200 transition cursor-pointer"
                             >
                               {showLoginPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -1216,7 +1223,7 @@ export default function AuthScene() {
                                   type="button"
                                   aria-pressed={showRegisterPassword}
                                   onClick={() => setShowRegisterPassword((prev) => !prev)}
-                                  aria-label={showRegisterPassword ? "Hide password" : "Show password"}
+                                  aria-label={showRegisterPassword ? tr("Ẩn mật khẩu", "Hide password") : tr("Hiện mật khẩu", "Show password")}
                                   className="absolute right-2.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-zinc-400 hover:bg-zinc-200/70 hover:text-zinc-800 dark:hover:bg-zinc-800 dark:hover:text-zinc-200 transition cursor-pointer"
                                 >
                                   {showRegisterPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -1249,7 +1256,7 @@ export default function AuthScene() {
                                   type="button"
                                   aria-pressed={showConfirmPassword}
                                   onClick={() => setShowConfirmPassword((prev) => !prev)}
-                                  aria-label={showConfirmPassword ? "Hide password" : "Show password"}
+                                  aria-label={showConfirmPassword ? tr("Ẩn mật khẩu", "Hide password") : tr("Hiện mật khẩu", "Show password")}
                                   className="absolute right-2.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-zinc-400 hover:bg-zinc-200/70 hover:text-zinc-800 dark:hover:bg-zinc-800 dark:hover:text-zinc-200 transition cursor-pointer"
                                 >
                                   {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -1394,25 +1401,25 @@ export default function AuthScene() {
               © {new Date().getFullYear()} Three Knight. {t("auth.all_rights_reserved", "Bảo lưu mọi quyền.")}
             </span>
           </div>
-          <div className="flex items-center gap-3 text-[12px] text-zinc-600 dark:text-zinc-400">
-            <Link to="/" className="transition hover:text-zinc-950 dark:hover:text-white hover:underline">
+          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[12px] text-zinc-600 dark:text-zinc-400">
+            <Link to="/" className="transition hover:text-zinc-950 dark:hover:text-white hover:underline whitespace-nowrap">
               {isVi ? "Giới thiệu" : "About"}
             </Link>
             <span aria-hidden="true">•</span>
-            <Link to="/units" className="transition hover:text-zinc-950 dark:hover:text-white hover:underline">
+            <Link to="/units" className="transition hover:text-zinc-950 dark:hover:text-white hover:underline whitespace-nowrap">
               {isVi ? "Thuê ô kho" : "Rent a Unit"}
             </Link>
             <span aria-hidden="true">•</span>
-            <Link to="/support" className="transition hover:text-zinc-950 dark:hover:text-white hover:underline">
-              {t("auth.help_center", "Trung tâm trợ giúp")}
+            <Link to="/support" className="transition hover:text-zinc-950 dark:hover:text-white hover:underline whitespace-nowrap">
+              {t("auth.help_center", tr("Trung tâm trợ giúp", "Help Center"))}
             </Link>
             <span aria-hidden="true">•</span>
-            <Link to="/support?topic=terms" className="transition hover:text-zinc-950 dark:hover:text-white hover:underline">
-              {t("auth.terms_service", "Điều khoản dịch vụ")}
+            <Link to="/support?topic=terms" className="transition hover:text-zinc-950 dark:hover:text-white hover:underline whitespace-nowrap">
+              {t("auth.terms_service", tr("Điều khoản dịch vụ", "Terms of Service"))}
             </Link>
             <span aria-hidden="true">•</span>
-            <Link to="/support?topic=privacy" className="transition hover:text-zinc-950 dark:hover:text-white hover:underline">
-              {t("auth.privacy_policy", "Chính sách bảo mật")}
+            <Link to="/support?topic=privacy" className="transition hover:text-zinc-950 dark:hover:text-white hover:underline whitespace-nowrap">
+              {t("auth.privacy_policy", tr("Chính sách bảo mật", "Privacy Policy"))}
             </Link>
           </div>
         </div>

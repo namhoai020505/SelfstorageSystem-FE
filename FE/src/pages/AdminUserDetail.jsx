@@ -21,19 +21,52 @@ import AdminUserRolesForm from "../components/AdminUserRolesForm";
 import AdminStaffAssignmentForm from "../components/AdminStaffAssignmentForm";
 import adminStaffAssignmentService from "../api/adminStaffAssignmentService";
 
-const dateFormat = new Intl.DateTimeFormat("en-US", { dateStyle: "short", timeStyle: "short" });
-const date = (value) => {
-  if (!value) return "—";
-  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
-  const parsed = new Date(value);
-  return Number.isNaN(parsed.getTime()) ? "—" : dateFormat.format(parsed);
-};
-
-const statusLabel = (value) =>
-  ({ active: "Active", disabled: "Disabled", locked: "Locked" }[value] || value);
-
 export default function AdminUserDetail() {
-  const { t, translateStatus } = useLanguage();
+  const { t, lang, formatDate, formatCurrency } = useLanguage();
+  const isVi = lang === "vi";
+  const tr = (vi, en) => (isVi ? vi : en);
+
+  const formatDateTime = (value) => {
+    if (!value) return "—";
+    if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+    const parsed = new Date(value);
+    return Number.isNaN(parsed.getTime())
+      ? "—"
+      : formatDate(parsed, { dateStyle: "short", timeStyle: "short" });
+  };
+
+  const getStatusLabel = (value) => {
+    const map = {
+      active: tr("Đang hoạt động", "Active"),
+      disabled: tr("Đã vô hiệu hóa", "Disabled"),
+      locked: tr("Đã khóa", "Locked"),
+    };
+    return map[String(value || "").toLowerCase()] || value || "—";
+  };
+
+  const getRoleLabel = (roleObj) => {
+    const code = String(roleObj?.code || "").toLowerCase();
+    const map = {
+      system_administrator: tr("Quản trị hệ thống", "System Administrator"),
+      business_operations_manager: tr("Quản lý vận hành", "Business Operations Manager"),
+      facility_manager: tr("Quản lý cơ sở", "Facility Manager"),
+      facility_staff: tr("Nhân viên cơ sở", "Facility Staff"),
+      storage_customer: tr("Khách hàng", "Customer"),
+      customer: tr("Khách hàng", "Customer"),
+    };
+    return map[code] || roleObj?.displayName || roleObj?.code || "—";
+  };
+
+  const getLoginResultLabel = (value) => {
+    const map = {
+      succeeded: tr("Thành công", "Succeeded"),
+      failed: tr("Thất bại", "Failed"),
+      locked: tr("Bị khóa", "Locked"),
+      blocked: tr("Bị chặn", "Blocked"),
+    };
+    return map[String(value || "").toLowerCase()] || value || "—";
+  };
+
   const { id } = useParams();
   const [activeTab, setActiveTab] = useState("overview"); // "overview" | "logins"
   const [attempt, setAttempt] = useState(0);
@@ -58,7 +91,11 @@ export default function AdminUserDetail() {
   const [roleNotice, setRoleNotice] = useState(null);
   const validId = /^[1-9]\d*$/.test(id || "");
   const loading = validId && (result?.id !== id || result?.attempt !== attempt);
-  const error = !validId ? "Invalid user ID." : loading ? "" : result?.error;
+  const error = !validId
+    ? tr("Mã người dùng không hợp lệ.", "Invalid user ID.")
+    : loading
+    ? ""
+    : result?.error;
   const user = !loading && !error ? result?.data : null;
 
   useEffect(() => {
@@ -73,7 +110,10 @@ export default function AdminUserDetail() {
           setResult({
             id,
             attempt,
-            error: err.status === 404 ? "User account not found." : err.message || "Failed to load user information.",
+            error:
+              err.status === 404
+                ? tr("Không tìm thấy tài khoản người dùng.", "User account not found.")
+                : err.message || tr("Không thể tải thông tin người dùng.", "Failed to load user information."),
           });
       }
     );
@@ -92,14 +132,15 @@ export default function AdminUserDetail() {
     code === "facility_staff" || code === "facility_manager" || code === "staff" || code === "manager"
   );
 
-  const isCustomerOnly =
-    userRoleCodes.some((code) => code.includes("customer")) && !isFacilityStaffOrManager;
-
   async function removeAssignment(assignment) {
     if (deletePending.current || savingStatus || savingRoles || savingAssignment) return;
+    const branchLabel = assignment.facilityName || assignment.facilityCode || assignment.facilityId;
     if (
       !window.confirm(
-        `Remove facility assignment for ${assignment.facilityName || assignment.facilityCode || assignment.facilityId}?`
+        tr(
+          `Thu hồi phân công cơ sở ${branchLabel}?`,
+          `Remove facility assignment for ${branchLabel}?`
+        )
       )
     )
       return;
@@ -113,7 +154,10 @@ export default function AdminUserDetail() {
         setDeleteMessage({
           id,
           error: true,
-          text: err.status === 404 ? "Assignment no longer exists. Please refresh." : err.message || "Failed to remove assignment.",
+          text:
+            err.status === 404
+              ? tr("Phân công không còn tồn tại. Vui lòng làm mới trang.", "Assignment no longer exists. Please refresh.")
+              : err.message || tr("Không thể thu hồi phân công.", "Failed to remove assignment."),
         });
       return;
     } finally {
@@ -138,7 +182,11 @@ export default function AdminUserDetail() {
           }
         : current
     );
-    setDeleteMessage({ id, error: false, text: "Facility assignment removed successfully." });
+    setDeleteMessage({
+      id,
+      error: false,
+      text: tr("Đã thu hồi phân công cơ sở thành công.", "Facility assignment removed successfully."),
+    });
     setTimeout(() => setDeleteMessage(null), 3500);
   }
 
@@ -147,28 +195,28 @@ export default function AdminUserDetail() {
   return (
     <div className="reference-dashboard max-w-7xl mx-auto">
       {/* Top Toolbar */}
-      <div className="reference-toolbar mb-4">
+      <div className="reference-toolbar mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <Link
             to="/admin-users"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-blue-600 mb-1.5 transition"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-zinc-400 hover:text-blue-600 dark:hover:text-blue-400 mb-1.5 transition"
           >
-            <ArrowLeft size={14} /> {t("admin.back_to_users", "Back to User Directory")}
+            <ArrowLeft size={14} /> {tr("Quay lại danh bạ người dùng", "Back to User Directory")}
           </Link>
-          <div className="flex items-center gap-3">
-            <h1>{t("admin.account_details", "Account Details")}</h1>
+          <div className="flex flex-wrap items-center gap-3">
+            <h1>{tr("Chi tiết tài khoản", "Account Details")}</h1>
             {user && (
               <span
-                className={`reference-status ${
+                className={`reference-status whitespace-nowrap ${
                   user.status === "active" ? "active" : user.status === "locked" ? "maintenance" : "inactive"
                 }`}
               >
-                {statusLabel(user.status)}
+                {getStatusLabel(user.status)}
               </span>
             )}
           </div>
         </div>
-        <div className="reference-toolbar-actions">
+        <div className="reference-toolbar-actions flex flex-wrap items-center gap-2">
           <button
             type="button"
             disabled={loading || !validId || savingStatus || savingRoles || assignmentBusy}
@@ -176,41 +224,41 @@ export default function AdminUserDetail() {
               setDeleteMessage(null);
               setAttempt((v) => v + 1);
             }}
-            className="reference-button-secondary"
+            className="reference-button-secondary whitespace-nowrap"
           >
             <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
-            {t("common.refresh", "Refresh")}
+            {tr("Làm mới", "Refresh")}
           </button>
         </div>
       </div>
 
       {/* Tabs Bar */}
       {user && (
-        <div className="flex items-center gap-2 border-b border-slate-200 mb-5">
+        <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 dark:border-zinc-800 mb-5">
           <button
             type="button"
             onClick={() => setActiveTab("overview")}
-            className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold transition border-b-2 -mb-px ${
+            className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold transition border-b-2 -mb-px cursor-pointer whitespace-nowrap ${
               activeTab === "overview"
-                ? "border-blue-600 text-blue-600"
-                : "border-transparent text-slate-500 hover:text-slate-800"
+                ? "border-blue-600 text-blue-600 dark:text-blue-400"
+                : "border-transparent text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-zinc-200"
             }`}
           >
             <Shield size={14} />
-            <span>{t("admin.manage_roles", "Vai trò & Phân quyền")}</span>
+            <span>{tr("Vai trò & Phân quyền", "Roles & Permissions")}</span>
           </button>
           <button
             type="button"
             onClick={() => setActiveTab("logins")}
-            className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold transition border-b-2 -mb-px ${
+            className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold transition border-b-2 -mb-px cursor-pointer whitespace-nowrap ${
               activeTab === "logins"
-                ? "border-blue-600 text-blue-600"
-                : "border-transparent text-slate-500 hover:text-slate-800"
+                ? "border-blue-600 text-blue-600 dark:text-blue-400"
+                : "border-transparent text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-zinc-200"
             }`}
           >
             <Calendar size={14} />
-            <span>{t("admin.login_activity", "Nhật ký đăng nhập")}</span>
-            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600">
+            <span>{tr("Nhật ký đăng nhập", "Login Activity")}</span>
+            <span className="rounded-full bg-slate-100 dark:bg-zinc-800 px-2 py-0.5 text-[10px] font-bold text-slate-600 dark:text-zinc-300">
               {loginCount}
             </span>
           </button>
@@ -218,18 +266,30 @@ export default function AdminUserDetail() {
       )}
 
       {roleNotice === id && (
-        <div role="status" className="mb-4 flex items-center gap-2 rounded-lg bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-800 border border-emerald-200">
-          <span>Role updated successfully. User must sign in again to receive new permissions.</span>
+        <div
+          role="status"
+          className="mb-4 flex items-center gap-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 px-4 py-3 text-xs font-semibold text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800/60"
+        >
+          <span>
+            {tr(
+              "Cập nhật vai trò thành công. Người dùng cần đăng nhập lại để áp dụng quyền mới.",
+              "Role updated successfully. User must sign in again to receive new permissions."
+            )}
+          </span>
         </div>
       )}
 
-      {loading && <p className="py-8 text-center text-xs text-slate-500">{t("common.loading", "Đang tải thông tin...")}</p>}
+      {loading && (
+        <p className="py-8 text-center text-xs text-slate-500 dark:text-zinc-400">
+          {tr("Đang tải thông tin tài khoản...", "Loading user details...")}
+        </p>
+      )}
 
       {error && (
         <div role="alert" className="reference-error mb-5">
           <AlertTriangle size={20} />
           <div>
-            <strong>{t("common.error", "Lỗi tải thông tin")}</strong>
+            <strong>{tr("Lỗi tải thông tin", "Error Loading Details")}</strong>
             <p>{error}</p>
           </div>
         </div>
@@ -240,77 +300,87 @@ export default function AdminUserDetail() {
           {/* Consolidated Header Profile Card */}
           <section className="reference-card mb-5 p-5">
             <div className="grid gap-6 lg:grid-cols-12">
-              {/* Left Column: {t("admin.account_details", "Account Details")} Grid */}
-              <div className="lg:col-span-7 xl:col-span-8 border-b lg:border-b-0 lg:border-r border-slate-100 pb-5 lg:pb-0 lg:pr-6">
+              {/* Left Column: Account Details Grid */}
+              <div className="lg:col-span-7 xl:col-span-8 border-b lg:border-b-0 lg:border-r border-slate-100 dark:border-zinc-800 pb-5 lg:pb-0 lg:pr-6">
                 <div className="flex items-center gap-3 mb-4">
-                  <div className="grid h-10 w-10 place-items-center rounded-lg bg-blue-50 text-blue-600 font-bold text-base border border-blue-100">
-                    {(isFacilityStaffOrManager ? (employee?.fullName || customer?.fullName || user.email) : (customer?.fullName || employee?.fullName || user.email)).charAt(0).toUpperCase()}
+                  <div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 font-bold text-base border border-blue-100 dark:border-blue-900/60">
+                    {(isFacilityStaffOrManager
+                      ? employee?.fullName || customer?.fullName || user.email
+                      : customer?.fullName || employee?.fullName || user.email
+                    )
+                      .charAt(0)
+                      .toUpperCase()}
                   </div>
-                  <div>
-                    <h2 className="text-base font-bold text-slate-900 leading-tight">
-                      {isFacilityStaffOrManager ? (employee?.fullName || customer?.fullName || "Account Profile") : (customer?.fullName || employee?.fullName || "Account Profile")}
+                  <div className="min-w-0">
+                    <h2 className="text-base font-bold text-slate-900 dark:text-zinc-100 leading-tight truncate">
+                      {isFacilityStaffOrManager
+                        ? employee?.fullName || customer?.fullName || tr("Hồ sơ tài khoản", "Account Profile")
+                        : customer?.fullName || employee?.fullName || tr("Hồ sơ tài khoản", "Account Profile")}
                     </h2>
-                    <p className="text-xs text-slate-500 font-mono">
-                      User ID: #{user.id} · Created {date(user.createdAt)}
+                    <p className="text-xs text-slate-500 dark:text-zinc-400 font-mono">
+                      {tr(
+                        `Mã người dùng: #${user.id} · Tạo lúc ${formatDateTime(user.createdAt)}`,
+                        `User ID: #${user.id} · Created ${formatDateTime(user.createdAt)}`
+                      )}
                     </p>
                   </div>
                 </div>
 
                 <div className="grid gap-3 sm:grid-cols-2 text-xs">
-                  <div className="rounded-lg bg-slate-50 p-2.5 border border-slate-100">
-                    <span className="text-[11px] font-semibold text-slate-400 block mb-0.5 flex items-center gap-1">
-                      <Mail size={12} /> Email Address
+                  <div className="rounded-lg bg-slate-50 dark:bg-zinc-900/60 p-2.5 border border-slate-100 dark:border-zinc-800">
+                    <span className="text-[11px] font-semibold text-slate-400 dark:text-zinc-400 mb-0.5 flex items-center gap-1">
+                      <Mail size={12} /> {tr("Địa chỉ Email", "Email Address")}
                     </span>
-                    <strong className="text-slate-800 font-semibold break-all">{user.email}</strong>
+                    <strong className="text-slate-800 dark:text-zinc-100 font-semibold break-all">{user.email}</strong>
                   </div>
 
-                  <div className="rounded-lg bg-slate-50 p-2.5 border border-slate-100">
-                    <span className="text-[11px] font-semibold text-slate-400 block mb-0.5 flex items-center gap-1">
-                      <Phone size={12} /> Phone Number
+                  <div className="rounded-lg bg-slate-50 dark:bg-zinc-900/60 p-2.5 border border-slate-100 dark:border-zinc-800">
+                    <span className="text-[11px] font-semibold text-slate-400 dark:text-zinc-400 mb-0.5 flex items-center gap-1">
+                      <Phone size={12} /> {tr("Số điện thoại", "Phone Number")}
                     </span>
-                    <strong className="text-slate-800 font-semibold">{user.phoneNumber || "—"}</strong>
+                    <strong className="text-slate-800 dark:text-zinc-100 font-semibold">{user.phoneNumber || "—"}</strong>
                   </div>
 
                   {employee && (
                     <>
-                      <div className="rounded-lg bg-slate-50 p-2.5 border border-slate-100">
-                        <span className="text-[11px] font-semibold text-slate-400 block mb-0.5 flex items-center gap-1">
-                          <Briefcase size={12} /> Employee Code
+                      <div className="rounded-lg bg-slate-50 dark:bg-zinc-900/60 p-2.5 border border-slate-100 dark:border-zinc-800">
+                        <span className="text-[11px] font-semibold text-slate-400 dark:text-zinc-400 mb-0.5 flex items-center gap-1">
+                          <Briefcase size={12} /> {tr("Mã nhân viên", "Employee Code")}
                         </span>
-                        <strong className="text-slate-800 font-semibold font-mono">{employee.employeeCode}</strong>
+                        <strong className="text-slate-800 dark:text-zinc-100 font-semibold font-mono">{employee.employeeCode}</strong>
                       </div>
 
-                      <div className="rounded-lg bg-slate-50 p-2.5 border border-slate-100">
-                        <span className="text-[11px] font-semibold text-slate-400 block mb-0.5 flex items-center gap-1">
-                          <Calendar size={12} /> Hire Date
+                      <div className="rounded-lg bg-slate-50 dark:bg-zinc-900/60 p-2.5 border border-slate-100 dark:border-zinc-800">
+                        <span className="text-[11px] font-semibold text-slate-400 dark:text-zinc-400 mb-0.5 flex items-center gap-1">
+                          <Calendar size={12} /> {tr("Ngày vào làm", "Hire Date")}
                         </span>
-                        <strong className="text-slate-800 font-semibold">{date(employee.hireDate)}</strong>
+                        <strong className="text-slate-800 dark:text-zinc-100 font-semibold">{formatDateTime(employee.hireDate)}</strong>
                       </div>
                     </>
                   )}
 
                   {!employee && (
                     <>
-                      <div className="rounded-lg bg-slate-50 p-2.5 border border-slate-100">
-                        <span className="text-[11px] font-semibold text-slate-400 block mb-0.5">
-                          National ID / Passport
+                      <div className="rounded-lg bg-slate-50 dark:bg-zinc-900/60 p-2.5 border border-slate-100 dark:border-zinc-800">
+                        <span className="text-[11px] font-semibold text-slate-400 dark:text-zinc-400 block mb-0.5">
+                          {tr("CCCD / Hộ chiếu", "National ID / Passport")}
                         </span>
-                        <strong className="text-slate-800 font-semibold font-mono">{customer?.identityNumber || "—"}</strong>
+                        <strong className="text-slate-800 dark:text-zinc-100 font-semibold font-mono">{customer?.identityNumber || "—"}</strong>
                       </div>
 
-                      <div className="rounded-lg bg-slate-50 p-2.5 border border-slate-100">
-                        <span className="text-[11px] font-semibold text-slate-400 block mb-0.5">
-                          Residential Address
+                      <div className="rounded-lg bg-slate-50 dark:bg-zinc-900/60 p-2.5 border border-slate-100 dark:border-zinc-800">
+                        <span className="text-[11px] font-semibold text-slate-400 dark:text-zinc-400 block mb-0.5">
+                          {tr("Địa chỉ thường trú", "Residential Address")}
                         </span>
-                        <strong className="text-slate-800 font-semibold truncate block">{customer?.address || "—"}</strong>
+                        <strong className="text-slate-800 dark:text-zinc-100 font-semibold truncate block">{customer?.address || "—"}</strong>
                       </div>
 
                       {customer?.emergencyContactName && (
-                        <div className="rounded-lg bg-slate-50 p-2.5 border border-slate-100 sm:col-span-2">
-                          <span className="text-[11px] font-semibold text-slate-400 block mb-0.5">
-                            Emergency Contact
+                        <div className="rounded-lg bg-slate-50 dark:bg-zinc-900/60 p-2.5 border border-slate-100 dark:border-zinc-800 sm:col-span-2">
+                          <span className="text-[11px] font-semibold text-slate-400 dark:text-zinc-400 block mb-0.5">
+                            {tr("Liên hệ khẩn cấp", "Emergency Contact")}
                           </span>
-                          <strong className="text-slate-800 font-semibold">
+                          <strong className="text-slate-800 dark:text-zinc-100 font-semibold">
                             {customer.emergencyContactName} ({customer.emergencyContactPhone || "—"})
                           </strong>
                         </div>
@@ -318,21 +388,21 @@ export default function AdminUserDetail() {
                     </>
                   )}
 
-                  <div className="rounded-lg bg-slate-50 p-2.5 border border-slate-100">
-                    <span className="text-[11px] font-semibold text-slate-400 block mb-0.5 flex items-center gap-1">
-                      <Clock size={12} /> Last Login
+                  <div className="rounded-lg bg-slate-50 dark:bg-zinc-900/60 p-2.5 border border-slate-100 dark:border-zinc-800">
+                    <span className="text-[11px] font-semibold text-slate-400 dark:text-zinc-400 mb-0.5 flex items-center gap-1">
+                      <Clock size={12} /> {tr("Đăng nhập gần nhất", "Last Login")}
                     </span>
-                    <strong className="text-slate-800 font-semibold">{date(user.lastLoginAt)}</strong>
+                    <strong className="text-slate-800 dark:text-zinc-100 font-semibold">{formatDateTime(user.lastLoginAt)}</strong>
                   </div>
 
-                  <div className="rounded-lg bg-slate-50 p-2.5 border border-slate-100">
-                    <span className="text-[11px] font-semibold text-slate-400 block mb-0.5">
-                      Roles Assigned
+                  <div className="rounded-lg bg-slate-50 dark:bg-zinc-900/60 p-2.5 border border-slate-100 dark:border-zinc-800">
+                    <span className="text-[11px] font-semibold text-slate-400 dark:text-zinc-400 block mb-0.5">
+                      {tr("Vai trò hiện tại", "Roles Assigned")}
                     </span>
                     <div className="flex flex-wrap gap-1 mt-0.5">
                       {(user.roles || []).map((r) => (
-                        <span key={r.roleId || r.code} className="reference-pill !py-0 !px-1.5 !text-[10px]">
-                          {r.displayName || r.code}
+                        <span key={r.roleId || r.code} className="reference-pill !py-0 !px-1.5 !text-[10px] whitespace-nowrap">
+                          {getRoleLabel(r)}
                         </span>
                       ))}
                     </div>
@@ -367,7 +437,7 @@ export default function AdminUserDetail() {
             </div>
           </section>
 
-          {/* Manage Roles Form (with inline granted audit details, NO redundant second table) */}
+          {/* Manage Roles Form */}
           <AdminUserRolesForm
             key={`roles-${user.id}`}
             user={user}
@@ -382,23 +452,28 @@ export default function AdminUserDetail() {
           {/* Employee Facility Assignments (Rendered ONLY when user is an active Facility Staff or Manager) */}
           {isFacilityStaffOrManager && employee && (
             <section className="reference-card reference-table-card mb-5">
-              <div className="reference-card-heading">
+              <div className="reference-card-heading flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5">
-                  <span className="grid h-8 w-8 place-items-center rounded-lg bg-blue-50 text-blue-600 border border-blue-100">
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-900/60">
                     <Building2 size={16} />
                   </span>
                   <div>
-                    <h2>Facility Branch Assignments</h2>
-                    <p className="reference-muted text-[11px]">Branches and operational roles assigned to this staff member.</p>
+                    <h2>{tr("Phân công cơ sở chi nhánh", "Facility Branch Assignments")}</h2>
+                    <p className="reference-muted text-[11px]">
+                      {tr(
+                        "Các cơ sở và vai trò vận hành được phân công cho nhân sự này.",
+                        "Branches and operational roles assigned to this staff member."
+                      )}
+                    </p>
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => setShowAssignForm((p) => !p)}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-blue-700 transition"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-blue-700 transition cursor-pointer whitespace-nowrap"
                 >
                   <Plus size={13} />
-                  <span>{showAssignForm ? "Hide Form" : "Assign Branch"}</span>
+                  <span>{showAssignForm ? tr("Ẩn biểu mẫu", "Hide Form") : tr("Phân công cơ sở", "Assign Branch")}</span>
                 </button>
               </div>
 
@@ -444,8 +519,8 @@ export default function AdminUserDetail() {
                   role={deleteMessage.error ? "alert" : "status"}
                   className={`mx-5 my-2 flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold ${
                     deleteMessage.error
-                      ? "bg-rose-50 text-rose-700 border border-rose-200"
-                      : "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                      ? "bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800/60"
+                      : "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60"
                   }`}
                 >
                   <span>{deleteMessage.text}</span>
@@ -453,40 +528,50 @@ export default function AdminUserDetail() {
               )}
 
               {(!employee.facilityAssignments || employee.facilityAssignments.length === 0) ? (
-                <p className="py-8 text-center text-xs text-slate-400">No facility branch assignments recorded for this employee.</p>
+                <p className="py-8 text-center text-xs text-slate-400 dark:text-zinc-500">
+                  {tr(
+                    "Nhân sự này chưa có phân công cơ sở nào.",
+                    "No facility branch assignments recorded for this employee."
+                  )}
+                </p>
               ) : (
-                <div className="reference-table-scroll">
+                <div className="reference-table-scroll overflow-x-auto">
                   <table className="reference-table">
                     <thead>
                       <tr>
-                        <th scope="col">Facility Name</th>
-                        <th scope="col">Code</th>
-                        <th scope="col">Status</th>
-                        <th scope="col" className="text-right pr-5">Actions</th>
+                        <th scope="col" className="whitespace-nowrap">{tr("Tên cơ sở", "Facility Name")}</th>
+                        <th scope="col" className="whitespace-nowrap">{tr("Mã cơ sở", "Code")}</th>
+                        <th scope="col" className="whitespace-nowrap">{tr("Trạng thái", "Status")}</th>
+                        <th scope="col" className="text-right pr-5 whitespace-nowrap">{tr("Thao tác", "Actions")}</th>
                       </tr>
                     </thead>
                     <tbody>
                       {employee.facilityAssignments.map((r) => (
                         <tr key={r.id}>
                           <td>
-                            <strong className="font-semibold text-slate-900 dark:text-zinc-100">{r.facilityName || r.facilityCode}</strong>
+                            <strong className="font-semibold text-slate-900 dark:text-zinc-100">
+                              {r.facilityName || r.facilityCode}
+                            </strong>
                           </td>
-                          <td>
-                            <span className="font-mono text-xs text-slate-500 dark:text-zinc-400">{r.facilityCode || `#${r.facilityId}`}</span>
-                          </td>
-                          <td>
-                            <span className={`reference-status ${r.isActive ? "active" : "inactive"}`}>
-                              {r.isActive ? "Active Duty" : "Ended"}
+                          <td className="whitespace-nowrap">
+                            <span className="font-mono text-xs text-slate-500 dark:text-zinc-400">
+                              {r.facilityCode || `#${r.facilityId}`}
                             </span>
                           </td>
-                          <td className="text-right pr-5">
+                          <td className="whitespace-nowrap">
+                            <span className={`reference-status whitespace-nowrap ${r.isActive ? "active" : "inactive"}`}>
+                              {r.isActive ? tr("Đang phụ trách", "Active Duty") : tr("Đã kết thúc", "Ended")}
+                            </span>
+                          </td>
+                          <td className="text-right pr-5 whitespace-nowrap">
                             <button
                               type="button"
                               disabled={savingStatus || savingRoles || assignmentBusy}
                               onClick={() => removeAssignment(r)}
-                              className="reference-button-danger !py-1 !px-2.5 !text-[11px]"
+                              className="reference-button-danger !py-1 !px-2.5 !text-[11px] whitespace-nowrap"
                             >
-                              <Trash2 size={12} /> {deletingAssignment === r.id ? "Removing..." : "Remove"}
+                              <Trash2 size={12} />{" "}
+                              {deletingAssignment === r.id ? tr("Đang gỡ...", "Removing...") : tr("Gỡ bỏ", "Remove")}
                             </button>
                           </td>
                         </tr>
@@ -500,57 +585,74 @@ export default function AdminUserDetail() {
         </>
       )}
 
-      {/* Tab 2: {t("admin.login_activity", "Nhật ký đăng nhập")} */}
+      {/* Tab 2: Login Activity */}
       {user && activeTab === "logins" && (
         <section className="reference-card reference-table-card">
-          <div className="reference-card-heading">
+          <div className="reference-card-heading flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <Calendar size={16} className="text-blue-600" />
-              <h2>Recent Login History</h2>
+              <Calendar size={16} className="text-blue-600 dark:text-blue-400" />
+              <h2>{tr("Lịch sử đăng nhập gần đây", "Recent Login History")}</h2>
             </div>
-            <span className="reference-pill">{loginCount} records</span>
+            <span className="reference-pill whitespace-nowrap">
+              {tr(`${loginCount} bản ghi`, `${loginCount} records`)}
+            </span>
           </div>
 
           {!user.recentLoginHistories?.length ? (
-            <p className="py-12 text-center text-xs text-slate-400">No recent login history recorded for this user.</p>
+            <p className="py-12 text-center text-xs text-slate-400 dark:text-zinc-500">
+              {tr(
+                "Chưa ghi nhận lịch sử đăng nhập gần đây cho người dùng này.",
+                "No recent login history recorded for this user."
+              )}
+            </p>
           ) : (
-            <div className="reference-table-scroll">
+            <div className="reference-table-scroll overflow-x-auto">
               <table className="reference-table">
                 <thead>
                   <tr>
-                    <th scope="col">Timestamp</th>
-                    <th scope="col">Attempted Email</th>
-                    <th scope="col">Result</th>
-                    <th scope="col">IP Address</th>
-                    <th scope="col">Security Flag</th>
-                    <th scope="col">Flag Reason</th>
+                    <th scope="col" className="whitespace-nowrap">{tr("Thời gian", "Timestamp")}</th>
+                    <th scope="col" className="whitespace-nowrap">{tr("Email đăng nhập", "Attempted Email")}</th>
+                    <th scope="col" className="whitespace-nowrap">{tr("Kết quả", "Result")}</th>
+                    <th scope="col" className="whitespace-nowrap">{tr("Địa chỉ IP", "IP Address")}</th>
+                    <th scope="col" className="whitespace-nowrap">{tr("Cờ bảo mật", "Security Flag")}</th>
+                    <th scope="col" className="whitespace-nowrap">{tr("Lý do cảnh báo", "Flag Reason")}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {user.recentLoginHistories.map((r) => (
                     <tr key={r.id}>
-                      <td className="text-xs text-slate-600">{date(r.occurredAt)}</td>
-                      <td><span className="font-mono text-xs">{r.attemptedEmail}</span></td>
+                      <td className="text-xs text-slate-600 dark:text-zinc-400 whitespace-nowrap">
+                        {formatDateTime(r.occurredAt)}
+                      </td>
                       <td>
+                        <span className="font-mono text-xs">{r.attemptedEmail}</span>
+                      </td>
+                      <td className="whitespace-nowrap">
                         <span
-                          className={`reference-status ${
+                          className={`reference-status whitespace-nowrap ${
                             r.result === "succeeded" ? "active" : "maintenance"
                           }`}
                         >
-                          {r.result}
+                          {getLoginResultLabel(r.result)}
                         </span>
                       </td>
-                      <td><span className="font-mono text-xs text-slate-500">{r.ipAddress}</span></td>
-                      <td>
+                      <td className="whitespace-nowrap">
+                        <span className="font-mono text-xs text-slate-500 dark:text-zinc-400">
+                          {r.ipAddress === "::1" || r.ipAddress === "127.0.0.1"
+                            ? tr("Nội bộ", "Localhost")
+                            : r.ipAddress || "—"}
+                        </span>
+                      </td>
+                      <td className="whitespace-nowrap">
                         <span
-                          className={`reference-badge ${
+                          className={`reference-badge whitespace-nowrap ${
                             r.isSuspicious ? "red" : "gray"
                           }`}
                         >
-                          {r.isSuspicious ? "Suspicious" : "Normal"}
+                          {r.isSuspicious ? tr("Đáng ngờ", "Suspicious") : tr("Bình thường", "Normal")}
                         </span>
                       </td>
-                      <td className="text-xs text-slate-500">{r.suspiciousReason || "—"}</td>
+                      <td className="text-xs text-slate-500 dark:text-zinc-400">{r.suspiciousReason || "—"}</td>
                     </tr>
                   ))}
                 </tbody>

@@ -6,7 +6,9 @@ import staffCheckInApi from "../services/api/staffCheckInApi";
 export default function StaffAssignUnit({ reservationId, facilityId, unitTypeId, currentUnitCode, onAssigned }) {
   const [storageUnitId, setStorageUnitId] = useState("");
   const [reason, setReason] = useState("");
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
+  const isVi = lang === "vi";
+  const tr = (vi, en) => (isVi ? vi : en);
   const [availableUnits, setAvailableUnits] = useState([]);
   const [unitsLoading, setUnitsLoading] = useState(Boolean(facilityId));
   const [loading, setLoading] = useState(false);
@@ -35,7 +37,7 @@ export default function StaffAssignUnit({ reservationId, facilityId, unitTypeId,
         }
       })
       .catch((err) => {
-        if (active) setError(err.message || "Không thể tải danh sách ô kho trống.");
+        if (active) setError(err.message || tr("Không thể tải danh sách ô kho trống.", "Unable to load available units."));
       })
       .finally(() => {
         if (active) setUnitsLoading(false);
@@ -49,7 +51,7 @@ export default function StaffAssignUnit({ reservationId, facilityId, unitTypeId,
     event.preventDefault();
     const unitId = Number(storageUnitId);
     if (!Number.isInteger(unitId) || unitId <= 0) {
-      setError("Vui lòng chọn một ô kho hợp lệ.");
+      setError(tr("Vui lòng chọn một ô kho hợp lệ.", "Please select a valid unit."));
       return;
     }
     if (lock.current) return;
@@ -65,7 +67,7 @@ export default function StaffAssignUnit({ reservationId, facilityId, unitTypeId,
         await onAssigned();
       }
     } catch (err) {
-      setError(err.message || "Không thể đổi ô kho. Vui lòng thử lại.");
+      setError(err.message || tr("Không thể đổi ô kho. Vui lòng thử lại.", "Unable to reassign unit. Please try again."));
     } finally {
       lock.current = false;
       setLoading(false);
@@ -78,8 +80,8 @@ export default function StaffAssignUnit({ reservationId, facilityId, unitTypeId,
         <label className="font-semibold text-slate-700 flex-1 min-w-[200px]">
           <span className="block mb-1 text-[11px] text-amber-900 font-bold">
             {currentUnitCode
-              ? `Chọn ô kho thay thế cho kho hiện tại (${currentUnitCode}):`
-              : "Chọn ô kho khả dụng để gán cho đơn đặt:"}
+              ? tr(`Chọn ô kho thay thế cho kho hiện tại (${currentUnitCode}):`, `Select a replacement unit for current unit (${currentUnitCode}):`)
+              : tr("Chọn ô kho khả dụng để gán cho đơn đặt:", "Select an available unit to assign:")}
           </span>
           <SelectDropdown
             required
@@ -89,11 +91,11 @@ export default function StaffAssignUnit({ reservationId, facilityId, unitTypeId,
             className="mt-0.5 block w-full rounded-lg border border-[#dfe7f5] bg-white px-3 py-1.5 text-[#0b1c30] outline-none focus:border-zinc-900"
           >
             <option value="">
-              {unitsLoading ? "Đang tải danh sách kho..." : "-- Chọn ô kho tương đương khả dụng --"}
+              {unitsLoading ? tr("Đang tải danh sách kho...", "Loading available units...") : tr("-- Chọn ô kho tương đương khả dụng --", "-- Select an equivalent available unit --")}
             </option>
             {availableUnits.map((unit) => (
               <option key={unit.unitId} value={unit.unitId}>
-                Kho {unit.unitCode} · {unit.unitTypeName || "Tiêu chuẩn"}
+                {tr("Kho", "Unit")} {unit.unitCode} · {unit.unitTypeName || tr("Tiêu chuẩn", "Standard")}
               </option>
             ))}
           </SelectDropdown>
@@ -103,7 +105,7 @@ export default function StaffAssignUnit({ reservationId, facilityId, unitTypeId,
           type="text"
           value={reason}
           onChange={(e) => setReason(e.target.value)}
-          placeholder="Lý do đổi kho (tuỳ chọn)"
+          placeholder={tr("Lý do đổi kho (tuỳ chọn)", "Reason for reassignment (optional)")}
           maxLength={255}
           className="rounded-lg border border-[#dfe7f5] bg-white px-3 py-1.5 text-xs text-[#0b1c30] outline-none focus:border-zinc-900"
         />
@@ -111,9 +113,9 @@ export default function StaffAssignUnit({ reservationId, facilityId, unitTypeId,
         <button
           type="submit"
           disabled={loading || !facilityId}
-          className="rounded-lg bg-amber-600 px-3.5 py-1.5 font-bold text-white shadow-xs transition hover:bg-amber-700 disabled:opacity-50"
+          className="whitespace-nowrap rounded-lg bg-amber-600 px-3.5 py-1.5 font-bold text-white shadow-xs transition hover:bg-amber-700 disabled:opacity-50"
         >
-          {loading ? t("common.loading", "Đang xử lý...") : "Xác nhận đổi kho"}
+          {loading ? t("common.loading", tr("Đang xử lý...", "Processing...")) : tr("Xác nhận đổi kho", "Confirm Reassign")}
         </button>
       </div>
       {error && <p className="mt-1.5 text-[11px] font-medium text-red-600">{error}</p>}

@@ -6,11 +6,11 @@ import managerService from "../api/managerCoreService";
 import { useManagerFacility } from "../context/ManagerFacilityContext";
 import { formatVnd } from "../lib/utils";
 
-function formatDateTime(value) {
+function formatDateTime(value, isVi = true) {
   if (!value) return "—";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleString("vi-VN", {
+  return date.toLocaleString(isVi ? "vi-VN" : "en-US", {
     hour: "2-digit",
     minute: "2-digit",
     day: "2-digit",
@@ -36,56 +36,67 @@ function parseActionDetails(details) {
   }
 }
 
-const STATUS_CONFIG = {
-  delinquent: {
-    label: "Nợ quá hạn (Khóa kho)",
-    badgeClass: "bg-rose-50 text-rose-700 border-rose-200",
-    dotClass: "bg-rose-500",
-  },
-  grace: {
-    label: "Trong thời gian ân hạn",
-    badgeClass: "bg-amber-50 text-amber-800 border-amber-200",
-    dotClass: "bg-amber-500",
-  },
-  cured: {
-    label: "Đã tất toán / Khắc phục",
-    badgeClass: "bg-emerald-50 text-emerald-800 border-emerald-200",
-    dotClass: "bg-emerald-500",
-  },
-  waived: {
-    label: "Đã miễn giảm nợ",
-    badgeClass: "bg-slate-100 text-slate-700 border-slate-200",
-    dotClass: "bg-slate-500",
-  },
-  termination_started: {
-    label: "Đang thanh lý hợp đồng",
-    badgeClass: "bg-purple-50 text-purple-800 border-purple-200",
-    dotClass: "bg-purple-500",
-  },
-};
+function getStatusConfig(isVi) {
+  return {
+    delinquent: {
+      label: isVi ? "Nợ quá hạn (Khóa kho)" : "Delinquent (Access Locked)",
+      badgeClass: "bg-rose-50 text-rose-700 border-rose-200",
+      dotClass: "bg-rose-500",
+    },
+    grace: {
+      label: isVi ? "Trong thời gian ân hạn" : "Grace Period",
+      badgeClass: "bg-amber-50 text-amber-800 border-amber-200",
+      dotClass: "bg-amber-500",
+    },
+    cured: {
+      label: isVi ? "Đã tất toán / Khắc phục" : "Cured / Resolved",
+      badgeClass: "bg-emerald-50 text-emerald-800 border-emerald-200",
+      dotClass: "bg-emerald-500",
+    },
+    waived: {
+      label: isVi ? "Đã miễn giảm nợ" : "Waived",
+      badgeClass: "bg-slate-100 text-slate-700 border-slate-200",
+      dotClass: "bg-slate-500",
+    },
+    termination_started: {
+      label: isVi ? "Đang thanh lý hợp đồng" : "Termination Started",
+      badgeClass: "bg-purple-50 text-purple-800 border-purple-200",
+      dotClass: "bg-purple-500",
+    },
+  };
+}
 
-const ACTION_TYPE_OPTIONS = [
-  { value: "credential_suspended", label: "Tạm khóa mã PIN & quyền ra vào kho" },
-  { value: "reminder_sent", label: "Gửi thông báo nhắc nợ thanh toán" },
-  { value: "customer_contacted", label: "Đã gọi điện / trao đổi với khách" },
-  { value: "payment_plan", label: "Thống nhất lịch hẹn thanh toán / gia hạn" },
-  { value: "late_fee_added", label: "Áp dụng phí phạt chậm thanh toán" },
-  { value: "waived", label: "Miễn giảm công nợ cho khách" },
-  { value: "termination_started", label: "Bắt đầu thủ tục đơn phương thanh lý HĐ" },
-  { value: "note", label: "Ghi chú theo dõi nội bộ" },
-];
+function getActionTypeOptions(isVi) {
+  return [
+    { value: "credential_suspended", label: isVi ? "Tạm khóa mã PIN & quyền ra vào kho" : "Suspend PIN & Unit Access" },
+    { value: "reminder_sent", label: isVi ? "Gửi thông báo nhắc nợ thanh toán" : "Send Payment Reminder" },
+    { value: "customer_contacted", label: isVi ? "Đã gọi điện / trao đổi với khách" : "Customer Contacted" },
+    { value: "payment_plan", label: isVi ? "Thống nhất lịch hẹn thanh toán / gia hạn" : "Agreed Payment Plan / Extension" },
+    { value: "late_fee_added", label: isVi ? "Áp dụng phí phạt chậm thanh toán" : "Apply Late Payment Fee" },
+    { value: "waived", label: isVi ? "Miễn giảm công nợ cho khách" : "Waive Customer Debt" },
+    { value: "termination_started", label: isVi ? "Bắt đầu thủ tục đơn phương thanh lý HĐ" : "Start Contract Termination" },
+    { value: "note", label: isVi ? "Ghi chú theo dõi nội bộ" : "Internal Follow-up Note" },
+  ];
+}
 
-const CASE_STATUS_OPTIONS = [
-  { value: "", label: "-- Giữ nguyên trạng thái hiện tại --" },
-  { value: "delinquent", label: "Nợ quá hạn / Tạm khóa kho (Delinquent)" },
-  { value: "grace", label: "Trong thời gian ân hạn (Grace Period)" },
-  { value: "cured", label: "Đã tất toán nợ / Khôi phục quyền (Cured)" },
-  { value: "waived", label: "Đã miễn giảm công nợ (Waived)" },
-  { value: "termination_started", label: "Bắt đầu thanh lý hợp đồng (Termination)" },
-];
+function getCaseStatusOptions(isVi) {
+  return [
+    { value: "", label: isVi ? "-- Giữ nguyên trạng thái hiện tại --" : "-- Keep Current Status --" },
+    { value: "delinquent", label: isVi ? "Nợ quá hạn / Tạm khóa kho" : "Delinquent / Access Locked" },
+    { value: "grace", label: isVi ? "Trong thời gian ân hạn" : "Grace Period" },
+    { value: "cured", label: isVi ? "Đã tất toán nợ / Khôi phục quyền" : "Cured / Access Restored" },
+    { value: "waived", label: isVi ? "Đã miễn giảm công nợ" : "Debt Waived" },
+    { value: "termination_started", label: isVi ? "Bắt đầu thanh lý hợp đồng" : "Termination Started" },
+  ];
+}
 
 function ManagerDelinquentCases() {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
+  const isVi = lang === "vi";
+  const tr = (vi, en) => (isVi ? vi : en);
+  const statusConfig = getStatusConfig(isVi);
+  const actionTypeOptions = getActionTypeOptions(isVi);
+  const caseStatusOptions = getCaseStatusOptions(isVi);
   const { facilityId, loading: facilityLoading } = useManagerFacility();
   const [cases, setCases] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -114,7 +125,7 @@ function ManagerDelinquentCases() {
       const data = await managerService.getDelinquentCases(facilityId);
       setCases(Array.isArray(data) ? data : []);
     } catch (err) {
-      setError(err?.message || "Không thể tải danh sách hồ sơ nợ quá hạn.");
+      setError(err?.message || tr("Không thể tải danh sách hồ sơ nợ quá hạn.", "Unable to load delinquent cases."));
     } finally {
       setLoading(false);
     }
@@ -139,7 +150,7 @@ function ManagerDelinquentCases() {
   async function submitAction(id) {
     const draft = drafts[id] || {};
     if (!draft.actionType) {
-      setError("Vui lòng chọn Hành động xử lý trước khi lưu.");
+      setError(tr("Vui lòng chọn Hành động xử lý trước khi lưu.", "Please select an action type before saving."));
       return;
     }
     setSubmittingId(id);
@@ -152,11 +163,16 @@ function ManagerDelinquentCases() {
         lateFeeAmount: draft.lateFeeAmount ? Number(draft.lateFeeAmount) : undefined,
         updateCaseStatus: draft.updateCaseStatus || undefined,
       });
-      setNotice("Đã ghi nhận biện pháp xử lý và cập nhật trạng thái hồ sơ thành công.");
+      setNotice(
+        tr(
+          "Đã ghi nhận biện pháp xử lý và cập nhật trạng thái hồ sơ thành công.",
+          "Action recorded and case status updated successfully."
+        )
+      );
       setDrafts((prev) => ({ ...prev, [id]: {} }));
       await load();
     } catch (err) {
-      setError(err?.message || "Không thể ghi nhận biện pháp xử lý. Vui lòng thử lại.");
+      setError(err?.message || tr("Không thể ghi nhận biện pháp xử lý. Vui lòng thử lại.", "Unable to save action. Please try again."));
     } finally {
       setSubmittingId(null);
     }
@@ -175,7 +191,10 @@ function ManagerDelinquentCases() {
         deductDeposit,
       });
       setNotice(
-        `Đã thanh lý hợp đồng #${res?.agreementNo || liquidatingItem.agreementNo} (Khấu trừ cọc: ${formatVnd(res?.deductedDepositAmount || 0)}).`
+        tr(
+          `Đã thanh lý hợp đồng #${res?.agreementNo || liquidatingItem.agreementNo} (Khấu trừ cọc: ${formatVnd(res?.deductedDepositAmount || 0)}).`,
+          `Liquidated agreement #${res?.agreementNo || liquidatingItem.agreementNo} (Deposit deducted: ${formatVnd(res?.deductedDepositAmount || 0)}).`
+        )
       );
       setLiquidatingItem(null);
       setLiquidateReason("");
@@ -183,7 +202,13 @@ function ManagerDelinquentCases() {
       setDeductDeposit(true);
       await load();
     } catch (err) {
-      setError(err?.message || "Không thể thanh lý hợp đồng. Vui lòng kiểm tra trạng thái quá hạn.");
+      setError(
+        err?.message ||
+          tr(
+            "Không thể thanh lý hợp đồng. Vui lòng kiểm tra trạng thái quá hạn.",
+            "Unable to liquidate agreement. Please verify overdue status."
+          )
+      );
     } finally {
       setLiquidating(false);
     }
@@ -232,10 +257,13 @@ function ManagerDelinquentCases() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold tracking-tight text-slate-900">
-            {t("manager.delinquent", "Xử lý nợ quá hạn & Khóa kho")}
+            {t("manager.delinquent", tr("Xử lý nợ quá hạn & Khóa kho", "Delinquent Cases & Lockout"))}
           </h1>
           <p className="mt-1 text-xs text-slate-500">
-            Quản lý thu hồi công nợ, ghi nhận biên bản liên hệ, tạm khóa mã PIN mở kho hoặc đơn phương thanh lý hợp đồng.
+            {tr(
+              "Quản lý thu hồi công nợ, ghi nhận biên bản liên hệ, tạm khóa mã PIN mở kho hoặc đơn phương thanh lý hợp đồng.",
+              "Manage overdue debt collection, log customer outreach, suspend unit access PINs, or execute contract liquidation."
+            )}
           </p>
         </div>
       </div>
@@ -244,7 +272,7 @@ function ManagerDelinquentCases() {
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-2xs">
           <div className="flex items-center justify-between text-slate-500">
-            <span className="text-xs font-medium">Tổng hồ sơ nợ</span>
+            <span className="text-xs font-medium">{tr("Tổng hồ sơ nợ", "Total Cases")}</span>
             <span className="material-symbols-outlined text-[20px] text-blue-500">rule_folder</span>
           </div>
           <div className="mt-1.5 text-2xl font-black tracking-tight text-slate-900">
@@ -254,7 +282,7 @@ function ManagerDelinquentCases() {
 
         <div className="rounded-xl border border-rose-200 bg-rose-50/50 p-3.5 shadow-2xs">
           <div className="flex items-center justify-between text-rose-600">
-            <span className="text-xs font-semibold">Tổng nợ tồn đọng</span>
+            <span className="text-xs font-semibold">{tr("Tổng nợ tồn đọng", "Outstanding Debt")}</span>
             <span className="material-symbols-outlined text-[20px] text-rose-500">payments</span>
           </div>
           <div className="mt-1.5 text-2xl font-black tracking-tight text-rose-700">
@@ -264,7 +292,7 @@ function ManagerDelinquentCases() {
 
         <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-3.5 shadow-2xs">
           <div className="flex items-center justify-between text-amber-700">
-            <span className="text-xs font-semibold">Đang ân hạn (Grace)</span>
+            <span className="text-xs font-semibold">{tr("Đang ân hạn", "In Grace Period")}</span>
             <span className="material-symbols-outlined text-[20px] text-amber-500">hourglass_top</span>
           </div>
           <div className="mt-1.5 text-2xl font-black tracking-tight text-amber-800">
@@ -274,7 +302,7 @@ function ManagerDelinquentCases() {
 
         <div className="rounded-xl border border-rose-200 bg-white p-3.5 shadow-2xs">
           <div className="flex items-center justify-between text-slate-500">
-            <span className="text-xs font-medium">Nợ xấu / Khóa kho</span>
+            <span className="text-xs font-medium">{tr("Nợ xấu / Khóa kho", "Delinquent / Locked")}</span>
             <span className="material-symbols-outlined text-[20px] text-rose-600">lock</span>
           </div>
           <div className="mt-1.5 text-2xl font-black tracking-tight text-rose-600">
@@ -325,7 +353,7 @@ function ManagerDelinquentCases() {
           </span>
           <input
             type="text"
-            placeholder="Tìm theo tên khách, mã hợp đồng (#AGR...), mã kho..."
+            placeholder={tr("Tìm theo tên khách, mã hợp đồng (#AGR...), mã kho...", "Search by customer name, agreement #, unit code...")}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="w-full rounded-lg border border-slate-200 bg-slate-50/60 py-1.5 pl-9 pr-3 text-xs text-slate-800 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none"
@@ -337,46 +365,46 @@ function ManagerDelinquentCases() {
           <button
             type="button"
             onClick={() => setStatusFilter("all")}
-            className={`rounded-lg px-3 py-1.5 font-medium transition ${
+            className={`whitespace-nowrap rounded-lg px-3 py-1.5 font-medium transition ${
               statusFilter === "all"
                 ? "bg-slate-900 text-white"
                 : "bg-slate-100 text-slate-600 hover:bg-slate-200"
             }`}
           >
-            Tất cả ({cases.length})
+            {tr("Tất cả", "All")} ({cases.length})
           </button>
           <button
             type="button"
             onClick={() => setStatusFilter("delinquent")}
-            className={`rounded-lg px-3 py-1.5 font-medium transition ${
+            className={`whitespace-nowrap rounded-lg px-3 py-1.5 font-medium transition ${
               statusFilter === "delinquent"
                 ? "bg-rose-600 text-white"
                 : "bg-rose-50 text-rose-700 hover:bg-rose-100"
             }`}
           >
-            Khóa kho ({stats.delinquentCount})
+            {tr("Khóa kho", "Locked")} ({stats.delinquentCount})
           </button>
           <button
             type="button"
             onClick={() => setStatusFilter("grace")}
-            className={`rounded-lg px-3 py-1.5 font-medium transition ${
+            className={`whitespace-nowrap rounded-lg px-3 py-1.5 font-medium transition ${
               statusFilter === "grace"
                 ? "bg-amber-600 text-white"
                 : "bg-amber-50 text-amber-800 hover:bg-amber-100"
             }`}
           >
-            Đang ân hạn ({stats.graceCount})
+            {tr("Đang ân hạn", "Grace Period")} ({stats.graceCount})
           </button>
           <button
             type="button"
             onClick={() => setStatusFilter("cured")}
-            className={`rounded-lg px-3 py-1.5 font-medium transition ${
+            className={`whitespace-nowrap rounded-lg px-3 py-1.5 font-medium transition ${
               statusFilter === "cured"
                 ? "bg-emerald-600 text-white"
                 : "bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
             }`}
           >
-            Đã giải quyết ({stats.curedCount})
+            {tr("Đã giải quyết", "Cured")} ({stats.curedCount})
           </button>
         </div>
       </div>
@@ -388,14 +416,17 @@ function ManagerDelinquentCases() {
         ) : filteredCases.length === 0 ? (
           <EmptyState
             icon="rule_folder"
-            title="Không tìm thấy hồ sơ nợ quá hạn nào"
-            description="Tất cả khách hàng phù hợp với bộ lọc hiện đang thanh toán đúng hạn hoặc không có công nợ tồn đọng."
+            title={tr("Không tìm thấy hồ sơ nợ quá hạn nào", "No delinquent cases found")}
+            description={tr(
+              "Tất cả khách hàng phù hợp với bộ lọc hiện đang thanh toán đúng hạn hoặc không có công nợ tồn đọng.",
+              "All matching customers are current on payments with no overdue balances."
+            )}
           />
         ) : (
           filteredCases.map((item) => {
             const draft = drafts[item.id] || {};
             const expanded = expandedId === item.id;
-            const statusMeta = STATUS_CONFIG[item.status] || {
+            const statusMeta = statusConfig[item.status] || {
               label: item.status,
               badgeClass: "bg-slate-50 text-slate-700 border-slate-200",
               dotClass: "bg-slate-400",
@@ -428,9 +459,9 @@ function ManagerDelinquentCases() {
 
                       <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">
                         {/* Unit Badge */}
-                        <span className="inline-flex items-center gap-1 rounded-md bg-indigo-50 px-2.5 py-0.5 font-bold text-indigo-700">
+                        <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-md bg-indigo-50 px-2.5 py-0.5 font-bold text-indigo-700">
                           <span className="material-symbols-outlined text-[14px]">warehouse</span>
-                          Kho {item.unitCode || "—"}
+                          {tr("Kho", "Unit")} {item.unitCode || "—"}
                         </span>
 
                         <span>•</span>
@@ -444,7 +475,7 @@ function ManagerDelinquentCases() {
                           type="button"
                           onClick={() => handleCopy(item.agreementNo)}
                           className="text-slate-400 hover:text-slate-600 transition"
-                          title="Sao chép mã hợp đồng"
+                          title={tr("Sao chép mã hợp đồng", "Copy agreement number")}
                         >
                           <span className="material-symbols-outlined text-[14px]">
                             {copiedAgreement === item.agreementNo ? "check" : "content_copy"}
@@ -456,7 +487,7 @@ function ManagerDelinquentCases() {
 
                   {/* Status Badge */}
                   <span
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold ${statusMeta.badgeClass}`}
+                    className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-bold ${statusMeta.badgeClass}`}
                   >
                     <span className={`h-2 w-2 rounded-full ${statusMeta.dotClass}`} />
                     <span>{statusMeta.label}</span>
@@ -469,16 +500,16 @@ function ManagerDelinquentCases() {
                   <div className="rounded-xl border border-slate-100 bg-slate-50/60 p-3">
                     <span className="text-[11px] font-semibold text-slate-500 flex items-center gap-1">
                       <span className="material-symbols-outlined text-[15px] text-slate-400">schedule</span>
-                      Thời gian quá hạn:
+                      {tr("Thời gian quá hạn:", "Overdue Duration:")}
                     </span>
                     <div className="mt-1">
                       {item.overdueDays > 0 ? (
                         <span className="text-sm font-bold text-rose-600">
-                          Quá hạn {item.overdueDays} ngày
+                          {tr(`Quá hạn ${item.overdueDays} ngày`, `${item.overdueDays} day(s) overdue`)}
                         </span>
                       ) : (
                         <span className="text-sm font-semibold text-slate-700">
-                          0 ngày (Trong hạn ân hạn)
+                          {tr("0 ngày (Trong hạn ân hạn)", "0 days (Within grace period)")}
                         </span>
                       )}
                     </div>
@@ -488,7 +519,7 @@ function ManagerDelinquentCases() {
                   <div className="rounded-xl border border-rose-100 bg-rose-50/40 p-3">
                     <span className="text-[11px] font-semibold text-rose-600 flex items-center gap-1">
                       <span className="material-symbols-outlined text-[15px] text-rose-500">payments</span>
-                      Tổng công nợ tồn đọng:
+                      {tr("Tổng công nợ tồn đọng:", "Total Outstanding Debt:")}
                     </span>
                     <div className="mt-1 text-base font-extrabold text-rose-700">
                       {formatVnd(item.currentDebt || item.outstandingSnapshot)}
@@ -499,10 +530,10 @@ function ManagerDelinquentCases() {
                   <div className="rounded-xl border border-slate-100 bg-slate-50/60 p-3">
                     <span className="text-[11px] font-semibold text-slate-500 flex items-center gap-1">
                       <span className="material-symbols-outlined text-[15px] text-slate-400">event_available</span>
-                      Hạn chót ân hạn (Grace Ends):
+                      {tr("Hạn chót ân hạn:", "Grace Period Ends:")}
                     </span>
                     <div className="mt-1 text-xs font-bold text-slate-800">
-                      {formatDateTime(item.graceEndsAt)}
+                      {formatDateTime(item.graceEndsAt, isVi)}
                     </div>
                   </div>
                 </div>
@@ -515,7 +546,12 @@ function ManagerDelinquentCases() {
                     className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-700 transition"
                   >
                     <span>
-                      {expanded ? "Thu gọn nhật ký xử lý" : `Xem lịch sử xử lý (${item.actions?.length ?? 0})`}
+                      {expanded
+                        ? tr("Thu gọn nhật ký xử lý", "Collapse action log")
+                        : tr(
+                            `Xem lịch sử xử lý (${item.actions?.length ?? 0})`,
+                            `View action history (${item.actions?.length ?? 0})`
+                          )}
                     </span>
                     <span className={`material-symbols-outlined text-[16px] transition-transform ${expanded ? "rotate-180" : ""}`}>
                       expand_more
@@ -527,14 +563,19 @@ function ManagerDelinquentCases() {
                       type="button"
                       onClick={() => {
                         setLiquidatingItem(item);
-                        setLiquidateReason("Khách hàng quá hạn kéo dài không gia hạn, tiến hành niêm phong & thanh lý kho.");
+                        setLiquidateReason(
+                          tr(
+                            "Khách hàng quá hạn kéo dài không gia hạn, tiến hành niêm phong & thanh lý kho.",
+                            "Extended overdue non-payment without renewal; proceeding with unit sealing & contract liquidation."
+                          )
+                        );
                         setAuctionProceeds("");
                         setDeductDeposit(true);
                       }}
-                      className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100 transition"
+                      className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100 transition"
                     >
                       <span className="material-symbols-outlined text-[15px]">gavel</span>
-                      <span>Thanh lý hợp đồng</span>
+                      <span>{tr("Thanh lý hợp đồng", "Liquidate Agreement")}</span>
                     </button>
                   )}
                 </div>
@@ -544,12 +585,12 @@ function ManagerDelinquentCases() {
                   <div className="mt-3 space-y-2 border-t border-slate-100 pt-3">
                     {(item.actions ?? []).length === 0 ? (
                       <p className="rounded-lg bg-slate-50 p-3 text-center text-xs text-slate-400">
-                        Chưa có lịch sử xử lý nợ nào được ghi nhận cho hồ sơ này.
+                        {tr("Chưa có lịch sử xử lý nợ nào được ghi nhận cho hồ sơ này.", "No collection actions recorded for this case yet.")}
                       </p>
                     ) : (
                       item.actions.map((action) => {
                         const noteContent = parseActionDetails(action.details);
-                        const actionMeta = ACTION_TYPE_OPTIONS.find((opt) => opt.value === action.actionType);
+                        const actionMeta = actionTypeOptions.find((opt) => opt.value === action.actionType);
 
                         return (
                           <div
@@ -561,7 +602,7 @@ function ManagerDelinquentCases() {
                                 {actionMeta ? actionMeta.label : action.actionType}
                               </span>
                               <span className="text-[11px] text-slate-400">
-                                bởi <strong className="text-slate-600">{action.performedByName || "Hệ thống"}</strong> • {formatDateTime(action.occurredAt)}
+                                {tr("bởi", "by")} <strong className="text-slate-600">{action.performedByName || tr("Hệ thống", "System")}</strong> • {formatDateTime(action.occurredAt, isVi)}
                               </span>
                             </div>
                             {noteContent ? (
@@ -580,14 +621,14 @@ function ManagerDelinquentCases() {
                 {item.status !== "cured" && item.status !== "waived" && (
                   <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
                     <div className="flex items-center gap-1.5 mb-3 text-xs font-bold uppercase tracking-wider text-slate-700">
-                      Ghi nhận biện pháp xử lý & Cập nhật trạng thái kho
+                      {tr("Ghi nhận biện pháp xử lý & Cập nhật trạng thái kho", "Record Collection Action & Update Status")}
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                       {/* Action Type */}
                       <div>
                         <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                          Hành động xử lý <span className="text-rose-500">*</span>
+                          {tr("Hành động xử lý", "Action Type")} <span className="text-rose-500">*</span>
                         </label>
                         <div className="relative">
                           <select
@@ -595,8 +636,8 @@ function ManagerDelinquentCases() {
                             onChange={(e) => updateDraft(item.id, "actionType", e.target.value)}
                             className="w-full appearance-none rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-800 shadow-2xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 pr-8"
                           >
-                            <option value="" disabled>-- Chọn biện pháp xử lý --</option>
-                            {ACTION_TYPE_OPTIONS.map((opt) => (
+                            <option value="" disabled>{tr("-- Chọn biện pháp xử lý --", "-- Select action type --")}</option>
+                            {actionTypeOptions.map((opt) => (
                               <option key={opt.value} value={opt.value}>
                                 {opt.label}
                               </option>
@@ -611,7 +652,7 @@ function ManagerDelinquentCases() {
                       {/* Update Case Status */}
                       <div>
                         <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                          Cập nhật trạng thái hồ sơ (tùy chọn)
+                          {tr("Cập nhật trạng thái hồ sơ (tùy chọn)", "Update Case Status (optional)")}
                         </label>
                         <div className="relative">
                           <select
@@ -619,7 +660,7 @@ function ManagerDelinquentCases() {
                             onChange={(e) => updateDraft(item.id, "updateCaseStatus", e.target.value)}
                             className="w-full appearance-none rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-800 shadow-2xs focus:border-blue-500 focus:ring-1 focus:ring-blue-500 pr-8"
                           >
-                            {CASE_STATUS_OPTIONS.map((opt) => (
+                            {caseStatusOptions.map((opt) => (
                               <option key={opt.value} value={opt.value}>
                                 {opt.label}
                               </option>
@@ -636,7 +677,7 @@ function ManagerDelinquentCases() {
                     {draft.actionType === "late_fee_added" && (
                       <div className="mt-3">
                         <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                          Số tiền phí phạt bổ sung (VND)
+                          {tr("Số tiền phí phạt bổ sung (VNĐ)", "Additional Late Fee Amount (VND)")}
                         </label>
                         <input
                           type="number"
@@ -644,7 +685,7 @@ function ManagerDelinquentCases() {
                           step="1000"
                           value={draft.lateFeeAmount || ""}
                           onChange={(e) => updateDraft(item.id, "lateFeeAmount", e.target.value)}
-                          placeholder="VD: 50000"
+                          placeholder={tr("VD: 50000", "e.g. 50000")}
                           className="w-full max-w-xs rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800"
                         />
                       </div>
@@ -653,11 +694,14 @@ function ManagerDelinquentCases() {
                     {/* Notes */}
                     <div className="mt-3">
                       <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                        Ghi chú chi tiết / Tóm tắt trao đổi
+                        {tr("Ghi chú chi tiết / Tóm tắt trao đổi", "Detailed Notes / Contact Summary")}
                       </label>
                       <textarea
                         rows={2}
-                        placeholder="Nhập nội dung cuộc gọi trao đổi với khách hàng, biên bản tạm khóa kho hoặc thỏa thuận hẹn ngày thanh toán..."
+                        placeholder={tr(
+                          "Nhập nội dung cuộc gọi trao đổi với khách hàng, biên bản tạm khóa kho hoặc thỏa thuận hẹn ngày thanh toán...",
+                          "Log customer call notes, lockout record, or promised payment date..."
+                        )}
                         value={draft.note || ""}
                         onChange={(e) => updateDraft(item.id, "note", e.target.value)}
                         className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 shadow-2xs placeholder:text-slate-400 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
@@ -667,38 +711,59 @@ function ManagerDelinquentCases() {
                     {/* Shortcuts & Submit Action */}
                     <div className="mt-3 flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-slate-200/80">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="text-[11px] font-medium text-slate-500">Phím tắt nhanh:</span>
+                        <span className="text-[11px] font-medium text-slate-500">{tr("Phím tắt nhanh:", "Quick Actions:")}</span>
                         <button
                           type="button"
                           onClick={() => {
                             updateDraft(item.id, "actionType", "credential_suspended");
                             updateDraft(item.id, "updateCaseStatus", "delinquent");
-                            updateDraft(item.id, "note", "Tạm khóa mã PIN và quyền ra vào kho do quá hạn thanh toán.");
+                            updateDraft(
+                              item.id,
+                              "note",
+                              tr(
+                                "Tạm khóa mã PIN và quyền ra vào kho do quá hạn thanh toán.",
+                                "Temporarily suspended access PIN and unit entry due to overdue payment."
+                              )
+                            );
                           }}
-                          className="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100 transition shadow-2xs"
+                          className="whitespace-nowrap px-2.5 py-1 rounded-md text-[11px] font-semibold bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100 transition shadow-2xs"
                         >
-                          Khóa mã PIN
+                          {tr("Khóa mã PIN", "Suspend PIN")}
                         </button>
                         <button
                           type="button"
                           onClick={() => {
                             updateDraft(item.id, "actionType", "reminder_sent");
-                            updateDraft(item.id, "note", "Đã gửi thông báo nhắc nợ thanh toán cước thuê kho.");
+                            updateDraft(
+                              item.id,
+                              "note",
+                              tr(
+                                "Đã gửi thông báo nhắc nợ thanh toán cước thuê kho.",
+                                "Sent overdue storage payment reminder."
+                              )
+                            );
                           }}
-                          className="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-blue-50 border border-blue-200 text-blue-700 hover:bg-blue-100 transition shadow-2xs"
+                          className="whitespace-nowrap px-2.5 py-1 rounded-md text-[11px] font-semibold bg-blue-50 border border-blue-200 text-blue-700 hover:bg-blue-100 transition shadow-2xs"
                         >
-                          Gửi nhắc nợ
+                          {tr("Gửi nhắc nợ", "Send Reminder")}
                         </button>
                         <button
                           type="button"
                           onClick={() => {
                             updateDraft(item.id, "actionType", "customer_contacted");
                             updateDraft(item.id, "updateCaseStatus", "cured");
-                            updateDraft(item.id, "note", "Khách hàng đã thanh toán đầy đủ công nợ tồn đọng.");
+                            updateDraft(
+                              item.id,
+                              "note",
+                              tr(
+                                "Khách hàng đã thanh toán đầy đủ công nợ tồn đọng.",
+                                "Customer has paid all outstanding overdue balance in full."
+                              )
+                            );
                           }}
-                          className="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-emerald-50 border border-emerald-200 text-emerald-700 hover:bg-emerald-100 transition shadow-2xs"
+                          className="whitespace-nowrap px-2.5 py-1 rounded-md text-[11px] font-semibold bg-emerald-50 border border-emerald-200 text-emerald-700 hover:bg-emerald-100 transition shadow-2xs"
                         >
-                          Đã tất toán nợ
+                          {tr("Đã tất toán nợ", "Mark Cured")}
                         </button>
                       </div>
 
@@ -706,9 +771,9 @@ function ManagerDelinquentCases() {
                         type="button"
                         disabled={submittingId === item.id}
                         onClick={() => submitAction(item.id)}
-                        className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-blue-700 disabled:opacity-50 transition"
+                        className="whitespace-nowrap rounded-lg bg-blue-600 px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-blue-700 disabled:opacity-50 transition"
                       >
-                        {submittingId === item.id ? "Đang lưu..." : "Lưu biện pháp xử lý"}
+                        {submittingId === item.id ? tr("Đang lưu...", "Saving...") : tr("Lưu biện pháp xử lý", "Save Action")}
                       </button>
                     </div>
                   </div>
@@ -727,24 +792,31 @@ function ManagerDelinquentCases() {
           >
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h3 className="text-base font-bold text-slate-900">
-                Thanh lý & Niêm phong HĐ #{liquidatingItem.agreementNo}
+                {tr("Thanh lý & Niêm phong HĐ", "Liquidate & Seal Agreement")} #{liquidatingItem.agreementNo}
               </h3>
               <button
                 type="button"
                 onClick={() => setLiquidatingItem(null)}
-                className="rounded-lg border px-2.5 py-1 text-slate-600 hover:bg-slate-50"
+                className="whitespace-nowrap rounded-lg border px-2.5 py-1 text-slate-600 hover:bg-slate-50"
               >
-                Đóng
+                {tr("Đóng", "Close")}
               </button>
             </div>
 
             <div className="rounded-xl bg-rose-50 border border-rose-200 p-3 text-rose-800">
-              <p className="font-semibold">Kho {liquidatingItem.unitCode} • Công nợ: {formatVnd(liquidatingItem.currentDebt || liquidatingItem.outstandingSnapshot)}</p>
-              <p className="mt-1 text-[11px]">Thao tác này sẽ thu hồi vĩnh viễn mọi PIN/quyền truy cập, chấm dứt hợp đồng (terminated) và chuyển kho sang chờ kiểm tra (pending_inspection).</p>
+              <p className="font-semibold">
+                {tr("Kho", "Unit")} {liquidatingItem.unitCode} • {tr("Công nợ:", "Debt:")} {formatVnd(liquidatingItem.currentDebt || liquidatingItem.outstandingSnapshot)}
+              </p>
+              <p className="mt-1 text-[11px]">
+                {tr(
+                  "Thao tác này sẽ thu hồi vĩnh viễn mọi PIN/quyền truy cập, chấm dứt hợp đồng và chuyển kho sang chờ kiểm tra.",
+                  "This will permanently revoke all access PINs, terminate the agreement, and move the unit to pending inspection."
+                )}
+              </p>
             </div>
 
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">Lý do thanh lý *</label>
+              <label className="block font-semibold text-slate-700 mb-1">{tr("Lý do thanh lý *", "Liquidation Reason *")}</label>
               <textarea
                 required
                 rows={3}
@@ -755,7 +827,9 @@ function ManagerDelinquentCases() {
             </div>
 
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">Số tiền thu hồi đấu giá / thanh lý (VND, tùy chọn)</label>
+              <label className="block font-semibold text-slate-700 mb-1">
+                {tr("Số tiền thu hồi đấu giá / thanh lý (VNĐ, tùy chọn)", "Auction / Liquidation Proceeds (VND, optional)")}
+              </label>
               <input
                 type="number"
                 min="0"
@@ -774,24 +848,24 @@ function ManagerDelinquentCases() {
                 onChange={(e) => setDeductDeposit(e.target.checked)}
                 className="rounded border-slate-300"
               />
-              Khấu trừ toàn bộ tiền cọc còn lại để bù đắp công nợ
+              {tr("Khấu trừ toàn bộ tiền cọc còn lại để bù đắp công nợ", "Deduct remaining security deposit toward outstanding debt")}
             </label>
 
-            <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+            <div className="flex flex-wrap justify-end gap-2 pt-2 border-t border-slate-100">
               <button
                 type="button"
                 disabled={liquidating}
                 onClick={() => setLiquidatingItem(null)}
-                className="rounded-lg border border-slate-200 px-4 py-2 font-semibold text-slate-600"
+                className="whitespace-nowrap rounded-lg border border-slate-200 px-4 py-2 font-semibold text-slate-600"
               >
-                Hủy
+                {tr("Hủy", "Cancel")}
               </button>
               <button
                 type="submit"
                 disabled={liquidating || !liquidateReason.trim()}
-                className="rounded-lg bg-rose-600 px-4 py-2 font-bold text-white hover:bg-rose-700 disabled:opacity-50"
+                className="whitespace-nowrap rounded-lg bg-rose-600 px-4 py-2 font-bold text-white hover:bg-rose-700 disabled:opacity-50"
               >
-                {liquidating ? "Đang xử lý..." : "Xác nhận thanh lý"}
+                {liquidating ? tr("Đang xử lý...", "Processing...") : tr("Xác nhận thanh lý", "Confirm Liquidation")}
               </button>
             </div>
           </form>

@@ -37,7 +37,7 @@ const COLOR_BADGE_MAP = {
 export default function NotificationsPage() {
   const { user } = useAuth();
   const { lang, t } = useLanguage();
-  const { unreadCount, markAsRead, markAllAsRead } = useNotifications();
+  const { items: contextItems, unreadCount, markAsRead, markAllAsRead } = useNotifications();
   const navigate = useNavigate();
 
   const userRoles = user?.roles || [];
@@ -74,7 +74,7 @@ export default function NotificationsPage() {
 
   useEffect(() => {
     loadPage();
-  }, [loadPage]);
+  }, [loadPage, contextItems?.[0]?.id]);
 
   const filteredItems = useMemo(() => {
     const list = pageData.items || [];
@@ -166,7 +166,7 @@ export default function NotificationsPage() {
                     : "text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
                 }`}
               >
-                {meta.label}
+                {lang === "en" ? meta.labelEn || meta.label : meta.label}
               </button>
             ))}
           </div>

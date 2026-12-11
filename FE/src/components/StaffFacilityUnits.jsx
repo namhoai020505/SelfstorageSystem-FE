@@ -5,32 +5,38 @@ import StaffUnitStatus from "./StaffUnitStatus";
 
 const STATUS_CONFIG = {
   available: {
-    label: "Sẵn sàng",
+    vi: "Sẵn sàng",
+    en: "Available",
     badge: "border-emerald-200 bg-emerald-50 text-emerald-700",
     dot: "bg-emerald-500",
   },
   occupied: {
-    label: "Đang thuê",
+    vi: "Đang thuê",
+    en: "Occupied",
     badge: "border-blue-200 bg-blue-50 text-blue-700",
     dot: "bg-blue-500",
   },
   reserved: {
-    label: "Giữ chỗ",
+    vi: "Giữ chỗ",
+    en: "Reserved",
     badge: "border-amber-200 bg-amber-50 text-amber-700",
     dot: "bg-amber-500",
   },
   cleaning: {
-    label: "Vệ sinh",
+    vi: "Vệ sinh",
+    en: "Cleaning",
     badge: "border-purple-200 bg-purple-50 text-purple-700",
     dot: "bg-purple-500",
   },
   maintenance: {
-    label: "Bảo trì",
+    vi: "Bảo trì",
+    en: "Maintenance",
     badge: "border-rose-200 bg-rose-50 text-rose-700",
     dot: "bg-rose-500",
   },
   under_maintenance: {
-    label: "Đang sửa chữa",
+    vi: "Đang sửa chữa",
+    en: "Under Maintenance",
     badge: "border-rose-200 bg-rose-50 text-rose-700",
     dot: "bg-rose-500",
   },
@@ -46,6 +52,8 @@ function compactUnitType(unitTypeName) {
 
 export default function StaffFacilityUnits({ initialFacilityId = "1" }) {
   const { t, translateStatus, lang } = useLanguage();
+  const isVi = lang === "vi";
+  const tr = (vi, en) => (isVi ? vi : en);
   const [facilityId, setFacilityId] = useState(String(initialFacilityId || "1"));
   const [units, setUnits] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -67,7 +75,7 @@ export default function StaffFacilityUnits({ initialFacilityId = "1" }) {
 
   const loadUnits = async (id = Number(facilityId), clear = true) => {
     if (!Number.isInteger(id) || id <= 0) {
-      setError("Mã cơ sở không hợp lệ.");
+      setError(tr("Mã cơ sở không hợp lệ.", "Invalid facility ID."));
       return;
     }
 
@@ -82,7 +90,7 @@ export default function StaffFacilityUnits({ initialFacilityId = "1" }) {
       if (currentRequest === requestId.current) setUnits(data || []);
     } catch (err) {
       if (currentRequest === requestId.current) {
-        setError(err.message || "Không thể tải danh sách ô kho của cơ sở.");
+        setError(err.message || tr("Không thể tải danh sách ô kho của cơ sở.", "Unable to load facility units."));
       }
     } finally {
       if (currentRequest === requestId.current) setLoading(false);
@@ -246,15 +254,15 @@ export default function StaffFacilityUnits({ initialFacilityId = "1" }) {
                   <div key={unit.unitId} className="grid grid-cols-[72px_minmax(0,1fr)_88px_72px] items-center gap-2 px-3 py-2.5 text-xs transition hover:bg-blue-50/30 sm:grid-cols-[82px_minmax(0,1.3fr)_92px_minmax(0,1fr)_100px]">
                     <span className="font-mono font-bold text-slate-900">{unit.unitCode || `#${unit.unitId}`}</span>
                     <span className="truncate text-slate-600" title={unit.unitTypeName}>{compactUnitType(unit.unitTypeName)}</span>
-                    <span className={`inline-flex w-fit items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold ${status.badge}`}>
+                    <span className={`inline-flex w-fit items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-[10px] font-bold ${status.badge}`}>
                       <span className={`h-1.5 w-1.5 rounded-full ${status.dot}`} />
-                      {translateStatus ? translateStatus(unit.status) : status.label}
+                      {translateStatus ? translateStatus(unit.status) : (isVi ? status.vi : status.en)}
                     </span>
                     <span className="hidden truncate text-slate-600 sm:block">{unit.customerName || "—"}</span>
                     <button
                       type="button"
                       onClick={() => setExpandedUnitId(expanded ? null : unit.unitId)}
-                      className={`justify-self-end rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
+                      className={`justify-self-end whitespace-nowrap rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
                         expanded
                           ? "border-zinc-900 bg-zinc-900 text-white"
                           : "border-slate-200 text-slate-700 hover:bg-slate-100 hover:text-slate-900"

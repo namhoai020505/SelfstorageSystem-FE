@@ -29,18 +29,19 @@ import managerService from "../api/managerCoreService";
 import StaffAgreementStoredItemsModal from "../components/StaffAgreementStoredItemsModal";
 import { formatStatusToEnglish, formatVnd } from "../lib/utils";
 
-function formatDateTime(value) {
+function formatDateTime(value, isVi = true) {
   if (!value) return "—";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  const time = date.toLocaleTimeString("vi-VN", {
+  const locale = isVi ? "vi-VN" : "en-US";
+  const time = date.toLocaleTimeString(locale, {
     hour: "2-digit",
     minute: "2-digit",
     second: "2-digit",
     hour12: false,
     timeZone: "Asia/Ho_Chi_Minh",
   });
-  const d = date.toLocaleDateString("vi-VN", {
+  const d = date.toLocaleDateString(locale, {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
@@ -49,11 +50,11 @@ function formatDateTime(value) {
   return `${time} · ${d}`;
 }
 
-function formatDateOnly(value) {
+function formatDateOnly(value, isVi = true) {
   if (!value) return "—";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleDateString("vi-VN", {
+  return date.toLocaleDateString(isVi ? "vi-VN" : "en-US", {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
@@ -61,7 +62,7 @@ function formatDateOnly(value) {
   });
 }
 
-function calculateDuration(start, end) {
+function calculateDuration(start, end, isVi = true) {
   if (!start || !end) return "";
   const s = new Date(start);
   const e = new Date(end);
@@ -69,8 +70,26 @@ function calculateDuration(start, end) {
   const diffTime = e.getTime() - s.getTime();
   const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
   const months = (e.getFullYear() - s.getFullYear()) * 12 + (e.getMonth() - s.getMonth());
-  if (months > 0) return `${months} tháng (~${diffDays} ngày)`;
-  return `${diffDays} ngày`;
+  if (months > 0) {
+    return isVi ? `${months} tháng (~${diffDays} ngày)` : `${months} mo (~${diffDays} days)`;
+  }
+  return isVi ? `${diffDays} ngày` : `${diffDays} days`;
+}
+
+function getAgreementStatusLabel(status, isVi = true) {
+  const s = String(status || "").toLowerCase();
+  const map = {
+    active: isVi ? "Hiệu lực" : "Active",
+    overdue: isVi ? "Quá hạn" : "Overdue",
+    delinquent: isVi ? "Nợ quá hạn" : "Delinquent",
+    terminated: isVi ? "Đã thanh lý" : "Terminated",
+    cancelled: isVi ? "Đã hủy" : "Cancelled",
+    pending: isVi ? "Chờ xử lý" : "Pending",
+    paid: isVi ? "Đã thanh toán" : "Paid",
+    unpaid: isVi ? "Chưa thanh toán" : "Unpaid",
+    completed: isVi ? "Hoàn tất" : "Completed",
+  };
+  return map[s] || formatStatusToEnglish(status);
 }
 
 function getStatusBadgeClass(status) {
@@ -83,7 +102,9 @@ function getStatusBadgeClass(status) {
 }
 
 export default function ManagerAgreementDetailPage() {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
+  const isVi = lang === "vi";
+  const tr = (vi, en) => (isVi ? vi : en);
   const { id } = useParams();
   const navigate = useNavigate();
   const [agreement, setAgreement] = useState(null);
@@ -99,11 +120,11 @@ export default function ManagerAgreementDetailPage() {
       const data = await managerService.getAgreementDetail(id);
       setAgreement(data);
     } catch (err) {
-      setError(err?.message || "Không thể tải chi tiết hợp đồng thuê kho.");
+      setError(err?.message || tr("Không thể tải chi tiết hợp đồng thuê kho.", "Unable to load rental agreement details."));
     } finally {
       setLoading(false);
     }
-  }, [id]);
+  }, [id, isVi]);
 
   useEffect(() => {
     loadDetail();
@@ -120,7 +141,7 @@ export default function ManagerAgreementDetailPage() {
           progress_activity
         </span>
         <span className="text-xs font-semibold text-slate-500">
-          {t("common.loading", "Đang tải hồ sơ hợp đồng...")}
+          {t("common.loading", tr("Đang tải hồ sơ hợp đồng...", "Loading agreement document..."))}
         </span>
       </div>
     );
@@ -135,10 +156,10 @@ export default function ManagerAgreementDetailPage() {
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer"
         >
           <ArrowLeft size={16} />
-          <span>{t("common.back", "Quay lại danh sách hợp đồng")}</span>
+          <span>{t("common.back", tr("Quay lại danh sách hợp đồng", "Back to Agreements"))}</span>
         </button>
         <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs font-semibold text-rose-700">
-          {error || "Không tìm thấy thông tin hợp đồng."}
+          {error || tr("Không tìm thấy thông tin hợp đồng.", "Agreement record not found.")}
         </div>
       </div>
     );
@@ -178,47 +199,47 @@ export default function ManagerAgreementDetailPage() {
           <Link
             to="/manager-agreements"
             className="rounded-lg border border-slate-200 bg-white p-2 text-slate-600 hover:bg-slate-50 transition cursor-pointer shadow-xs"
-            title={t("common.back", "Quay lại danh sách")}
+            title={t("common.back", tr("Quay lại danh sách", "Back to list"))}
           >
             <ArrowLeft size={18} />
           </Link>
           <div>
-            <div className="flex items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2.5">
               <h1 className="text-lg font-bold text-slate-900">
-                Chi tiết hợp đồng #{agreement.agreementNo || agreement.id}
+                {tr("Chi tiết hợp đồng", "Agreement Detail")} #{agreement.agreementNo || agreement.id}
               </h1>
               <span
-                className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold capitalize border ${getStatusBadgeClass(
+                className={`inline-flex items-center whitespace-nowrap px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${getStatusBadgeClass(
                   agreement.status
                 )}`}
               >
-                {formatStatusToEnglish(agreement.status)}
+                {getAgreementStatusLabel(agreement.status, isVi)}
               </span>
             </div>
             <p className="text-xs text-slate-500 mt-0.5">
-              Thời gian khởi tạo: {formatDateTime(agreement.createdAt)} · Giờ Việt Nam (UTC+7)
+              {tr("Thời gian khởi tạo:", "Created at:")} {formatDateTime(agreement.createdAt, isVi)} · {tr("Giờ Việt Nam (UTC+7)", "Vietnam Time (UTC+7)")}
             </p>
           </div>
         </div>
 
         {/* Action Buttons: Refresh & Print (NO emergency reassignment button) */}
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
           <button
             type="button"
             onClick={loadDetail}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer shadow-xs"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer shadow-xs"
           >
             <RefreshCw size={14} />
-            <span>{t("common.refresh", "Làm mới")}</span>
+            <span>{t("common.refresh", tr("Làm mới", "Refresh"))}</span>
           </button>
 
           <button
             type="button"
             onClick={handlePrint}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 px-3.5 py-1.5 text-xs font-bold text-white shadow-xs transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-blue-600 hover:bg-blue-700 px-3.5 py-1.5 text-xs font-bold text-white shadow-xs transition cursor-pointer"
           >
             <Printer size={15} />
-            <span>In hợp đồng / Xuất PDF</span>
+            <span>{tr("In hợp đồng / Xuất PDF", "Print / Export PDF")}</span>
           </button>
         </div>
       </div>
@@ -268,49 +289,49 @@ export default function ManagerAgreementDetailPage() {
         <section className="page-break-inside-avoid">
           <h3 className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500">
             <Clock size={16} className="text-blue-600" />
-            <span>Mốc thời gian &amp; Lịch trình hiệu lực hợp đồng</span>
+            <span>{tr("Mốc thời gian & Lịch trình hiệu lực hợp đồng", "Agreement Timeline & Effective Dates")}</span>
           </h3>
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 bg-slate-50/70 p-3.5 rounded-xl border border-slate-100 text-xs">
             <div className="space-y-1">
               <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                Thời điểm khởi tạo
+                {tr("Thời điểm khởi tạo", "Created At")}
               </span>
               <div className="font-semibold text-slate-800">
-                {formatDateTime(agreement.createdAt)}
+                {formatDateTime(agreement.createdAt, isVi)}
               </div>
             </div>
 
             <div className="space-y-1">
               <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                Thời điểm ký kết
+                {tr("Thời điểm ký kết", "Signed At")}
               </span>
               <div className="font-semibold text-slate-800">
-                {formatDateTime(agreement.signedAt || agreement.createdAt)}
+                {formatDateTime(agreement.signedAt || agreement.createdAt, isVi)}
               </div>
             </div>
 
             <div className="space-y-1">
               <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                Ngày bắt đầu thuê
+                {tr("Ngày bắt đầu thuê", "Start Date")}
               </span>
               <div className="font-bold text-blue-700">
-                {formatDateOnly(agreement.startDate)}
+                {formatDateOnly(agreement.startDate, isVi)}
               </div>
               <div className="text-[10px] text-slate-400">
-                Check-in: {agreement.checkedInAt ? formatDateTime(agreement.checkedInAt) : "00:00"}
+                {tr("Nhận kho:", "Check-in:")} {agreement.checkedInAt ? formatDateTime(agreement.checkedInAt, isVi) : "00:00"}
               </div>
             </div>
 
             <div className="space-y-1">
               <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                Ngày kết thúc thời hạn
+                {tr("Ngày kết thúc thời hạn", "End Date")}
               </span>
               <div className="font-bold text-slate-900">
-                {formatDateOnly(agreement.endDate)}
+                {formatDateOnly(agreement.endDate, isVi)}
               </div>
               <div className="text-[10px] text-slate-400">
-                Thời hạn: {calculateDuration(agreement.startDate, agreement.endDate)}
+                {tr("Thời hạn:", "Duration:")} {calculateDuration(agreement.startDate, agreement.endDate, isVi)}
               </div>
             </div>
           </div>
@@ -322,7 +343,7 @@ export default function ManagerAgreementDetailPage() {
             <span className="flex h-5 w-5 items-center justify-center rounded-md bg-blue-100 text-blue-700 font-extrabold text-[11px]">
               01
             </span>
-            <span>Điều 1: Thông tin các bên tham gia hợp đồng</span>
+            <span>{tr("Điều 1: Thông tin các bên tham gia hợp đồng", "Section 1: Contracting Parties Information")}</span>
           </h3>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -331,34 +352,34 @@ export default function ManagerAgreementDetailPage() {
               <div className="flex items-center justify-between border-b border-slate-100 pb-2">
                 <span className="text-[11px] font-extrabold uppercase tracking-wider text-blue-800 flex items-center gap-1.5">
                   <Building2 size={15} />
-                  <span>Bên A: Bên cho thuê kho</span>
+                  <span>{tr("Bên A: Bên cho thuê kho", "Party A: Storage Provider")}</span>
                 </span>
-                <span className="text-[10px] font-semibold text-slate-400">Đơn vị vận hành</span>
+                <span className="text-[10px] font-semibold text-slate-400">{tr("Đơn vị vận hành", "Operator")}</span>
               </div>
 
               <div className="text-xs space-y-1.5 text-slate-700">
                 <div>
-                  <span className="text-slate-400 block text-[11px]">Cơ sở lưu trữ:</span>
+                  <span className="text-slate-400 block text-[11px]">{tr("Cơ sở lưu trữ:", "Storage Facility:")}</span>
                   <strong className="text-slate-900">
-                    {agreement.facilityName || (agreement.facilityId ? `Cơ sở #${agreement.facilityId}` : "Cơ sở Thu Duc Self Storage")}
+                    {agreement.facilityName || (agreement.facilityId ? tr(`Cơ sở #${agreement.facilityId}`, `Facility #${agreement.facilityId}`) : "Thu Duc Self Storage")}
                   </strong>
                   {agreement.facilityCode && <span className="ml-1.5 font-mono text-[10px] bg-slate-100 px-1.5 py-0.5 rounded text-slate-600">{agreement.facilityCode}</span>}
                 </div>
                 <div>
-                  <span className="text-slate-400 block text-[11px]">Địa chỉ cơ sở:</span>
+                  <span className="text-slate-400 block text-[11px]">{tr("Địa chỉ cơ sở:", "Facility Address:")}</span>
                   <span className="text-slate-800">
                     {[agreement.facilityAddress, agreement.facilityWard, agreement.facilityDistrict, agreement.facilityCity].filter(Boolean).join(", ") || "Số 123 Đường Võ Văn Ngân, P. Linh Chiểu, TP. Thủ Đức, TP. Hồ Chí Minh"}
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block text-[11px]">Khung giờ hoạt động:</span>
+                  <span className="text-slate-400 block text-[11px]">{tr("Khung giờ hoạt động:", "Operating Hours:")}</span>
                   <span className="text-slate-800">
-                    {agreement.facilityOpeningTime ? `${agreement.facilityOpeningTime} - ${agreement.facilityClosingTime}` : "06:00 - 22:00 (Ra vào bằng mã số / thẻ từ 24/7)"}
+                    {agreement.facilityOpeningTime ? `${agreement.facilityOpeningTime} - ${agreement.facilityClosingTime}` : tr("06:00 - 22:00 (Ra vào bằng mã số / thẻ từ 24/7)", "06:00 - 22:00 (24/7 PIN / RFID Access)")}
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block text-[11px]">Đại diện cơ sở:</span>
-                  <span className="font-semibold text-slate-800">Quản lý vận hành cơ sở (Facility Manager)</span>
+                  <span className="text-slate-400 block text-[11px]">{tr("Đại diện cơ sở:", "Facility Representative:")}</span>
+                  <span className="font-semibold text-slate-800">{tr("Quản lý vận hành cơ sở (Facility Manager)", "Facility Manager")}</span>
                 </div>
               </div>
             </div>
@@ -368,38 +389,38 @@ export default function ManagerAgreementDetailPage() {
               <div className="flex items-center justify-between border-b border-slate-100 pb-2">
                 <span className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-800 flex items-center gap-1.5">
                   <User size={15} />
-                  <span>Bên B: Khách hàng thuê kho</span>
+                  <span>{tr("Bên B: Khách hàng thuê kho", "Party B: Lessee / Customer")}</span>
                 </span>
-                <span className="text-[10px] font-semibold text-slate-400">Chủ thể thuê</span>
+                <span className="text-[10px] font-semibold text-slate-400">{tr("Chủ thể thuê", "Lessee")}</span>
               </div>
 
               <div className="text-xs space-y-1.5 text-slate-700">
                 <div>
-                  <span className="text-slate-400 block text-[11px]">Họ và tên khách hàng:</span>
+                  <span className="text-slate-400 block text-[11px]">{tr("Họ và tên khách hàng:", "Customer Full Name:")}</span>
                   <strong className="text-slate-900 text-sm">{agreement.customerName || "—"}</strong>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <span className="text-slate-400 block text-[11px]">Số điện thoại:</span>
+                    <span className="text-slate-400 block text-[11px]">{tr("Số điện thoại:", "Phone Number:")}</span>
                     <strong className="text-slate-800">{agreement.customerPhone || "—"}</strong>
                   </div>
                   <div>
-                    <span className="text-slate-400 block text-[11px]">Số CCCD / CMND:</span>
-                    <strong className="text-slate-800">{agreement.customerIdentityNumber || "Đã xác thực trên hệ thống"}</strong>
+                    <span className="text-slate-400 block text-[11px]">{tr("Số CCCD / CMND:", "National ID / CCCD:")}</span>
+                    <strong className="text-slate-800">{agreement.customerIdentityNumber || tr("Đã xác thực trên hệ thống", "Verified in system")}</strong>
                   </div>
                 </div>
                 <div>
-                  <span className="text-slate-400 block text-[11px]">Email liên hệ:</span>
+                  <span className="text-slate-400 block text-[11px]">{tr("Email liên hệ:", "Contact Email:")}</span>
                   <span className="font-medium text-slate-800">{agreement.customerEmail || "—"}</span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block text-[11px]">Địa chỉ thường trú / Liên lạc:</span>
-                  <span className="text-slate-800">{agreement.customerAddress || "Địa chỉ đã cập nhật trong hồ sơ cá nhân"}</span>
+                  <span className="text-slate-400 block text-[11px]">{tr("Địa chỉ thường trú / Liên lạc:", "Permanent / Contact Address:")}</span>
+                  <span className="text-slate-800">{agreement.customerAddress || tr("Địa chỉ đã cập nhật trong hồ sơ cá nhân", "Address updated in personal profile")}</span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block text-[11px]">Liên hệ khẩn cấp:</span>
+                  <span className="text-slate-400 block text-[11px]">{tr("Liên hệ khẩn cấp:", "Emergency Contact:")}</span>
                   <span className="text-slate-700">
-                    {agreement.emergencyContactName ? `${agreement.emergencyContactName} (SĐT: ${agreement.emergencyContactPhone || "—"})` : "Chưa đăng ký"}
+                    {agreement.emergencyContactName ? `${agreement.emergencyContactName} (${tr("SĐT", "Tel")}: ${agreement.emergencyContactPhone || "—"})` : tr("Chưa đăng ký", "Not registered")}
                   </span>
                 </div>
               </div>
@@ -413,49 +434,49 @@ export default function ManagerAgreementDetailPage() {
             <span className="flex h-5 w-5 items-center justify-center rounded-md bg-blue-100 text-blue-700 font-extrabold text-[11px]">
               02
             </span>
-            <span>Điều 2: Quy cách ô kho thuê &amp; Vị trí mặt bằng</span>
+            <span>{tr("Điều 2: Quy cách ô kho thuê & Vị trí mặt bằng", "Section 2: Storage Unit Specifications & Location")}</span>
           </h3>
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 bg-slate-50/70 p-4 rounded-xl border border-slate-100 text-xs">
             <div>
               <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                Mã định danh ô kho
+                {tr("Mã định danh ô kho", "Unit Code")}
               </span>
               <div className="font-mono text-base font-black text-slate-900 mt-0.5">
-                {agreement.unitCode ? `Kho ${agreement.unitCode}` : "Chưa chỉ định ô kho"}
+                {agreement.unitCode ? tr(`Kho ${agreement.unitCode}`, `Unit ${agreement.unitCode}`) : tr("Chưa chỉ định ô kho", "Unassigned")}
               </div>
             </div>
 
             <div>
               <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                Phân loại quy chuẩn
+                {tr("Phân loại quy chuẩn", "Unit Category")}
               </span>
               <div className="font-bold text-slate-800 mt-0.5">
-                {agreement.unitTypeName || "Kho Tiêu chuẩn (Standard)"}
+                {agreement.unitTypeName || tr("Kho Tiêu chuẩn (Standard)", "Standard Storage Unit")}
               </div>
               <div className="text-[10px] text-slate-500">
-                {agreement.climateControlled ? "Có điều hòa & hút ẩm 24/7" : "Kho thoáng khí tự nhiên"}
+                {agreement.climateControlled ? tr("Có điều hòa & hút ẩm 24/7", "24/7 Climate & Humidity Controlled") : tr("Kho thoáng khí tự nhiên", "Naturally Ventilated")}
               </div>
             </div>
 
             <div>
               <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                Vị trí &amp; Phân khu
+                {tr("Vị trí & Phân khu", "Floor & Zone")}
               </span>
               <div className="font-semibold text-slate-800 mt-0.5">
-                {agreement.floorLabel ? `Tầng ${agreement.floorLabel}` : "Tầng 1"} · {agreement.zoneLabel ? `Phân khu ${agreement.zoneLabel}` : "Khu vực kho A"}
+                {agreement.floorLabel ? tr(`Tầng ${agreement.floorLabel}`, `Floor ${agreement.floorLabel}`) : tr("Tầng 1", "Floor 1")} · {agreement.zoneLabel ? tr(`Phân khu ${agreement.zoneLabel}`, `Zone ${agreement.zoneLabel}`) : tr("Khu vực kho A", "Zone A")}
               </div>
             </div>
 
             <div>
               <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                Diện tích &amp; Thể tích
+                {tr("Diện tích & Thể tích", "Area & Volume")}
               </span>
               <div className="font-semibold text-slate-800 mt-0.5">
                 {agreement.unitAreaM2 ? `${agreement.unitAreaM2} m²` : "—"} · {agreement.unitVolumeM3 ? `${agreement.unitVolumeM3} m³` : "—"}
               </div>
               <div className="text-[10px] text-slate-400">
-                {agreement.unitLengthM && agreement.unitWidthM ? `${agreement.unitLengthM}m × ${agreement.unitWidthM}m × ${agreement.unitHeightM || 2.5}m` : "Kích thước tiêu chuẩn"}
+                {agreement.unitLengthM && agreement.unitWidthM ? `${agreement.unitLengthM}m × ${agreement.unitWidthM}m × ${agreement.unitHeightM || 2.5}m` : tr("Kích thước tiêu chuẩn", "Standard dimensions")}
               </div>
             </div>
           </div>
@@ -467,85 +488,87 @@ export default function ManagerAgreementDetailPage() {
             <span className="flex h-5 w-5 items-center justify-center rounded-md bg-blue-100 text-blue-700 font-extrabold text-[11px]">
               03
             </span>
-            <span>Điều 3: Giá thuê, Tiền cọc bảo đảm &amp; Nghĩa vụ thanh toán</span>
+            <span>{tr("Điều 3: Giá thuê, Tiền cọc bảo đảm & Nghĩa vụ thanh toán", "Section 3: Rent, Security Deposit & Payment Obligations")}</span>
           </h3>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div className="rounded-xl border border-slate-200 p-3.5 bg-white space-y-1">
               <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                Giá thuê định kỳ / tháng
+                {tr("Giá thuê định kỳ / tháng", "Monthly Rent")}
               </span>
               <div className="text-base font-extrabold text-slate-900">
                 {formatVnd(agreement.monthlyRent || 0)}
               </div>
-              <div className="text-[10px] text-slate-500">Chu kỳ thanh toán hàng tháng</div>
+              <div className="text-[10px] text-slate-500">{tr("Chu kỳ thanh toán hàng tháng", "Monthly billing cycle")}</div>
             </div>
 
             <div className="rounded-xl border border-slate-200 p-3.5 bg-white space-y-1">
               <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                Tiền đặt cọc bảo đảm
+                {tr("Tiền đặt cọc bảo đảm", "Security Deposit")}
               </span>
               <div className="text-base font-extrabold text-emerald-700">
                 {formatVnd(agreement.depositAmount || 0)}
               </div>
-              <div className="text-[10px] text-slate-500">Bảo lưu hoàn trả sau thanh lý hợp đồng</div>
+              <div className="text-[10px] text-slate-500">{tr("Bảo lưu hoàn trả sau thanh lý hợp đồng", "Refundable upon lease settlement")}</div>
             </div>
 
             <div className="rounded-xl border border-slate-200 p-3.5 bg-white space-y-1">
               <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                Tổng công nợ còn lại
+                {tr("Tổng công nợ còn lại", "Outstanding Balance")}
               </span>
               <div className={`text-base font-extrabold ${agreement.totalDebt > 0 ? "text-rose-600" : "text-slate-800"}`}>
                 {formatVnd(agreement.totalDebt || 0)}
               </div>
               <div className="text-[10px] text-slate-500">
-                {agreement.totalDebt > 0 ? "Có hóa đơn quá hạn cần thanh toán" : "Đã thanh toán đầy đủ các kỳ"}
+                {agreement.totalDebt > 0 ? tr("Có hóa đơn quá hạn cần thanh toán", "Has overdue invoices requiring payment") : tr("Đã thanh toán đầy đủ các kỳ", "All billing periods paid in full")}
               </div>
             </div>
           </div>
 
           {/* Lịch sử hóa đơn */}
           <div className="rounded-xl border border-slate-200 p-4 space-y-3 bg-white mt-3">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
                 <Receipt size={14} />
-                <span>Danh sách hóa đơn phát sinh</span>
+                <span>{tr("Danh sách hóa đơn phát sinh", "Issued Invoices")}</span>
               </span>
               <span className="text-[11px] text-slate-400">
-                {(agreement.invoices ?? []).length} hóa đơn ghi nhận
+                {(agreement.invoices ?? []).length} {tr("hóa đơn ghi nhận", "invoice(s)")}
               </span>
             </div>
 
             {(agreement.invoices ?? []).length === 0 ? (
-              <p className="text-xs text-slate-400 italic">Chưa có hóa đơn nào được phát hành cho hợp đồng này.</p>
+              <p className="text-xs text-slate-400 italic">
+                {tr("Chưa có hóa đơn nào được phát hành cho hợp đồng này.", "No invoices issued for this agreement yet.")}
+              </p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead>
                     <tr className="border-b border-slate-200 bg-slate-50/70 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                      <th className="px-3 py-2">Mã hóa đơn</th>
-                      <th className="px-3 py-2">Ngày phát hành</th>
-                      <th className="px-3 py-2">Hạn nộp tiền</th>
-                      <th className="px-3 py-2 text-right">Đã thanh toán</th>
-                      <th className="px-3 py-2 text-right">Tổng số tiền</th>
-                      <th className="px-3 py-2 text-center">Trạng thái</th>
+                      <th className="px-3 py-2">{tr("Mã hóa đơn", "Invoice #")}</th>
+                      <th className="px-3 py-2">{tr("Ngày phát hành", "Issue Date")}</th>
+                      <th className="px-3 py-2">{tr("Hạn nộp tiền", "Due Date")}</th>
+                      <th className="px-3 py-2 text-right">{tr("Đã thanh toán", "Paid")}</th>
+                      <th className="px-3 py-2 text-right">{tr("Tổng số tiền", "Total")}</th>
+                      <th className="px-3 py-2 text-center">{tr("Trạng thái", "Status")}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {agreement.invoices.map((inv) => (
                       <tr key={inv.id} className="hover:bg-slate-50/60">
-                        <td className="px-3 py-2.5 font-mono font-bold text-slate-900">{inv.invoiceNo}</td>
-                        <td className="px-3 py-2.5 text-slate-500">{formatDateOnly(inv.issueDate)}</td>
-                        <td className="px-3 py-2.5 text-slate-700 font-medium">{formatDateOnly(inv.dueDate)}</td>
-                        <td className="px-3 py-2.5 text-right font-medium text-emerald-700">{formatVnd(inv.paidAmount)}</td>
-                        <td className="px-3 py-2.5 text-right font-bold text-slate-900">{formatVnd(inv.totalAmount)}</td>
+                        <td className="px-3 py-2.5 font-mono font-bold text-slate-900 whitespace-nowrap">{inv.invoiceNo}</td>
+                        <td className="px-3 py-2.5 text-slate-500 whitespace-nowrap">{formatDateOnly(inv.issueDate, isVi)}</td>
+                        <td className="px-3 py-2.5 text-slate-700 font-medium whitespace-nowrap">{formatDateOnly(inv.dueDate, isVi)}</td>
+                        <td className="px-3 py-2.5 text-right font-medium text-emerald-700 whitespace-nowrap">{formatVnd(inv.paidAmount)}</td>
+                        <td className="px-3 py-2.5 text-right font-bold text-slate-900 whitespace-nowrap">{formatVnd(inv.totalAmount)}</td>
                         <td className="px-3 py-2.5 text-center">
-                          <span className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                          <span className={`inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
                             String(inv.status).toLowerCase() === "paid" ? "bg-emerald-50 text-emerald-700 border border-emerald-200" :
                             String(inv.status).toLowerCase() === "overdue" ? "bg-rose-50 text-rose-700 border border-rose-200" :
                             "bg-amber-50 text-amber-700 border border-amber-200"
                           }`}>
-                            {formatStatusToEnglish(inv.status)}
+                            {getAgreementStatusLabel(inv.status, isVi)}
                           </span>
                         </td>
                       </tr>
@@ -563,32 +586,35 @@ export default function ManagerAgreementDetailPage() {
             <span className="flex h-5 w-5 items-center justify-center rounded-md bg-blue-100 text-blue-700 font-extrabold text-[11px]">
               04
             </span>
-            <span>Điều 4: Danh mục tài sản &amp; Hàng hóa khai báo lưu kho</span>
+            <span>{tr("Điều 4: Danh mục tài sản & Hàng hóa khai báo lưu kho", "Section 4: Declared Stored Items & Inventory")}</span>
           </h3>
 
           <div className="rounded-xl border border-slate-200 p-4 space-y-3 bg-white">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
                 <Boxes size={14} />
-                <span>Chi tiết tài sản đăng ký lưu kho</span>
+                <span>{tr("Chi tiết tài sản đăng ký lưu kho", "Declared Stored Inventory")}</span>
               </span>
               <div className="flex items-center gap-3">
                 <span className="text-[11px] text-slate-400">
-                  {(agreement.storedItems ?? []).length} mục hàng hóa
+                  {(agreement.storedItems ?? []).length} {tr("mục hàng hóa", "item(s)")}
                 </span>
                 <button
                   type="button"
                   onClick={() => setStoredItemsModalOpen(true)}
-                  className="print:hidden rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-100 cursor-pointer"
+                  className="print:hidden whitespace-nowrap rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-100 cursor-pointer"
                 >
-                  Xem lịch sử &amp; Xác minh
+                  {tr("Xem lịch sử & Xác minh", "View History & Verify")}
                 </button>
               </div>
             </div>
 
             {(agreement.storedItems ?? []).length === 0 ? (
               <p className="text-xs text-slate-500 italic bg-slate-50 p-3 rounded-lg border border-slate-100">
-                Khách hàng chưa khai báo danh mục đồ vật chi tiết trên hệ thống. Trách nhiệm tự bảo quản và quản lý tài sản thuộc về Bên B theo Nội quy cơ sở kho.
+                {tr(
+                  "Khách hàng chưa khai báo danh mục đồ vật chi tiết trên hệ thống. Trách nhiệm tự bảo quản và quản lý tài sản thuộc về Bên B theo Nội quy cơ sở kho.",
+                  "Customer has not declared itemized inventory yet. Asset custody remains the responsibility of Party B under facility rules."
+                )}
               </p>
             ) : (
               <div className="overflow-x-auto">
@@ -596,12 +622,12 @@ export default function ManagerAgreementDetailPage() {
                   <thead>
                     <tr className="border-b border-slate-200 bg-slate-50/70 text-[10px] font-bold uppercase tracking-wider text-slate-500">
                       <th className="px-3 py-2">#</th>
-                      <th className="px-3 py-2">Tên đồ vật / Kiện hàng</th>
-                      <th className="px-3 py-2">Số lượng</th>
-                      <th className="px-3 py-2">Phân loại</th>
-                      <th className="px-3 py-2">Cấp độ rủi ro</th>
-                      <th className="px-3 py-2">Xác minh thực tế</th>
-                      <th className="px-3 py-2 text-right">Giá trị ước tính</th>
+                      <th className="px-3 py-2">{tr("Tên đồ vật / Kiện hàng", "Item Name")}</th>
+                      <th className="px-3 py-2">{tr("Số lượng", "Qty")}</th>
+                      <th className="px-3 py-2">{tr("Phân loại", "Category")}</th>
+                      <th className="px-3 py-2">{tr("Cấp độ rủi ro", "Risk Level")}</th>
+                      <th className="px-3 py-2">{tr("Xác minh thực tế", "Verification")}</th>
+                      <th className="px-3 py-2 text-right">{tr("Giá trị ước tính", "Est. Value")}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -612,34 +638,34 @@ export default function ManagerAgreementDetailPage() {
                           <td className="px-3 py-2 text-slate-400">{idx + 1}</td>
                           <td className="px-3 py-2 font-semibold text-slate-800">{item.itemName}</td>
                           <td className="px-3 py-2 font-bold text-slate-900">×{item.quantity}</td>
-                          <td className="px-3 py-2 text-slate-600">{item.category || "Chung"}</td>
+                          <td className="px-3 py-2 text-slate-600">{item.category || tr("Chung", "General")}</td>
                           <td className="px-3 py-2">
-                            <span className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold ${
+                            <span className={`inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold ${
                               String(item.riskClassification || "").toLowerCase() === "high" ? "bg-rose-100 text-rose-800" :
                               String(item.riskClassification || "").toLowerCase() === "medium" ? "bg-amber-100 text-amber-800" :
                               "bg-slate-100 text-slate-700"
                             }`}>
-                              {item.riskClassification || "None"}
+                              {item.riskClassification || tr("Không", "None")}
                             </span>
                           </td>
                           <td className="px-3 py-2">
                             {isVerified ? (
                               <div className="space-y-0.5">
-                                <span className="inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
-                                  Đã xác minh bởi {item.verifiedByName || "Nhân viên"}
-                                  {item.verifiedAt ? ` • ${formatDateTime(item.verifiedAt)}` : ""}
+                                <span className="inline-flex items-center whitespace-nowrap rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
+                                  {tr("Đã xác minh bởi", "Verified by")} {item.verifiedByName || tr("Nhân viên", "Staff")}
+                                  {item.verifiedAt ? ` • ${formatDateTime(item.verifiedAt, isVi)}` : ""}
                                 </span>
                                 {item.verificationNote && (
                                   <p className="text-[10px] text-slate-500 italic">{item.verificationNote}</p>
                                 )}
                               </div>
                             ) : (
-                              <span className="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">
-                                Chưa xác minh
+                              <span className="inline-flex items-center whitespace-nowrap rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                                {tr("Chưa xác minh", "Unverified")}
                               </span>
                             )}
                           </td>
-                          <td className="px-3 py-2 text-right font-medium text-slate-800">
+                          <td className="px-3 py-2 text-right font-medium text-slate-800 whitespace-nowrap">
                             {item.estimatedValue ? formatVnd(item.estimatedValue) : "—"}
                           </td>
                         </tr>
@@ -767,7 +793,7 @@ export default function ManagerAgreementDetailPage() {
                   <span>ĐÃ KÝ ĐIỆN TỬ BỞI HỆ THỐNG THREE KNIGHT</span>
                 </div>
                 <div className="text-[10px] text-slate-500 mt-1">
-                  Thời điểm: {formatDateTime(agreement.createdAt)}
+                  Thời điểm: {formatDateTime(agreement.createdAt, isVi)}
                 </div>
               </div>
 
@@ -793,7 +819,7 @@ export default function ManagerAgreementDetailPage() {
                   <span>XÁC THỰC KÝ ĐIỆN TỬ QUA TÀI KHOẢN</span>
                 </div>
                 <div className="text-[10px] text-slate-500 mt-1">
-                  Thời điểm: {formatDateTime(agreement.signedAt || agreement.createdAt)}
+                  Thời điểm: {formatDateTime(agreement.signedAt || agreement.createdAt, isVi)}
                 </div>
               </div>
 

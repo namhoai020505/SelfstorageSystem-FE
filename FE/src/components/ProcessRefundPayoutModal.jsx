@@ -67,7 +67,9 @@ export default function ProcessRefundPayoutModal({
   initialTxRef = "",
   initialNotes = "",
 }) {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
+  const isVi = lang === "vi";
+  const tr = (vi, en) => (isVi ? vi : en);
   const [transactionRef, setTransactionRef] = useState(initialTxRef || "");
   const [notes, setNotes] = useState(initialNotes || "");
   const [selectedFile, setSelectedFile] = useState(initialFile || null);
@@ -164,7 +166,7 @@ export default function ProcessRefundPayoutModal({
     if (!file) return;
 
     if (file.size > 10 * 1024 * 1024) {
-      setError("Dung lượng file tối đa là 10MB.");
+      setError(tr("Dung lượng file tối đa là 10MB.", "Maximum file size is 10MB."));
       return;
     }
 
@@ -211,7 +213,12 @@ export default function ProcessRefundPayoutModal({
       const finalProofUrl = uploadedProofUrl || filePreview || "";
 
       const ref = transactionRef.trim() || `FT${Date.now()}`;
-      const finalNote = notes.trim() || "Quản lý cơ sở xác nhận đã chuyển khoản hoàn cọc cho khách hàng.";
+      const finalNote =
+        notes.trim() ||
+        tr(
+          "Quản lý cơ sở xác nhận đã chuyển khoản hoàn cọc cho khách hàng.",
+          "Facility Manager confirmed deposit refund bank transfer."
+        );
 
       // 2. Submit refund payout / approval
       const payload = {
@@ -271,7 +278,7 @@ export default function ProcessRefundPayoutModal({
 
       onClose();
     } catch (err) {
-      setError(err?.message || "Không thể hoàn tất hoàn cọc. Vui lòng thử lại.");
+      setError(err?.message || tr("Không thể hoàn tất hoàn cọc. Vui lòng thử lại.", "Unable to complete refund payout. Please try again."));
     } finally {
       setIsSubmitting(false);
     }
@@ -291,7 +298,7 @@ export default function ProcessRefundPayoutModal({
                 {t("refunds.confirm_payout_title", "Xác nhận đã chuyển khoản hoàn cọc")}
               </h2>
               <p className="text-xs text-slate-500">
-                Khách hàng: <span className="font-semibold text-slate-700">{refund.customerName}</span> • Hợp đồng: <span className="font-semibold text-slate-700">#{refund.agreementNo || refund.agreementId}</span>
+                {tr("Khách hàng:", "Customer:")} <span className="font-semibold text-slate-700">{refund.customerName}</span> • {tr("Hợp đồng:", "Agreement:")} <span className="font-semibold text-slate-700">#{refund.agreementNo || refund.agreementId}</span>
               </p>
             </div>
           </div>
@@ -315,12 +322,12 @@ export default function ProcessRefundPayoutModal({
 
             {/* Bank Info & VietQR Section */}
             <div className="rounded-xl border border-emerald-100 bg-gradient-to-br from-emerald-50/60 to-white p-4">
-              <div className="flex items-center justify-between mb-3 border-b border-emerald-100/80 pb-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-3 border-b border-emerald-100/80 pb-2">
                 <span className="text-xs font-bold uppercase tracking-wider text-emerald-800 flex items-center gap-1.5">
-                  <Building2 size={14} /> {t("refunds.bank_details_title", "Thông tin tài khoản ngân hàng")}
+                  <Building2 size={14} /> {t("refunds.bank_details_title", tr("Thông tin tài khoản ngân hàng", "Bank Account Details"))}
                 </span>
                 <span className="text-xs font-bold text-emerald-700">
-                  Số tiền hoàn: {formatVnd(refundAmount)}
+                  {tr("Số tiền hoàn:", "Refund Amount:")} {formatVnd(refundAmount)}
                 </span>
               </div>
 
@@ -330,18 +337,18 @@ export default function ProcessRefundPayoutModal({
                   <div className="relative">
                     <img
                       src={vietQrUrl}
-                      alt="VietQR Chuyển khoản hoàn cọc"
+                      alt={tr("VietQR Chuyển khoản hoàn cọc", "VietQR Deposit Refund Transfer")}
                       className="h-44 w-44 object-contain rounded"
                       onError={(e) => {
                         e.currentTarget.style.display = "none";
                       }}
                     />
                     <div className="hidden mt-2 text-[10px] text-slate-400 items-center justify-center gap-1">
-                      <QrCode size={12} /> {t("refunds.scan_qr_payout", "Quét mã để chuyển nhanh")}
+                      <QrCode size={12} /> {t("refunds.scan_qr_payout", tr("Quét mã để chuyển nhanh", "Scan QR for quick transfer"))}
                     </div>
                   </div>
                   <span className="mt-1.5 text-[11px] font-medium text-slate-500 flex items-center gap-1">
-                    <QrCode size={13} className="text-emerald-600" /> {t("refunds.scan_qr_payout", "Quét mã VietQR chuyển khoản")}
+                    <QrCode size={13} className="text-emerald-600" /> {t("refunds.scan_qr_payout", tr("Quét mã VietQR chuyển khoản", "Scan VietQR to transfer"))}
                   </span>
                 </div>
 
@@ -349,14 +356,14 @@ export default function ProcessRefundPayoutModal({
                 <div className="md:col-span-7 space-y-2.5 text-xs">
                   <div className="flex justify-between items-center py-1 border-b border-slate-100">
                     <span className="text-slate-500 flex items-center gap-1.5">
-                      <Building2 size={13} className="text-slate-400" /> Ngân hàng:
+                      <Building2 size={13} className="text-slate-400" /> {tr("Ngân hàng:", "Bank:")}
                     </span>
                     <span className="font-bold text-slate-800">{bankName}</span>
                   </div>
 
                   <div className="flex justify-between items-center py-1 border-b border-slate-100">
                     <span className="text-slate-500 flex items-center gap-1.5">
-                      <CreditCard size={13} className="text-slate-400" /> Số tài khoản:
+                      <CreditCard size={13} className="text-slate-400" /> {tr("Số tài khoản:", "Account No:")}
                     </span>
                     <div className="flex items-center gap-1.5">
                       <span className="font-mono font-bold text-slate-900 text-sm">
@@ -366,7 +373,7 @@ export default function ProcessRefundPayoutModal({
                         type="button"
                         onClick={() => handleCopy(accountNumber, "account")}
                         className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition"
-                        title="Sao chép số tài khoản"
+                        title={tr("Sao chép số tài khoản", "Copy account number")}
                       >
                         {copiedField === "account" ? (
                           <Check size={13} className="text-emerald-600" />
@@ -379,14 +386,14 @@ export default function ProcessRefundPayoutModal({
 
                   <div className="flex justify-between items-center py-1 border-b border-slate-100">
                     <span className="text-slate-500 flex items-center gap-1.5">
-                      <User size={13} className="text-slate-400" /> Chủ tài khoản:
+                      <User size={13} className="text-slate-400" /> {tr("Chủ tài khoản:", "Account Holder:")}
                     </span>
                     <span className="font-bold text-slate-800">{accountHolder}</span>
                   </div>
 
                   <div className="flex justify-between items-center py-1 border-b border-slate-100">
                     <span className="text-slate-500 flex items-center gap-1.5">
-                      <DollarSign size={13} className="text-slate-400" /> Số tiền cần hoàn:
+                      <DollarSign size={13} className="text-slate-400" /> {tr("Số tiền cần hoàn:", "Amount Due:")}
                     </span>
                     <span className="font-extrabold text-emerald-600 text-sm">
                       {formatVnd(refundAmount)}
@@ -394,7 +401,7 @@ export default function ProcessRefundPayoutModal({
                   </div>
 
                   <div className="flex justify-between items-center py-1">
-                    <span className="text-slate-500">Nội dung CK:</span>
+                    <span className="text-slate-500">{tr("Nội dung CK:", "Transfer Memo:")}</span>
                     <div className="flex items-center gap-1.5">
                       <span className="font-mono text-[11px] text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded font-medium">
                         {memo}
@@ -403,7 +410,7 @@ export default function ProcessRefundPayoutModal({
                         type="button"
                         onClick={() => handleCopy(memo, "memo")}
                         className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition"
-                        title="Sao chép nội dung"
+                        title={tr("Sao chép nội dung", "Copy transfer memo")}
                       >
                         {copiedField === "memo" ? (
                           <Check size={13} className="text-emerald-600" />
@@ -421,26 +428,26 @@ export default function ProcessRefundPayoutModal({
             <div className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Mã giao dịch / Mã tham chiếu ngân hàng (Trace No / FT...)
+                  {tr("Mã giao dịch / Mã tham chiếu ngân hàng (Trace No / FT...)", "Bank Transaction Reference (Trace No / FT...)")}
                 </label>
                 <input
                   type="text"
                   value={transactionRef}
                   onChange={(e) => setTransactionRef(e.target.value)}
-                  placeholder="VD: FT26010212345678 hoặc MB123456"
+                  placeholder={tr("VD: FT26010212345678 hoặc MB123456", "e.g. FT26010212345678 or MB123456")}
                   className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-800 placeholder-slate-400 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
                 />
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  {t("refunds.payout_notes", "Ghi chú chuyển khoản")}
+                  {t("refunds.payout_notes", tr("Ghi chú chuyển khoản", "Transfer Notes"))}
                 </label>
                 <textarea
                   rows={2}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Ghi chú xác nhận đã chuyển khoản thành công..."
+                  placeholder={tr("Ghi chú xác nhận đã chuyển khoản thành công...", "Notes confirming successful bank transfer...")}
                   className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-800 placeholder-slate-400 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
                 />
               </div>
@@ -448,17 +455,17 @@ export default function ProcessRefundPayoutModal({
               {/* Upload Proof (UNC / Bill) */}
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Ảnh chụp màn hình chuyển khoản thành công (UNC / Bill chuyển khoản)
+                  {tr("Ảnh chụp màn hình chuyển khoản thành công (UNC / Bill chuyển khoản)", "Transfer Confirmation Receipt (Screenshot / PDF)")}
                 </label>
 
                 {!selectedFile ? (
                   <label className="flex flex-col items-center justify-center border-2 border-dashed border-slate-200 rounded-xl p-5 hover:border-blue-400 hover:bg-blue-50/20 cursor-pointer transition">
                     <UploadCloud size={24} className="text-slate-400 mb-1.5" />
                     <span className="text-xs font-medium text-slate-700">
-                      {t("refunds.upload_proof", "Chọn ảnh UNC / Hóa đơn")}
+                      {t("refunds.upload_proof", tr("Chọn ảnh UNC / Hóa đơn", "Select Transfer Receipt"))}
                     </span>
                     <span className="text-[11px] text-slate-400 mt-0.5">
-                      Hỗ trợ định dạng PNG, JPG, JPEG, PDF (Tối đa 10MB)
+                      {tr("Hỗ trợ định dạng PNG, JPG, JPEG, PDF (Tối đa 10MB)", "Supports PNG, JPG, JPEG, PDF (Max 10MB)")}
                     </span>
                     <input
                       type="file"
@@ -483,7 +490,7 @@ export default function ProcessRefundPayoutModal({
                         type="button"
                         onClick={handleRemoveFile}
                         className="rounded p-1 text-slate-400 hover:bg-slate-200 hover:text-rose-600 transition"
-                        title="Xóa file"
+                        title={tr("Xóa file", "Remove file")}
                       >
                         <Trash2 size={15} />
                       </button>
@@ -493,7 +500,7 @@ export default function ProcessRefundPayoutModal({
                       <div className="mt-2.5 overflow-hidden rounded-lg border border-slate-200 bg-white">
                         <img
                           src={filePreview}
-                          alt="Chứng từ chuyển khoản UNC"
+                          alt={tr("Chứng từ chuyển khoản UNC", "Transfer proof receipt")}
                           className="max-h-48 w-full object-contain p-1"
                         />
                       </div>
@@ -505,29 +512,29 @@ export default function ProcessRefundPayoutModal({
           </div>
 
           {/* Footer */}
-          <div className="flex items-center justify-end gap-3 border-t border-slate-100 bg-slate-50/60 px-6 py-3.5 rounded-b-xl">
+          <div className="flex flex-wrap items-center justify-end gap-3 border-t border-slate-100 bg-slate-50/60 px-6 py-3.5 rounded-b-xl">
             <button
               type="button"
               onClick={onClose}
               disabled={isSubmitting || isUploading}
-              className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 transition disabled:opacity-50"
+              className="whitespace-nowrap rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 transition disabled:opacity-50"
             >
-              {t("common.cancel", "Hủy bỏ")}
+              {t("common.cancel", tr("Hủy bỏ", "Cancel"))}
             </button>
             <button
               type="submit"
               disabled={isSubmitting || isUploading}
-              className="flex items-center gap-1.5 rounded-lg bg-emerald-600 px-5 py-2 text-xs font-semibold text-white hover:bg-emerald-700 transition disabled:opacity-50 shadow-sm"
+              className="flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-emerald-600 px-5 py-2 text-xs font-semibold text-white hover:bg-emerald-700 transition disabled:opacity-50 shadow-sm"
             >
               {isSubmitting ? (
                 <>
                   <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" />
-                  {t("common.loading", "Đang xử lý...")}
+                  {t("common.loading", tr("Đang xử lý...", "Processing..."))}
                 </>
               ) : (
                 <>
                   <CheckCircle2 size={15} />
-                  Hoàn tất hoàn cọc
+                  {tr("Hoàn tất hoàn cọc", "Complete Refund Payout")}
                 </>
               )}
             </button>

@@ -157,3 +157,21 @@
 - **Flow 8 (`notificationConstants.js`):**
   - Bổ sung deep-link cho `policy_version_published_customer` (`/units`) và `policy_version_published_internal` (`/manager-pricing` hoặc `/ops-policies`) (`TC-36`).
 - **Xác minh E2E (API + Playwright Edge UI):** `21/21 PASSED` (`0` page runtime error, `0` lỗi `403` từ BE).
+
+---
+
+## Kiểm Toán Toàn Diện UI/UX & Logic Nghiệp Vụ (Flows 1–8)
+
+1. **Sửa lỗi lệch múi giờ +7h ca trực & Stale `initialCoverage` (`FE/src/components/ShiftCoverageNotice.jsx`):**
+   - Trích trực tiếp giờ mặt đồng hồ `HH:mm` từ chuỗi ISO `startsAt` / `endsAt` thay vì ép `timeZone: "Asia/Ho_Chi_Minh"` lần thứ hai (`Afternoon Shift` hiển thị đúng `14:00 – 22:00` thay vì `21:00 – 05:00`).
+   - Kiểm tra `initialCoverage.date === date` để khi khách đổi ngày trên `/storage-detail` luôn fetch đúng dữ liệu ca trực của ngày mới.
+   - Bổ sung song ngữ 100% (`VIE` / `ENG`), phím `Escape` đóng modal Urgent Check-in và đầy đủ class Night Shift `.dark`.
+2. **Sửa lỗi phân quyền Deep-Link Thông báo 5 Vai trò (`FE/src/constants/notificationConstants.js` & `FE/src/pages/NotificationsPage.jsx`):**
+   - Tách riêng `OPERATIONS_ROLES`, `MANAGER_ROLES`, `STAFF_ROLES`, `ADMIN_ROLES`, `CUSTOMER_ROLES` trong `resolveNotificationTarget` để không bao giờ điều hướng `facility_staff` vào `/ops-policies` hay `system_administrator` vào `/manager-*` (gây chặn bởi `RequireAuth`).
+   - Bổ sung deep-link cho thông báo bồi thường (`compensation` / `claim`) cho đủ 5 vai trò.
+   - Đồng bộ realtime danh sách trên trang `/notifications` khi nhận sự kiện SignalR mới từ `NotificationContext` (không cần F5) và hỗ trợ nhãn danh mục song ngữ `VIE`/`ENG`.
+3. **Tự động cập nhật trạng thái duyệt đổi ô kho (`FE/src/components/UnitTransferRequest.jsx`):**
+   - Mở rộng cơ chế polling cho cả trạng thái `pending` (chu kỳ `5000ms` bên cạnh `3000ms` của `pending_payment`) để khách hàng thấy ngay khi Quản lý duyệt hoặc từ chối mà không cần F5.
+4. **Định dạng lịch sử kiểm toán dễ đọc & Đồng bộ Night Shift Dark Mode:**
+   - **`FE/src/components/StaffAgreementStoredItemsModal.jsx` & `FE/src/pages/CustomerStoragePass.jsx`:** Bổ sung `formatStoredItemAuditJson` chuyển chuỗi JSON thô `oldValuesJson`/`newValuesJson` thành bản tóm tắt dễ đọc (`Tên · SL · Phân loại · Trạng thái · Ghi chú`), bổ sung phím `Escape` đóng modal và hệ màu `.dark` chuẩn `.impeccable/design.json`.
+   - **`FE/src/pages/CustomerCompensationClaims.jsx` & `FE/src/components/StaffCompensationClaimsPanel.jsx`:** Bổ sung đầy đủ `.dark` cho toàn bộ input/textarea/card/button trong modal gửi đơn bồi thường, modal đồng thuận cấn trừ và modal lập biên bản hiện trường, kèm hỗ trợ phím `Escape` và `tabular-nums`.

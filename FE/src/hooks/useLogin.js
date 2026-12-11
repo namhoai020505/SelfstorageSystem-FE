@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { useLanguage } from "../context/LanguageContext";
 import { getDefaultRouteForUser } from "../constants/roles";
 import STORAGE_KEYS from "../constants/storageKeys";
 
@@ -9,6 +10,8 @@ export function useLogin() {
   const navigate = useNavigate();
   const location = useLocation();
   const { login } = useAuth();
+  const { lang } = useLanguage();
+  const isVi = lang === "vi";
 
   const [email, setEmail] = useState(() => localStorage.getItem(STORAGE_KEYS.REMEMBERED_EMAIL) || "");
   const [password, setPassword] = useState("");
@@ -30,14 +33,20 @@ export function useLogin() {
 
     const cleanEmail = email.trim();
     if (!cleanEmail || !password) {
-      setErrorMessage("Please enter both email and password.");
+      setErrorMessage(isVi ? "Vui lòng nhập đầy đủ email và mật khẩu." : "Please enter both email and password.");
       return;
     }
 
     setLoading(true);
     try {
       const res = await login(cleanEmail, password);
-      const msg = res?.message || "Login successful! Redirecting...";
+      const rawMsg = res?.message || "";
+      const isGenericSuccess = !rawMsg || /^login successful\.?$/i.test(rawMsg.trim());
+      const msg = isGenericSuccess
+        ? isVi
+          ? "Đăng nhập thành công! Đang chuyển hướng..."
+          : "Login successful! Redirecting..."
+        : rawMsg;
       setSuccessMessage(msg);
 
       if (rememberMe) {
@@ -63,7 +72,7 @@ export function useLogin() {
         navigate(targetRoute, { replace: true });
       }, 700);
     } catch (err) {
-      const msg = err?.message || "Login failed. Please check your credentials.";
+      const msg = err?.message || (isVi ? "Đăng nhập thất bại. Vui lòng kiểm tra lại thông tin." : "Login failed. Please check your credentials.");
       setErrorMessage(msg);
 
       // Check if the account has not been activated yet

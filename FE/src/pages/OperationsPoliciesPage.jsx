@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
   ArrowLeftRight,
@@ -11,18 +11,21 @@ import {
   X,
 } from "lucide-react";
 import operationsApi from "../services/api/operationsApi";
+import { useLanguage } from "../context/LanguageContext";
 
-const POLICY_TYPES = [
-  { value: "", label: "Tất cả loại chính sách" },
-  { value: "rental_terms", label: "Điều khoản thuê (rental_terms)" },
-  { value: "deposit", label: "Tiền cọc (deposit)" },
-  { value: "renewal", label: "Gia hạn hợp đồng (renewal)" },
-  { value: "cancellation", label: "Hủy đặt chỗ / hợp đồng (cancellation)" },
-  { value: "unit_return", label: "Trả kho & nghiệm thu (unit_return)" },
-  { value: "overdue", label: "Quá hạn & nhắc nợ (overdue)" },
-  { value: "fee_waiver", label: "Miễn giảm phí (fee_waiver)" },
-  { value: "transfer", label: "Chuyển đổi kho (transfer)" },
-];
+function getPolicyTypes(isVi) {
+  return [
+    { value: "", label: isVi ? "Tất cả loại chính sách" : "All policy types" },
+    { value: "rental_terms", label: isVi ? "Điều khoản thuê (rental_terms)" : "Rental Terms (rental_terms)" },
+    { value: "deposit", label: isVi ? "Tiền cọc (deposit)" : "Security Deposit (deposit)" },
+    { value: "renewal", label: isVi ? "Gia hạn hợp đồng (renewal)" : "Contract Renewal (renewal)" },
+    { value: "cancellation", label: isVi ? "Hủy đặt chỗ / hợp đồng (cancellation)" : "Cancellation (cancellation)" },
+    { value: "unit_return", label: isVi ? "Trả kho & nghiệm thu (unit_return)" : "Unit Return & Inspection (unit_return)" },
+    { value: "overdue", label: isVi ? "Quá hạn & nhắc nợ (overdue)" : "Overdue & Dunning (overdue)" },
+    { value: "fee_waiver", label: isVi ? "Miễn giảm phí (fee_waiver)" : "Fee Waiver (fee_waiver)" },
+    { value: "transfer", label: isVi ? "Chuyển đổi kho (transfer)" : "Unit Transfer (transfer)" },
+  ];
+}
 
 const POLICY_TEMPLATES = {
   rental_terms: JSON.stringify({ basic_cleaning_included: false, min_rental_months: 1 }, null, 2),
@@ -46,18 +49,23 @@ const POLICY_TEMPLATES = {
 
 const todayIso = () => new Date().toISOString().slice(0, 10);
 
-const dateTimeFmt = new Intl.DateTimeFormat("vi-VN", {
-  dateStyle: "short",
-  timeStyle: "short",
-});
-
-function formatDateTime(val) {
+function formatDateTime(val, isVi) {
   if (!val) return "—";
   const d = new Date(val);
-  return Number.isNaN(d.getTime()) ? String(val) : dateTimeFmt.format(d);
+  if (Number.isNaN(d.getTime())) return String(val);
+  return new Intl.DateTimeFormat(isVi ? "vi-VN" : "en-US", {
+    dateStyle: "short",
+    timeStyle: "short",
+  }).format(d);
 }
 
 export default function OperationsPoliciesPage() {
+  const { lang } = useLanguage();
+  const isVi = lang === "vi";
+  const tr = useCallback((vi, en) => (isVi ? vi : en), [isVi]);
+
+  const policyTypes = useMemo(() => getPolicyTypes(isVi), [isVi]);
+
   // 1. Dynamic Transfer Limits state
   const [effectiveOn, setEffectiveOn] = useState(todayIso());
   const [transferLimits, setTransferLimits] = useState(null);
@@ -89,7 +97,7 @@ export default function OperationsPoliciesPage() {
   const [policiesError, setPoliciesError] = useState("");
   const [policiesNotice, setPoliciesNotice] = useState("");
 
-  // Publish policy modal
+  // Publish policy modal (notifyCustomers MUST default to false!)
   const [showPublishModal, setShowPublishModal] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [publishError, setPublishError] = useState("");
@@ -103,25 +111,31 @@ export default function OperationsPoliciesPage() {
     notifyCustomers: false,
   });
 
-  const loadTransferLimits = useCallback(async (dateStr) => {
-    setLimitsLoading(true);
-    setLimitsError("");
-    try {
-      const data = await operationsApi.getTransferLimits(dateStr || undefined);
-      setTransferLimits(data);
-      setLimitsForm((prev) => ({
-        ...prev,
-        maxTransfersPerAgreement: String(data?.maxTransfersPerAgreement ?? 2),
-        maxTransferReschedules: String(data?.maxTransferReschedules ?? ""),
-        maxTransferTransitDays: String(data?.maxTransferTransitDays ?? ""),
-        transferRescheduleCutoffHours: String(data?.transferRescheduleCutoffHours ?? ""),
-      }));
-    } catch (err) {
-      setLimitsError(err?.message || "Không thể tải cấu hình giới hạn chuyển kho.");
-    } finally {
-      setLimitsLoading(false);
-    }
-  }, []);
+  const loadTransferLimits = useCallback(
+    async (dateStr) => {
+      setLimitsLoading(true);
+      setLimitsError("");
+      try {
+        const data = await operationsApi.getTransferLimits(dateStr || undefined);
+        setTransferLimits(data);
+        setLimitsForm((prev) => ({
+          ...prev,
+          maxTransfersPerAgreement: String(data?.maxTransfersPerAgreement ?? 2),
+          maxTransferReschedules: String(data?.maxTransferReschedules ?? ""),
+          maxTransferTransitDays: String(data?.maxTransferTransitDays ?? ""),
+          transferRescheduleCutoffHours: String(data?.transferRescheduleCutoffHours ?? ""),
+        }));
+      } catch (err) {
+        setLimitsError(
+          err?.message ||
+            tr("Không thể tải cấu hình giới hạn chuyển kho.", "Failed to load transfer limits configuration.")
+        );
+      } finally {
+        setLimitsLoading(false);
+      }
+    },
+    [tr]
+  );
 
   const loadPolicies = useCallback(async () => {
     setPoliciesLoading(true);
@@ -130,11 +144,13 @@ export default function OperationsPoliciesPage() {
       const data = await operationsApi.getPolicies(policyFilters);
       setPoliciesData(data);
     } catch (err) {
-      setPoliciesError(err?.message || "Không thể tải danh sách chính sách thuê.");
+      setPoliciesError(
+        err?.message || tr("Không thể tải danh sách chính sách thuê.", "Failed to load rental policies.")
+      );
     } finally {
       setPoliciesLoading(false);
     }
-  }, [policyFilters]);
+  }, [policyFilters, tr]);
 
   useEffect(() => {
     loadTransferLimits(effectiveOn);
@@ -151,15 +167,30 @@ export default function OperationsPoliciesPage() {
 
     const maxTransfers = Number(limitsForm.maxTransfersPerAgreement);
     if (!Number.isInteger(maxTransfers) || maxTransfers < 0 || maxTransfers > 100) {
-      setLimitsError("Số lần chuyển kho tối đa (maxTransfersPerAgreement) phải là số nguyên từ 0 đến 100.");
+      setLimitsError(
+        tr(
+          "Số lần chuyển kho tối đa (maxTransfersPerAgreement) phải là số nguyên từ 0 đến 100.",
+          "Max transfers per agreement must be an integer between 0 and 100."
+        )
+      );
       return;
     }
     if (!limitsForm.reason.trim()) {
-      setLimitsError("Vui lòng nhập lý do cập nhật (bắt buộc để ghi Audit Log).");
+      setLimitsError(
+        tr(
+          "Vui lòng nhập lý do cập nhật (bắt buộc để ghi Audit Log).",
+          "Please enter an update reason (required for audit logging)."
+        )
+      );
       return;
     }
     if (limitsForm.validTo && limitsForm.validFrom && limitsForm.validTo <= limitsForm.validFrom) {
-      setLimitsError("Ngày kết thúc (ValidTo) phải lớn hơn ngày hiệu lực (ValidFrom).");
+      setLimitsError(
+        tr(
+          "Ngày kết thúc (ValidTo) phải lớn hơn ngày hiệu lực (ValidFrom).",
+          "End date (ValidTo) must be later than effective date (ValidFrom)."
+        )
+      );
       return;
     }
 
@@ -195,11 +226,18 @@ export default function OperationsPoliciesPage() {
           updated?.transferRescheduleCutoffHours ?? prev.transferRescheduleCutoffHours
         ),
       }));
-      setLimitsNotice("Đã cập nhật giới hạn chuyển kho thành công — áp dụng ngay toàn hệ thống.");
+      setLimitsNotice(
+        tr(
+          "Đã cập nhật giới hạn chuyển kho thành công — áp dụng ngay toàn hệ thống.",
+          "Transfer limits updated successfully — applied immediately system-wide."
+        )
+      );
       loadPolicies();
       setTimeout(() => setLimitsNotice(""), 5000);
     } catch (err) {
-      setLimitsError(err?.message || "Không thể lưu giới hạn chuyển kho.");
+      setLimitsError(
+        err?.message || tr("Không thể lưu giới hạn chuyển kho.", "Failed to save transfer limits.")
+      );
     } finally {
       setSavingLimits(false);
     }
@@ -209,23 +247,35 @@ export default function OperationsPoliciesPage() {
     e.preventDefault();
     setPublishError("");
     if (!publishForm.version.trim()) {
-      setPublishError("Vui lòng nhập mã phiên bản (vd: 2026.2).");
+      setPublishError(tr("Vui lòng nhập mã phiên bản (vd: 2026.2).", "Please enter a version code (e.g. 2026.2)."));
       return;
     }
     let parsedJson;
     try {
       parsedJson = JSON.parse(publishForm.content);
       if (!parsedJson || typeof parsedJson !== "object" || Array.isArray(parsedJson)) {
-        setPublishError("Nội dung chính sách phải là JSON object hợp lệ (vd: { \"deposit_months\": 1 }).");
+        setPublishError(
+          tr(
+            'Nội dung chính sách phải là JSON object hợp lệ (vd: { "deposit_months": 1 }).',
+            'Policy content must be a valid JSON object (e.g. { "deposit_months": 1 }).'
+          )
+        );
         return;
       }
     } catch {
-      setPublishError("Nội dung JSON không hợp lệ. Vui lòng kiểm tra lại cú pháp.");
+      setPublishError(
+        tr("Nội dung JSON không hợp lệ. Vui lòng kiểm tra lại cú pháp.", "Invalid JSON syntax. Please check your input.")
+      );
       return;
     }
 
     if (publishForm.validTo && publishForm.validFrom && publishForm.validTo <= publishForm.validFrom) {
-      setPublishError("Ngày hết hiệu lực (ValidTo) phải lớn hơn ngày bắt đầu (ValidFrom).");
+      setPublishError(
+        tr(
+          "Ngày hết hiệu lực (ValidTo) phải lớn hơn ngày bắt đầu (ValidFrom).",
+          "Expiration date (ValidTo) must be later than start date (ValidFrom)."
+        )
+      );
       return;
     }
 
@@ -241,6 +291,7 @@ export default function OperationsPoliciesPage() {
         notifyCustomers: Boolean(publishForm.notifyCustomers),
       });
       setShowPublishModal(false);
+      const publishedType = publishForm.policyType;
       setPublishForm({
         policyType: "rental_terms",
         version: "",
@@ -250,14 +301,18 @@ export default function OperationsPoliciesPage() {
         reason: "",
         notifyCustomers: false,
       });
-      setPoliciesNotice("Đã ban hành phiên bản chính sách mới thành công.");
+      setPoliciesNotice(
+        tr("Đã ban hành phiên bản chính sách mới thành công.", "New policy version published successfully.")
+      );
       loadPolicies();
-      if (publishForm.policyType === "transfer") {
+      if (publishedType === "transfer") {
         loadTransferLimits(effectiveOn);
       }
       setTimeout(() => setPoliciesNotice(""), 4500);
     } catch (err) {
-      setPublishError(err?.message || "Không thể ban hành phiên bản chính sách mới.");
+      setPublishError(
+        err?.message || tr("Không thể ban hành phiên bản chính sách mới.", "Failed to publish new policy version.")
+      );
     } finally {
       setPublishing(false);
     }
@@ -270,12 +325,15 @@ export default function OperationsPoliciesPage() {
       {/* Page Header */}
       <div className="reference-toolbar">
         <div>
-          <div className="flex items-center gap-3">
-            <h1>Rental Policies & Transfer Limits</h1>
-            <span className="reference-pill">SYS-OPS</span>
+          <div className="flex flex-wrap items-center gap-3">
+            <h1>{tr("Chính sách thuê & Giới hạn chuyển kho", "Rental Policies & Transfer Limits")}</h1>
+            <span className="reference-pill whitespace-nowrap">SYS-OPS</span>
           </div>
           <p className="reference-muted mt-0.5">
-            Quản lý giới hạn chuyển kho động và ban hành phiên bản chính sách thuê kho áp dụng toàn chuỗi.
+            {tr(
+              "Quản lý giới hạn chuyển kho động và ban hành phiên bản chính sách thuê kho áp dụng toàn chuỗi.",
+              "Manage dynamic unit transfer limits and publish network-wide rental policy versions."
+            )}
           </p>
         </div>
         <div className="reference-toolbar-actions">
@@ -285,9 +343,9 @@ export default function OperationsPoliciesPage() {
               setPublishError("");
               setShowPublishModal(true);
             }}
-            className="reference-button-primary"
+            className="reference-button-primary whitespace-nowrap"
           >
-            <Plus size={15} /> Ban hành Policy mới
+            <Plus size={15} /> {tr("Ban hành chính sách mới", "Publish New Policy")}
           </button>
           <button
             type="button"
@@ -296,7 +354,8 @@ export default function OperationsPoliciesPage() {
               loadPolicies();
             }}
             className="reference-refresh"
-            title="Làm mới dữ liệu"
+            title={tr("Làm mới dữ liệu", "Refresh data")}
+            aria-label={tr("Làm mới dữ liệu", "Refresh data")}
           >
             <RefreshCw size={15} className={limitsLoading || policiesLoading ? "animate-spin" : ""} />
           </button>
@@ -305,38 +364,50 @@ export default function OperationsPoliciesPage() {
 
       {/* SECTION 1: Dynamic Transfer Limits */}
       <section className="reference-card p-6 space-y-5">
-        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
           <div className="flex items-start gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 border border-blue-100">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-900">
               <ArrowLeftRight size={19} />
             </span>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-base font-bold text-slate-900">
-                  Cấu hình nhanh: Giới hạn chuyển đổi kho (Dynamic Transfer Limits)
+                <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                  {tr(
+                    "Cấu hình nhanh: Giới hạn chuyển đổi kho",
+                    "Quick Config: Dynamic Transfer Limits"
+                  )}
                 </h2>
                 {transferLimits?.source && (
                   <span
-                    className={`rounded-full px-2.5 py-0.5 font-mono text-[10px] font-bold border ${
+                    className={`rounded-full px-2.5 py-0.5 font-mono text-[10px] font-bold border whitespace-nowrap ${
                       transferLimits.source === "policy_version"
-                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                        : "bg-amber-50 text-amber-700 border-amber-200"
+                        ? "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800"
+                        : "bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800"
                     }`}
                   >
                     {transferLimits.source === "policy_version"
-                      ? `DB Policy (${transferLimits.activeVersion || "active"})`
-                      : "Mặc định RentalSettings (app_settings_default)"}
+                      ? tr(
+                          `Chính sách DB (${transferLimits.activeVersion || "active"})`,
+                          `DB Policy (${transferLimits.activeVersion || "active"})`
+                        )
+                      : tr(
+                          "Mặc định RentalSettings (app_settings_default)",
+                          "Default RentalSettings (app_settings_default)"
+                        )}
                   </span>
                 )}
               </div>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Chỉnh trực tiếp giới hạn chuyển kho không cần restart server. Đặt <strong>0</strong> để tạm ngưng tính năng chuyển kho toàn hệ thống.
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                {tr(
+                  "Chỉnh trực tiếp giới hạn chuyển kho không cần khởi động lại hệ thống. Đặt 0 để tạm ngưng tính năng chuyển kho toàn hệ thống.",
+                  "Update unit transfer limits live without restarting the server. Set to 0 to pause unit transfers system-wide."
+                )}
               </p>
             </div>
           </div>
 
-          <label className="flex items-center gap-2 text-xs font-semibold text-slate-600">
-            <span>Hiệu lực tại ngày:</span>
+          <label className="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap">
+            <span>{tr("Hiệu lực tại ngày:", "Effective on:")}</span>
             <input
               type="date"
               value={effectiveOn}
@@ -347,16 +418,19 @@ export default function OperationsPoliciesPage() {
         </div>
 
         {limitsNotice && (
-          <div role="status" className="flex items-center gap-2 rounded-lg bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-800 border border-emerald-200">
-            <CheckCircle2 size={16} className="text-emerald-600 shrink-0" />
+          <div
+            role="status"
+            className="flex items-center gap-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 px-4 py-3 text-xs font-semibold text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800"
+          >
+            <CheckCircle2 size={16} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
             <span>{limitsNotice}</span>
           </div>
         )}
         {limitsError && (
           <div role="alert" className="reference-error">
-            <AlertTriangle size={18} />
+            <AlertTriangle size={18} className="shrink-0" />
             <div>
-              <strong>Lỗi cấu hình giới hạn chuyển kho</strong>
+              <strong>{tr("Lỗi cấu hình giới hạn chuyển kho", "Transfer Limits Configuration Error")}</strong>
               <p>{limitsError}</p>
             </div>
           </div>
@@ -365,49 +439,72 @@ export default function OperationsPoliciesPage() {
         {/* Current Active KPI Cards */}
         {transferLimits && (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-xl border border-blue-100 bg-blue-50/40 p-3.5">
-              <span className="text-[11px] font-semibold uppercase text-blue-700">Chuyển kho tối đa / HĐ</span>
-              <strong className="mt-1 block text-2xl font-bold text-slate-900">
+            <div className="rounded-xl border border-blue-100 dark:border-blue-900/60 bg-blue-50/40 dark:bg-blue-950/30 p-3.5">
+              <span className="text-[11px] font-semibold uppercase text-blue-700 dark:text-blue-300">
+                {tr("Chuyển kho tối đa / HĐ", "Max Transfers / Agreement")}
+              </span>
+              <strong className="mt-1 block text-2xl font-bold text-slate-900 dark:text-slate-100">
                 {transferLimits.maxTransfersPerAgreement}
-                <span className="ml-1 text-xs font-normal text-slate-500">lần</span>
+                <span className="ml-1 text-xs font-normal text-slate-500 dark:text-slate-400">
+                  {tr("lần", "times")}
+                </span>
               </strong>
-              <span className="text-[11px] text-slate-500">
-                {transferLimits.maxTransfersPerAgreement === 0 ? "Đang tạm ngưng chuyển kho" : "Đang hoạt động"}
+              <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                {transferLimits.maxTransfersPerAgreement === 0
+                  ? tr("Đang tạm ngưng chuyển kho", "Transfers paused")
+                  : tr("Đang hoạt động", "Active")}
               </span>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
-              <span className="text-[11px] font-semibold uppercase text-slate-500">Đổi lịch tối đa</span>
-              <strong className="mt-1 block text-2xl font-bold text-slate-900">
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-3.5">
+              <span className="text-[11px] font-semibold uppercase text-slate-500 dark:text-slate-400">
+                {tr("Đổi lịch tối đa", "Max Reschedules")}
+              </span>
+              <strong className="mt-1 block text-2xl font-bold text-slate-900 dark:text-slate-100">
                 {transferLimits.maxTransferReschedules}
-                <span className="ml-1 text-xs font-normal text-slate-500">lần</span>
+                <span className="ml-1 text-xs font-normal text-slate-500 dark:text-slate-400">
+                  {tr("lần", "times")}
+                </span>
               </strong>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
-              <span className="text-[11px] font-semibold uppercase text-slate-500">Ngày trung chuyển tối đa</span>
-              <strong className="mt-1 block text-2xl font-bold text-slate-900">
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-3.5">
+              <span className="text-[11px] font-semibold uppercase text-slate-500 dark:text-slate-400">
+                {tr("Ngày trung chuyển tối đa", "Max Transit Days")}
+              </span>
+              <strong className="mt-1 block text-2xl font-bold text-slate-900 dark:text-slate-100">
                 {transferLimits.maxTransferTransitDays}
-                <span className="ml-1 text-xs font-normal text-slate-500">ngày</span>
+                <span className="ml-1 text-xs font-normal text-slate-500 dark:text-slate-400">
+                  {tr("ngày", "days")}
+                </span>
               </strong>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
-              <span className="text-[11px] font-semibold uppercase text-slate-500">Cutoff đổi lịch trước</span>
-              <strong className="mt-1 block text-2xl font-bold text-slate-900">
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-3.5">
+              <span className="text-[11px] font-semibold uppercase text-slate-500 dark:text-slate-400">
+                {tr("Hạn đổi lịch trước", "Reschedule Cutoff")}
+              </span>
+              <strong className="mt-1 block text-2xl font-bold text-slate-900 dark:text-slate-100">
                 {transferLimits.transferRescheduleCutoffHours}
-                <span className="ml-1 text-xs font-normal text-slate-500">giờ</span>
+                <span className="ml-1 text-xs font-normal text-slate-500 dark:text-slate-400">
+                  {tr("giờ", "hours")}
+                </span>
               </strong>
-              <span className="text-[11px] text-slate-500">
-                Hiệu lực: {transferLimits.validFrom || "Mặc định"} → {transferLimits.validTo || "Không giới hạn"}
+              <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                {tr("Hiệu lực", "Effective")}: {transferLimits.validFrom || tr("Mặc định", "Default")} →{" "}
+                {transferLimits.validTo || tr("Không giới hạn", "No end date")}
               </span>
             </div>
           </div>
         )}
 
         {/* Update Form */}
-        <form onSubmit={handleSaveTransferLimits} className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 space-y-4">
+        <form
+          onSubmit={handleSaveTransferLimits}
+          className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 p-4 space-y-4"
+        >
           <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
             <label className="block">
-              <span className="mb-1 block text-xs font-semibold text-slate-700">
-                Số lần chuyển tối đa / HĐ (0–100) <span className="text-rose-500">*</span>
+              <span className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                {tr("Số lần chuyển tối đa / HĐ (0–100)", "Max Transfers / Agreement (0–100)")}{" "}
+                <span className="text-rose-500">*</span>
               </span>
               <input
                 type="number"
@@ -420,8 +517,8 @@ export default function OperationsPoliciesPage() {
               />
             </label>
             <label className="block">
-              <span className="mb-1 block text-xs font-semibold text-slate-700">
-                Số lần đổi lịch (0–50)
+              <span className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                {tr("Số lần đổi lịch (0–50)", "Max Reschedules (0–50)")}
               </span>
               <input
                 type="number"
@@ -430,12 +527,12 @@ export default function OperationsPoliciesPage() {
                 value={limitsForm.maxTransferReschedules}
                 onChange={(e) => setLimitsForm({ ...limitsForm, maxTransferReschedules: e.target.value })}
                 className="reference-input"
-                placeholder="Bỏ trống giữ nguyên"
+                placeholder={tr("Bỏ trống giữ nguyên", "Leave blank to keep current")}
               />
             </label>
             <label className="block">
-              <span className="mb-1 block text-xs font-semibold text-slate-700">
-                Số ngày trung chuyển (0–90)
+              <span className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                {tr("Số ngày trung chuyển (0–90)", "Max Transit Days (0–90)")}
               </span>
               <input
                 type="number"
@@ -444,12 +541,12 @@ export default function OperationsPoliciesPage() {
                 value={limitsForm.maxTransferTransitDays}
                 onChange={(e) => setLimitsForm({ ...limitsForm, maxTransferTransitDays: e.target.value })}
                 className="reference-input"
-                placeholder="Bỏ trống giữ nguyên"
+                placeholder={tr("Bỏ trống giữ nguyên", "Leave blank to keep current")}
               />
             </label>
             <label className="block">
-              <span className="mb-1 block text-xs font-semibold text-slate-700">
-                Giờ cutoff đổi lịch (0–168)
+              <span className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                {tr("Giờ hạn đổi lịch (0–168)", "Reschedule Cutoff Hours (0–168)")}
               </span>
               <input
                 type="number"
@@ -458,14 +555,16 @@ export default function OperationsPoliciesPage() {
                 value={limitsForm.transferRescheduleCutoffHours}
                 onChange={(e) => setLimitsForm({ ...limitsForm, transferRescheduleCutoffHours: e.target.value })}
                 className="reference-input"
-                placeholder="Bỏ trống giữ nguyên"
+                placeholder={tr("Bỏ trống giữ nguyên", "Leave blank to keep current")}
               />
             </label>
           </div>
 
           <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
             <label className="block">
-              <span className="mb-1 block text-xs font-semibold text-slate-700">Ngày áp dụng (ValidFrom)</span>
+              <span className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                {tr("Ngày áp dụng (ValidFrom)", "Effective From (ValidFrom)")}
+              </span>
               <input
                 type="date"
                 value={limitsForm.validFrom}
@@ -474,7 +573,9 @@ export default function OperationsPoliciesPage() {
               />
             </label>
             <label className="block">
-              <span className="mb-1 block text-xs font-semibold text-slate-700">Ngày kết thúc (ValidTo — tùy chọn)</span>
+              <span className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                {tr("Ngày kết thúc (ValidTo — tùy chọn)", "Effective To (ValidTo — optional)")}
+              </span>
               <input
                 type="date"
                 value={limitsForm.validTo}
@@ -483,8 +584,9 @@ export default function OperationsPoliciesPage() {
               />
             </label>
             <label className="block sm:col-span-2">
-              <span className="mb-1 block text-xs font-semibold text-slate-700">
-                Lý do cập nhật (Audit Log) <span className="text-rose-500">*</span>
+              <span className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                {tr("Lý do cập nhật (Audit Log)", "Update Reason (Audit Log)")}{" "}
+                <span className="text-rose-500">*</span>
               </span>
               <input
                 type="text"
@@ -493,68 +595,95 @@ export default function OperationsPoliciesPage() {
                 value={limitsForm.reason}
                 onChange={(e) => setLimitsForm({ ...limitsForm, reason: e.target.value })}
                 className="reference-input"
-                placeholder="VD: Tăng giới hạn chuyển kho dịp cao điểm Q4..."
+                placeholder={tr(
+                  "VD: Tăng giới hạn chuyển kho dịp cao điểm Q4...",
+                  "e.g. Increase transfer limit for Q4 peak season..."
+                )}
               />
             </label>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-            <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+            <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer">
               <input
                 type="checkbox"
                 checked={limitsForm.notifyCustomers}
                 onChange={(e) => setLimitsForm({ ...limitsForm, notifyCustomers: e.target.checked })}
-                className="h-4 w-4 rounded border-slate-300 text-blue-600"
+                className="h-4 w-4 rounded border-slate-300 dark:border-slate-600 text-blue-600"
               />
-              <span>Gửi thông báo tới Khách hàng đang thuê (Manager & Staff luôn tự động nhận thông báo nội bộ)</span>
+              <span>
+                {tr(
+                  "Gửi thông báo tới Khách hàng đang thuê (Quản lý & Nhân viên luôn tự động nhận thông báo nội bộ)",
+                  "Notify active rental customers (Managers & Staff always receive internal notifications automatically)"
+                )}
+              </span>
             </label>
 
             <button
               type="submit"
               disabled={savingLimits}
-              className="reference-button-primary"
+              className="reference-button-primary whitespace-nowrap"
             >
               <Save size={14} />
-              <span>{savingLimits ? "Đang lưu..." : "Lưu giới hạn chuyển kho"}</span>
+              <span>
+                {savingLimits
+                  ? tr("Đang lưu...", "Saving...")
+                  : tr("Lưu giới hạn chuyển kho", "Save Transfer Limits")}
+              </span>
             </button>
           </div>
         </form>
 
         {/* Versions & Audit History Split */}
         <div className="grid gap-4 lg:grid-cols-2">
-          <div className="rounded-xl border border-slate-200 overflow-hidden">
-            <div className="bg-slate-50 px-4 py-2.5 border-b border-slate-200 flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-800">Lịch sử phiên bản Transfer Limits</span>
-              <span className="text-[11px] text-slate-500">{transferLimits?.versions?.length || 0} bản</span>
+          <div className="rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+            <div className="bg-slate-50 dark:bg-slate-800/60 px-4 py-2.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+              <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
+                {tr("Lịch sử phiên bản giới hạn chuyển kho", "Transfer Limits Version History")}
+              </span>
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                {tr(
+                  `${transferLimits?.versions?.length || 0} bản`,
+                  `${transferLimits?.versions?.length || 0} versions`
+                )}
+              </span>
             </div>
             <div className="overflow-x-auto max-h-60">
               <table className="reference-table text-xs">
                 <thead>
                   <tr>
-                    <th>Version</th>
-                    <th>Hiệu lực</th>
-                    <th>Max / Resched / Transit / Cutoff</th>
-                    <th>Lý do</th>
+                    <th className="whitespace-nowrap">{tr("Phiên bản", "Version")}</th>
+                    <th className="whitespace-nowrap">{tr("Hiệu lực", "Effective")}</th>
+                    <th className="whitespace-nowrap">
+                      {tr("Chuyển / Đổi lịch / Trung chuyển / Hạn", "Max / Resched / Transit / Cutoff")}
+                    </th>
+                    <th>{tr("Lý do", "Reason")}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {!transferLimits?.versions?.length ? (
                     <tr>
-                      <td colSpan={4} className="py-6 text-center text-slate-400">
-                        Chưa có phiên bản policy `transfer` trong DB (đang dùng mặc định RentalSettings).
+                      <td colSpan={4} className="py-6 text-center text-slate-400 dark:text-slate-500">
+                        {tr(
+                          "Chưa có phiên bản policy transfer trong DB (đang dùng mặc định RentalSettings).",
+                          "No transfer policy version in DB yet (using RentalSettings defaults)."
+                        )}
                       </td>
                     </tr>
                   ) : (
                     transferLimits.versions.map((v) => (
                       <tr key={v.id}>
-                        <td className="font-mono font-semibold text-slate-900">{v.version}</td>
-                        <td className="whitespace-nowrap text-slate-600">
+                        <td className="font-mono font-semibold text-slate-900 dark:text-slate-100 whitespace-nowrap">
+                          {v.version}
+                        </td>
+                        <td className="whitespace-nowrap text-slate-600 dark:text-slate-400">
                           {v.validFrom} → {v.validTo || "∞"}
                         </td>
-                        <td className="font-mono text-slate-700">
-                          {v.maxTransfersPerAgreement} / {v.maxTransferReschedules} / {v.maxTransferTransitDays}d / {v.transferRescheduleCutoffHours}h
+                        <td className="font-mono text-slate-700 dark:text-slate-300 whitespace-nowrap">
+                          {v.maxTransfersPerAgreement} / {v.maxTransferReschedules} / {v.maxTransferTransitDays}d /{" "}
+                          {v.transferRescheduleCutoffHours}h
                         </td>
-                        <td className="text-slate-500 max-w-[180px] truncate" title={v.reason || ""}>
+                        <td className="text-slate-500 dark:text-slate-400 max-w-[180px] truncate" title={v.reason || ""}>
                           {v.reason || "—"}
                         </td>
                       </tr>
@@ -565,39 +694,53 @@ export default function OperationsPoliciesPage() {
             </div>
           </div>
 
-          <div className="rounded-xl border border-slate-200 overflow-hidden">
-            <div className="bg-slate-50 px-4 py-2.5 border-b border-slate-200 flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                <History size={13} /> Lịch sử kiểm toán (Audit History)
+          <div className="rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+            <div className="bg-slate-50 dark:bg-slate-800/60 px-4 py-2.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+              <span className="text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
+                <History size={13} /> {tr("Lịch sử kiểm toán (Audit History)", "Audit History")}
               </span>
-              <span className="text-[11px] text-slate-500">{transferLimits?.auditHistory?.length || 0} log</span>
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                {tr(
+                  `${transferLimits?.auditHistory?.length || 0} bản ghi`,
+                  `${transferLimits?.auditHistory?.length || 0} logs`
+                )}
+              </span>
             </div>
             <div className="overflow-x-auto max-h-60">
               <table className="reference-table text-xs">
                 <thead>
                   <tr>
-                    <th>Thời gian</th>
-                    <th>Người thực hiện</th>
-                    <th>Hành động</th>
-                    <th>Lý do</th>
+                    <th className="whitespace-nowrap">{tr("Thời gian", "Timestamp")}</th>
+                    <th className="whitespace-nowrap">{tr("Người thực hiện", "Actor")}</th>
+                    <th className="whitespace-nowrap">{tr("Hành động", "Action")}</th>
+                    <th>{tr("Lý do", "Reason")}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {!transferLimits?.auditHistory?.length ? (
                     <tr>
-                      <td colSpan={4} className="py-6 text-center text-slate-400">
-                        Chưa có bản ghi kiểm toán thay đổi giới hạn chuyển kho.
+                      <td colSpan={4} className="py-6 text-center text-slate-400 dark:text-slate-500">
+                        {tr(
+                          "Chưa có bản ghi kiểm toán thay đổi giới hạn chuyển kho.",
+                          "No transfer limit audit records yet."
+                        )}
                       </td>
                     </tr>
                   ) : (
                     transferLimits.auditHistory.map((log) => (
                       <tr key={log.auditLogId}>
-                        <td className="whitespace-nowrap text-slate-600">{formatDateTime(log.occurredAt)}</td>
-                        <td className="font-mono text-slate-800">{log.actorEmail || `#${log.actorUserId ?? "—"}`}</td>
-                        <td>
-                          <span className="reference-pill !py-0.5 !px-2 !text-[10px]">{log.action}</span>
+                        <td className="whitespace-nowrap text-slate-600 dark:text-slate-400">
+                          {formatDateTime(log.occurredAt, isVi)}
                         </td>
-                        <td className="text-slate-600 max-w-[180px] truncate" title={log.reason || ""}>
+                        <td className="font-mono text-slate-800 dark:text-slate-200">
+                          {log.actorEmail || `#${log.actorUserId ?? "—"}`}
+                        </td>
+                        <td>
+                          <span className="reference-pill !py-0.5 !px-2 !text-[10px] whitespace-nowrap">
+                            {log.action}
+                          </span>
+                        </td>
+                        <td className="text-slate-600 dark:text-slate-400 max-w-[180px] truncate" title={log.reason || ""}>
                           {log.reason || "—"}
                         </td>
                       </tr>
@@ -614,13 +757,16 @@ export default function OperationsPoliciesPage() {
       <section className="reference-card reference-table-card">
         <div className="reference-card-heading">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
               <ScrollText size={18} />
             </span>
             <div>
-              <h2>Danh mục Phiên bản Chính sách Thuê (Policy Versions)</h2>
+              <h2>{tr("Danh mục Phiên bản Chính sách Thuê", "Rental Policy Versions Directory")}</h2>
               <p className="reference-muted">
-                Quản lý tập trung 8 nhóm chính sách: điều khoản, tiền cọc, gia hạn, hủy, trả kho, quá hạn, miễn giảm & chuyển kho.
+                {tr(
+                  "Quản lý tập trung 8 nhóm chính sách: điều khoản, tiền cọc, gia hạn, hủy, trả kho, quá hạn, miễn giảm & chuyển kho.",
+                  "Centralized management of 8 policy categories: rental terms, deposit, renewal, cancellation, unit return, overdue, fee waiver & transfer."
+                )}
               </p>
             </div>
           </div>
@@ -631,7 +777,7 @@ export default function OperationsPoliciesPage() {
               onChange={(e) => setPolicyFilters({ ...policyFilters, PolicyType: e.target.value, PageNumber: 1 })}
               className="reference-select !w-auto !py-1.5 text-xs"
             >
-              {POLICY_TYPES.map((pt) => (
+              {policyTypes.map((pt) => (
                 <option key={pt.value} value={pt.value}>
                   {pt.label}
                 </option>
@@ -642,77 +788,84 @@ export default function OperationsPoliciesPage() {
               value={policyFilters.EffectiveOn}
               onChange={(e) => setPolicyFilters({ ...policyFilters, EffectiveOn: e.target.value, PageNumber: 1 })}
               className="reference-input !w-auto !py-1.5 text-xs"
-              title="Lọc chính sách đang hiệu lực tại ngày"
+              title={tr("Lọc chính sách đang hiệu lực tại ngày", "Filter policies effective on date")}
             />
             {(policyFilters.PolicyType || policyFilters.EffectiveOn) && (
               <button
                 type="button"
                 onClick={() => setPolicyFilters({ PolicyType: "", EffectiveOn: "", PageNumber: 1, PageSize: 20 })}
-                className="reference-button-secondary !py-1.5 !px-3 !text-xs"
+                className="reference-button-secondary !py-1.5 !px-3 !text-xs whitespace-nowrap"
               >
-                Xóa lọc
+                {tr("Xóa lọc", "Clear Filters")}
               </button>
             )}
           </div>
         </div>
 
         {policiesNotice && (
-          <div role="status" className="mx-5 mb-3 flex items-center gap-2 rounded-lg bg-emerald-50 px-4 py-2.5 text-xs font-semibold text-emerald-800 border border-emerald-200">
-            <CheckCircle2 size={16} className="text-emerald-600" />
+          <div
+            role="status"
+            className="mx-5 mb-3 flex items-center gap-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 px-4 py-2.5 text-xs font-semibold text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800"
+          >
+            <CheckCircle2 size={16} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
             <span>{policiesNotice}</span>
           </div>
         )}
         {policiesError && (
           <div role="alert" className="reference-error mx-5 mb-3">
-            <AlertTriangle size={18} />
+            <AlertTriangle size={18} className="shrink-0" />
             <p>{policiesError}</p>
           </div>
         )}
 
-        <div className="reference-table-scroll">
+        <div className="reference-table-scroll overflow-x-auto">
           <table className="reference-table">
             <thead>
               <tr>
-                <th>ID</th>
-                <th>Loại chính sách</th>
-                <th>Phiên bản</th>
-                <th>Hiệu lực</th>
-                <th>Nội dung JSON</th>
-                <th>Ngày tạo</th>
+                <th className="whitespace-nowrap">ID</th>
+                <th className="whitespace-nowrap">{tr("Loại chính sách", "Policy Type")}</th>
+                <th className="whitespace-nowrap">{tr("Phiên bản", "Version")}</th>
+                <th className="whitespace-nowrap">{tr("Hiệu lực", "Effective Window")}</th>
+                <th>{tr("Nội dung JSON", "JSON Content")}</th>
+                <th className="whitespace-nowrap">{tr("Ngày tạo", "Created At")}</th>
               </tr>
             </thead>
             <tbody>
               {policiesLoading ? (
                 <tr>
-                  <td colSpan={6} className="py-10 text-center text-xs text-slate-400">
-                    Đang tải danh sách chính sách...
+                  <td colSpan={6} className="py-10 text-center text-xs text-slate-400 dark:text-slate-500">
+                    {tr("Đang tải danh sách chính sách...", "Loading policies...")}
                   </td>
                 </tr>
               ) : policies.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-10 text-center text-xs text-slate-400">
-                    Chưa có phiên bản chính sách nào khớp bộ lọc.
+                  <td colSpan={6} className="py-10 text-center text-xs text-slate-400 dark:text-slate-500">
+                    {tr("Chưa có phiên bản chính sách nào khớp bộ lọc.", "No policy versions match the current filters.")}
                   </td>
                 </tr>
               ) : (
                 policies.map((p) => (
                   <tr key={p.id}>
-                    <td className="font-mono text-xs text-slate-500">#{p.id}</td>
+                    <td className="font-mono text-xs text-slate-500 dark:text-slate-400">#{p.id}</td>
                     <td>
-                      <span className="reference-pill !py-0.5 !px-2.5 !text-[11px] font-mono">
+                      <span className="reference-pill !py-0.5 !px-2.5 !text-[11px] font-mono whitespace-nowrap">
                         {p.policyType}
                       </span>
                     </td>
-                    <td className="font-mono font-bold text-slate-900">{p.version}</td>
-                    <td className="whitespace-nowrap text-xs text-slate-700">
-                      {p.validFrom} → {p.validTo || "Không giới hạn"}
+                    <td className="font-mono font-bold text-slate-900 dark:text-slate-100 whitespace-nowrap">
+                      {p.version}
+                    </td>
+                    <td className="whitespace-nowrap text-xs text-slate-700 dark:text-slate-300">
+                      {p.validFrom} → {p.validTo || tr("Không giới hạn", "No end date")}
                     </td>
                     <td>
-                      <pre className="max-w-md overflow-x-auto rounded-lg bg-slate-50 border border-slate-200 px-2.5 py-1.5 font-mono text-[11px] text-slate-700">
+                      <pre className="max-w-md overflow-x-auto rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 font-mono text-[11px] text-slate-700 dark:text-slate-200">
                         {p.content}
                       </pre>
                     </td>
-                    <td className="whitespace-nowrap text-xs text-slate-500">{formatDateTime(p.createdAt)}</td>
+                    <td className="whitespace-nowrap text-xs text-slate-500 dark:text-slate-400">
+                      {formatDateTime(p.createdAt, isVi)}
+                    </td>
                   </tr>
                 ))
               )}
@@ -724,16 +877,21 @@ export default function OperationsPoliciesPage() {
       {/* Modal: Publish New Policy Version */}
       {showPublishModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-xs p-4 overflow-y-auto">
-          <div className="w-full max-w-2xl rounded-2xl bg-white p-6 shadow-2xl border border-slate-200">
-            <div className="flex items-start justify-between border-b border-slate-100 pb-3 mb-4">
+          <div className="w-full max-w-2xl rounded-2xl bg-white dark:bg-slate-900 p-6 shadow-2xl border border-slate-200 dark:border-slate-800">
+            <div className="flex items-start justify-between border-b border-slate-100 dark:border-slate-800 pb-3 mb-4">
               <div>
-                <h3 className="text-base font-bold text-slate-900">Ban hành Phiên bản Chính sách mới</h3>
-                <p className="text-xs text-slate-500">POST /api/v1/operations/policies</p>
+                <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                  {tr("Ban hành Phiên bản Chính sách mới", "Publish New Policy Version")}
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400 font-mono">
+                  POST /api/v1/operations/policies
+                </p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowPublishModal(false)}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+                aria-label={tr("Đóng", "Close")}
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
               >
                 <X size={18} />
               </button>
@@ -741,7 +899,7 @@ export default function OperationsPoliciesPage() {
 
             {publishError && (
               <div role="alert" className="reference-error mb-4">
-                <AlertTriangle size={18} />
+                <AlertTriangle size={18} className="shrink-0" />
                 <p>{publishError}</p>
               </div>
             )}
@@ -749,8 +907,8 @@ export default function OperationsPoliciesPage() {
             <form onSubmit={handlePublishPolicy} className="space-y-4">
               <div className="grid gap-3.5 sm:grid-cols-2">
                 <label className="block">
-                  <span className="mb-1 block text-xs font-semibold text-slate-700">
-                    Loại chính sách <span className="text-rose-500">*</span>
+                  <span className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    {tr("Loại chính sách", "Policy Type")} <span className="text-rose-500">*</span>
                   </span>
                   <select
                     value={publishForm.policyType}
@@ -764,17 +922,19 @@ export default function OperationsPoliciesPage() {
                     }}
                     className="reference-select"
                   >
-                    {POLICY_TYPES.filter((pt) => pt.value).map((pt) => (
-                      <option key={pt.value} value={pt.value}>
-                        {pt.label}
-                      </option>
-                    ))}
+                    {policyTypes
+                      .filter((pt) => pt.value)
+                      .map((pt) => (
+                        <option key={pt.value} value={pt.value}>
+                          {pt.label}
+                        </option>
+                      ))}
                   </select>
                 </label>
 
                 <label className="block">
-                  <span className="mb-1 block text-xs font-semibold text-slate-700">
-                    Mã phiên bản (Version) <span className="text-rose-500">*</span>
+                  <span className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    {tr("Mã phiên bản (Version)", "Version Code")} <span className="text-rose-500">*</span>
                   </span>
                   <input
                     type="text"
@@ -783,13 +943,14 @@ export default function OperationsPoliciesPage() {
                     value={publishForm.version}
                     onChange={(e) => setPublishForm({ ...publishForm, version: e.target.value })}
                     className="reference-input font-mono"
-                    placeholder="VD: 2026.2"
+                    placeholder={tr("VD: 2026.2", "e.g. 2026.2")}
                   />
                 </label>
 
                 <label className="block">
-                  <span className="mb-1 block text-xs font-semibold text-slate-700">
-                    Ngày hiệu lực (ValidFrom) <span className="text-rose-500">*</span>
+                  <span className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    {tr("Ngày hiệu lực (ValidFrom)", "Effective From (ValidFrom)")}{" "}
+                    <span className="text-rose-500">*</span>
                   </span>
                   <input
                     type="date"
@@ -801,8 +962,8 @@ export default function OperationsPoliciesPage() {
                 </label>
 
                 <label className="block">
-                  <span className="mb-1 block text-xs font-semibold text-slate-700">
-                    Ngày kết thúc (ValidTo — tùy chọn)
+                  <span className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    {tr("Ngày kết thúc (ValidTo — tùy chọn)", "Effective To (ValidTo — optional)")}
                   </span>
                   <input
                     type="date"
@@ -814,8 +975,8 @@ export default function OperationsPoliciesPage() {
               </div>
 
               <label className="block">
-                <span className="mb-1 block text-xs font-semibold text-slate-700">
-                  Nội dung JSON (Content) <span className="text-rose-500">*</span>
+                <span className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  {tr("Nội dung JSON (Content)", "JSON Content")} <span className="text-rose-500">*</span>
                 </span>
                 <textarea
                   rows={6}
@@ -827,37 +988,53 @@ export default function OperationsPoliciesPage() {
               </label>
 
               <label className="block">
-                <span className="mb-1 block text-xs font-semibold text-slate-700">Lý do ban hành (tùy chọn)</span>
+                <span className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  {tr("Lý do ban hành (tùy chọn)", "Publication Reason (optional)")}
+                </span>
                 <input
                   type="text"
                   maxLength={255}
                   value={publishForm.reason}
                   onChange={(e) => setPublishForm({ ...publishForm, reason: e.target.value })}
                   className="reference-input"
-                  placeholder="Mô tả ngắn thay đổi của phiên bản mới..."
+                  placeholder={tr(
+                    "Mô tả ngắn thay đổi của phiên bản mới...",
+                    "Brief description of changes in this version..."
+                  )}
                 />
               </label>
 
-              <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+              <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={publishForm.notifyCustomers}
                   onChange={(e) => setPublishForm({ ...publishForm, notifyCustomers: e.target.checked })}
-                  className="h-4 w-4 rounded border-slate-300 text-blue-600"
+                  className="h-4 w-4 rounded border-slate-300 dark:border-slate-600 text-blue-600"
                 />
-                <span>Thông báo cho Khách hàng (tùy chọn — chỉ tick khi cần gửi tới khách; Manager &amp; Staff luôn tự động nhận thông báo nội bộ)</span>
+                <span>
+                  {tr(
+                    "Thông báo cho Khách hàng (tùy chọn — chỉ chọn khi cần gửi tới khách; Quản lý & Nhân viên luôn tự động nhận thông báo nội bộ)",
+                    "Notify Customers (optional — check only when customer notification is needed; Managers & Staff always receive internal notifications automatically)"
+                  )}
+                </span>
               </label>
 
-              <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+              <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100 dark:border-slate-800">
                 <button
                   type="button"
                   onClick={() => setShowPublishModal(false)}
-                  className="reference-button-secondary"
+                  className="reference-button-secondary whitespace-nowrap"
                 >
-                  Hủy
+                  {tr("Hủy", "Cancel")}
                 </button>
-                <button type="submit" disabled={publishing} className="reference-button-primary">
-                  {publishing ? "Đang ban hành..." : "Ban hành Policy"}
+                <button
+                  type="submit"
+                  disabled={publishing}
+                  className="reference-button-primary whitespace-nowrap"
+                >
+                  {publishing
+                    ? tr("Đang ban hành...", "Publishing...")
+                    : tr("Ban hành chính sách", "Publish Policy")}
                 </button>
               </div>
             </form>

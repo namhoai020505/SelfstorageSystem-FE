@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
   Banknote,
@@ -16,22 +16,31 @@ import {
 import compensationClaimService from "../api/compensationClaimService";
 import operationsApi from "../services/api/operationsApi";
 import CompensationClaimDetailView, {
-  CLAIM_STATUS_META,
-  OFFSET_CONSENT_META,
+  getClaimStatusMeta,
+  getOffsetConsentMeta,
   formatClaimDateTime,
   formatMoneyOrEmpty,
 } from "../components/CompensationClaimDetailView";
+import { useLanguage } from "../context/LanguageContext";
 
-const STATUS_PILLS = [
-  { value: "awaiting_final_approval", label: "Chờ duyệt cuối" },
-  { value: "approved", label: "Đã duyệt (Chờ chi)" },
-  { value: "partially_settled", label: "Chi một phần" },
-  { value: "settled", label: "Đã quyết toán" },
-  { value: "rejected", label: "Từ chối" },
-  { value: "", label: "Tất cả" },
-];
+function getStatusPills(isVi) {
+  return [
+    { value: "awaiting_final_approval", label: isVi ? "Chờ duyệt cuối" : "Awaiting Final Approval" },
+    { value: "approved", label: isVi ? "Đã duyệt (Chờ chi)" : "Approved (Pending Payout)" },
+    { value: "partially_settled", label: isVi ? "Chi một phần" : "Partially Settled" },
+    { value: "settled", label: isVi ? "Đã quyết toán" : "Settled" },
+    { value: "rejected", label: isVi ? "Từ chối" : "Rejected" },
+    { value: "", label: isVi ? "Tất cả" : "All" },
+  ];
+}
 
 export default function OperationsCompensationClaims() {
+  const { lang } = useLanguage();
+  const isVi = lang === "vi";
+  const tr = useCallback((vi, en) => (isVi ? vi : en), [isVi]);
+
+  const statusPills = useMemo(() => getStatusPills(isVi), [isVi]);
+
   const [facilities, setFacilities] = useState([]);
   const [filters, setFilters] = useState({
     facilityId: "",
@@ -83,43 +92,56 @@ export default function OperationsCompensationClaims() {
       const res = await compensationClaimService.getOperationsClaims(filters);
       setData(res);
     } catch (err) {
-      setError(err?.message || "Không thể tải danh sách hồ sơ bồi thường toàn chuỗi.");
+      setError(
+        err?.message ||
+          tr(
+            "Không thể tải danh sách hồ sơ bồi thường toàn chuỗi.",
+            "Failed to load network-wide compensation claims."
+          )
+      );
     } finally {
       setLoading(false);
     }
-  }, [filters]);
+  }, [filters, tr]);
 
   useEffect(() => {
     loadClaims();
   }, [loadClaims]);
 
-  const loadDetail = useCallback(async (claimId) => {
-    if (!claimId) return;
-    setDetailLoading(true);
-    setDetailError("");
-    try {
-      const [det, aud] = await Promise.all([
-        compensationClaimService.getOperationsClaimDetail(claimId),
-        compensationClaimService.getOperationsClaimAudit(claimId).catch(() => []),
-      ]);
-      setDetail(det);
-      setAuditTrail(aud);
-      setDecisionNote("");
-      setPayoutForm({
-        cashPayoutAmount: "",
-        payoutReference: "",
-        paidAt: new Date().toISOString().slice(0, 16),
-        proofDocumentUrl: det.proofDocumentUrl || "",
-        markAsSettled: true,
-        note: "",
-        uploadedEvidence: null,
-      });
-    } catch (err) {
-      setDetailError(err?.message || "Không thể tải chi tiết hồ sơ bồi thường.");
-    } finally {
-      setDetailLoading(false);
-    }
-  }, []);
+  const loadDetail = useCallback(
+    async (claimId) => {
+      if (!claimId) return;
+      setDetailLoading(true);
+      setDetailError("");
+      try {
+        const [det, aud] = await Promise.all([
+          compensationClaimService.getOperationsClaimDetail(claimId),
+          compensationClaimService.getOperationsClaimAudit(claimId).catch(() => []),
+        ]);
+        setDetail(det);
+        setAuditTrail(aud);
+        setDecisionNote("");
+        // NEVER auto-compute or prefill cashPayoutAmount (G3-POLICY-01)
+        setPayoutForm({
+          cashPayoutAmount: "",
+          payoutReference: "",
+          paidAt: new Date().toISOString().slice(0, 16),
+          proofDocumentUrl: det.proofDocumentUrl || "",
+          markAsSettled: true,
+          note: "",
+          uploadedEvidence: null,
+        });
+      } catch (err) {
+        setDetailError(
+          err?.message ||
+            tr("Không thể tải chi tiết hồ sơ bồi thường.", "Failed to load compensation claim details.")
+        );
+      } finally {
+        setDetailLoading(false);
+      }
+    },
+    [tr]
+  );
 
   function openDetail(id) {
     setSelectedId(id);
@@ -136,7 +158,12 @@ export default function OperationsCompensationClaims() {
       (decision === "rejected" || decision === "return_for_reassessment") &&
       !decisionNote.trim()
     ) {
-      setDetailError("Bắt buộc nhập lý do / ghi chú khi từ chối hoặc trả lại đánh giá lại.");
+      setDetailError(
+        tr(
+          "Bắt buộc nhập lý do / ghi chú khi từ chối hoặc trả lại đánh giá lại.",
+          "A reason / note is required when rejecting or returning for reassessment."
+        )
+      );
       return;
     }
 
@@ -145,7 +172,10 @@ export default function OperationsCompensationClaims() {
       detail.offsetConsentStatus === "pending_customer_consent"
     ) {
       setDetailError(
-        "Chưa thể phê duyệt cuối vì khách hàng chưa xác nhận đồng ý/từ chối đề xuất cấn trừ."
+        tr(
+          "Chưa thể phê duyệt cuối vì khách hàng chưa xác nhận đồng ý/từ chối đề xuất cấn trừ.",
+          "Cannot grant final approval while customer offset consent is still pending."
+        )
       );
       return;
     }
@@ -157,17 +187,30 @@ export default function OperationsCompensationClaims() {
         note: decisionNote.trim() || null,
       });
       setDetail(updated);
-      const labelMap = {
-        approved: "đã phê duyệt cuối",
-        rejected: "đã từ chối",
-        return_for_reassessment: "đã trả về Facility Manager đánh giá lại",
-      };
-      setNotice(`Hồ sơ ${updated.claimNo} ${labelMap[decision] || "đã cập nhật"}.`);
+      const labelMap = isVi
+        ? {
+            approved: "đã phê duyệt cuối",
+            rejected: "đã từ chối",
+            return_for_reassessment: "đã trả về Quản lý cơ sở đánh giá lại",
+          }
+        : {
+            approved: "received final approval",
+            rejected: "was rejected",
+            return_for_reassessment: "was returned to Facility Manager for reassessment",
+          };
+      setNotice(
+        isVi
+          ? `Hồ sơ ${updated.claimNo} ${labelMap[decision] || "đã cập nhật"}.`
+          : `Claim ${updated.claimNo} ${labelMap[decision] || "was updated"}.`
+      );
       setTimeout(() => setNotice(""), 4500);
       loadClaims();
       loadDetail(detail.id);
     } catch (err) {
-      setDetailError(err?.message || "Không thể thực hiện quyết định cuối cùng.");
+      setDetailError(
+        err?.message ||
+          tr("Không thể thực hiện quyết định cuối cùng.", "Failed to submit final decision.")
+      );
     } finally {
       setDeciding(false);
     }
@@ -186,7 +229,7 @@ export default function OperationsCompensationClaims() {
         proofDocumentUrl: uploaded.objectUrl,
         uploadedEvidence: {
           documentType: "payout_proof",
-          title: `Chứng từ chi trả — ${file.name}`,
+          title: tr(`Chứng từ chi trả — ${file.name}`, `Payout Proof — ${file.name}`),
           fileName: uploaded.fileName,
           mimeType: uploaded.mimeType,
           objectUrl: uploaded.objectUrl,
@@ -194,7 +237,9 @@ export default function OperationsCompensationClaims() {
         },
       }));
     } catch (err) {
-      setDetailError(err?.message || "Không thể tải lên chứng từ UNC.");
+      setDetailError(
+        err?.message || tr("Không thể tải lên chứng từ UNC.", "Failed to upload payout proof document.")
+      );
     } finally {
       setUploadingProof(false);
     }
@@ -206,20 +251,35 @@ export default function OperationsCompensationClaims() {
     setDetailError("");
 
     if (payoutForm.cashPayoutAmount === "") {
-      setDetailError("Vui lòng nhập số tiền chi trả thực tế (nhập 0 nếu quyết toán cấn trừ 100%).");
+      setDetailError(
+        tr(
+          "Vui lòng nhập số tiền chi trả thực tế (nhập 0 nếu quyết toán cấn trừ 100%).",
+          "Please enter the actual cash payout amount (enter 0 if 100% settled via offset)."
+        )
+      );
       return;
     }
     const amount = Number(payoutForm.cashPayoutAmount);
     if (!Number.isFinite(amount) || amount < 0) {
-      setDetailError("Số tiền chi trả phải >= 0.");
+      setDetailError(tr("Số tiền chi trả phải >= 0.", "Cash payout amount must be >= 0."));
       return;
     }
     if (amount > 0 && !payoutForm.payoutReference.trim()) {
-      setDetailError("Bắt buộc nhập mã giao dịch / số chứng từ UNC khi số tiền chi > 0.");
+      setDetailError(
+        tr(
+          "Bắt buộc nhập mã giao dịch / số chứng từ UNC khi số tiền chi > 0.",
+          "Transaction reference / bank voucher number is required when payout amount > 0."
+        )
+      );
       return;
     }
     if (!payoutForm.proofDocumentUrl.trim() && !payoutForm.uploadedEvidence) {
-      setDetailError("Bắt buộc đính kèm chứng từ chi trả / quyết toán (UNC).");
+      setDetailError(
+        tr(
+          "Bắt buộc đính kèm chứng từ chi trả / quyết toán (UNC).",
+          "A payout / settlement proof document is required."
+        )
+      );
       return;
     }
 
@@ -239,14 +299,22 @@ export default function OperationsCompensationClaims() {
       setDetail(updated);
       setNotice(
         payoutForm.markAsSettled
-          ? `Đã ghi nhận chi trả và quyết toán hoàn tất hồ sơ ${updated.claimNo} (settled).`
-          : `Đã ghi nhận chi trả đợt hiện tại cho hồ sơ ${updated.claimNo} (partially_settled).`
+          ? tr(
+              `Đã ghi nhận chi trả và quyết toán hoàn tất hồ sơ ${updated.claimNo} (settled).`,
+              `Payout recorded and claim ${updated.claimNo} marked as fully settled.`
+            )
+          : tr(
+              `Đã ghi nhận chi trả đợt hiện tại cho hồ sơ ${updated.claimNo} (partially_settled).`,
+              `Partial payout recorded for claim ${updated.claimNo} (partially_settled).`
+            )
       );
       setTimeout(() => setNotice(""), 5000);
       loadClaims();
       loadDetail(detail.id);
     } catch (err) {
-      setDetailError(err?.message || "Không thể ghi nhận chi trả bồi thường.");
+      setDetailError(
+        err?.message || tr("Không thể ghi nhận chi trả bồi thường.", "Failed to record compensation payout.")
+      );
     } finally {
       setRecordingPayout(false);
     }
@@ -263,12 +331,20 @@ export default function OperationsCompensationClaims() {
       {/* Header */}
       <div className="reference-toolbar">
         <div>
-          <div className="flex items-center gap-3">
-            <h1>Duyệt cuối &amp; Chi trả Bồi thường (Operations)</h1>
-            <span className="reference-pill">SYS-OPS • OPTION A</span>
+          <div className="flex flex-wrap items-center gap-3">
+            <h1>
+              {tr(
+                "Duyệt cuối & Chi trả Bồi thường (Vận hành)",
+                "Final Approval & Compensation Payouts"
+              )}
+            </h1>
+            <span className="reference-pill whitespace-nowrap">SYS-OPS • OPTION A</span>
           </div>
           <p className="reference-muted mt-0.5">
-            Phê duyệt tài chính độc lập toàn chuỗi và ghi nhận chi trả bồi thường kèm chứng từ UNC (tách biệt hoàn toàn khỏi Refunds).
+            {tr(
+              "Phê duyệt tài chính độc lập toàn chuỗi và ghi nhận chi trả bồi thường kèm chứng từ UNC (tách biệt hoàn toàn khỏi Hoàn tiền).",
+              "Independent network-wide financial approval and compensation payout recording with payment proof (strictly separated from Refunds)."
+            )}
           </p>
         </div>
         <div className="reference-toolbar-actions">
@@ -277,7 +353,8 @@ export default function OperationsCompensationClaims() {
             onClick={loadClaims}
             disabled={loading}
             className="reference-refresh"
-            title="Làm mới"
+            title={tr("Làm mới", "Refresh")}
+            aria-label={tr("Làm mới", "Refresh")}
           >
             <RefreshCw size={15} className={loading ? "animate-spin" : ""} />
           </button>
@@ -285,8 +362,11 @@ export default function OperationsCompensationClaims() {
       </div>
 
       {notice && (
-        <div role="status" className="flex items-center gap-2 rounded-lg bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-800 border border-emerald-200">
-          <CheckCircle2 size={16} className="text-emerald-600 shrink-0" />
+        <div
+          role="status"
+          className="flex items-center gap-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 px-4 py-3 text-xs font-semibold text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800"
+        >
+          <CheckCircle2 size={16} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
           <span>{notice}</span>
         </div>
       )}
@@ -300,15 +380,15 @@ export default function OperationsCompensationClaims() {
       {/* Filters */}
       <section className="reference-card p-4 space-y-3">
         <div className="flex flex-wrap items-center gap-2">
-          {STATUS_PILLS.map((pill) => (
+          {statusPills.map((pill) => (
             <button
               key={pill.value || "all"}
               type="button"
               onClick={() => setFilters({ ...filters, status: pill.value, pageNumber: 1 })}
-              className={`rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
+              className={`rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer whitespace-nowrap ${
                 filters.status === pill.value
-                  ? "bg-slate-900 text-white shadow-2xs"
-                  : "bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900"
+                  ? "bg-slate-900 dark:bg-blue-600 text-white shadow-2xs"
+                  : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-white"
               }`}
             >
               {pill.label}
@@ -316,13 +396,13 @@ export default function OperationsCompensationClaims() {
           ))}
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-slate-100">
+        <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
           <select
             value={filters.facilityId}
             onChange={(e) => setFilters({ ...filters, facilityId: e.target.value, pageNumber: 1 })}
             className="reference-select !w-auto text-xs"
           >
-            <option value="">Tất cả cơ sở (Toàn hệ thống)</option>
+            <option value="">{tr("Tất cả cơ sở (Toàn hệ thống)", "All Facilities (System-wide)")}</option>
             {facilities.map((f) => (
               <option key={f.id} value={f.id}>
                 {f.code} — {f.name}
@@ -337,11 +417,13 @@ export default function OperationsCompensationClaims() {
             }
             className="reference-select !w-auto text-xs"
           >
-            <option value="">Tất cả trạng thái cấn trừ</option>
-            <option value="none">Không đề xuất cấn trừ</option>
-            <option value="pending_customer_consent">Chờ khách đồng thuận</option>
-            <option value="consented">Khách đã đồng ý</option>
-            <option value="declined">Khách từ chối</option>
+            <option value="">{tr("Tất cả trạng thái cấn trừ", "All offset consent statuses")}</option>
+            <option value="none">{tr("Không đề xuất cấn trừ", "No offset proposed")}</option>
+            <option value="pending_customer_consent">
+              {tr("Chờ khách đồng thuận", "Pending customer consent")}
+            </option>
+            <option value="consented">{tr("Khách đã đồng ý", "Customer consented")}</option>
+            <option value="declined">{tr("Khách từ chối", "Customer declined")}</option>
           </select>
         </div>
       </section>
@@ -350,82 +432,106 @@ export default function OperationsCompensationClaims() {
       <section className="reference-card reference-table-card">
         <div className="reference-card-heading">
           <div className="flex items-center gap-2">
-            <Scale size={16} className="text-blue-600" />
-            <h2>Hàng đợi Hồ sơ Bồi thường Toàn hệ thống</h2>
+            <Scale size={16} className="text-blue-600 dark:text-blue-400" />
+            <h2>{tr("Hàng đợi Hồ sơ Bồi thường Toàn hệ thống", "System-Wide Compensation Claims Queue")}</h2>
           </div>
-          {data && <span className="reference-pill">{data.totalCount} hồ sơ</span>}
+          {data && (
+            <span className="reference-pill whitespace-nowrap">
+              {tr(`${data.totalCount} hồ sơ`, `${data.totalCount} claims`)}
+            </span>
+          )}
         </div>
 
-        <div className="reference-table-scroll">
+        <div className="reference-table-scroll overflow-x-auto">
           <table className="reference-table">
             <thead>
               <tr>
-                <th>Mã hồ sơ</th>
-                <th>Cơ sở &amp; Khách hàng</th>
-                <th>Tiêu đề</th>
-                <th>Đánh giá / Cấn trừ / Đã chi</th>
-                <th>Đồng thuận cấn trừ</th>
-                <th>Trạng thái</th>
-                <th className="text-right pr-6">Thao tác</th>
+                <th className="whitespace-nowrap">{tr("Mã hồ sơ", "Claim No.")}</th>
+                <th>{tr("Cơ sở & Khách hàng", "Facility & Customer")}</th>
+                <th>{tr("Tiêu đề", "Title")}</th>
+                <th className="whitespace-nowrap">{tr("Đánh giá / Cấn trừ / Đã chi", "Assessed / Offset / Paid")}</th>
+                <th className="whitespace-nowrap">{tr("Đồng thuận cấn trừ", "Offset Consent")}</th>
+                <th className="whitespace-nowrap">{tr("Trạng thái", "Status")}</th>
+                <th className="text-right pr-6 whitespace-nowrap">{tr("Thao tác", "Actions")}</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={7} className="py-10 text-center text-xs text-slate-400">
-                    Đang tải danh sách hồ sơ bồi thường...
+                  <td colSpan={7} className="py-10 text-center text-xs text-slate-400 dark:text-slate-500">
+                    {tr("Đang tải danh sách hồ sơ bồi thường...", "Loading compensation claims...")}
                   </td>
                 </tr>
               ) : items.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-10 text-center text-xs text-slate-400">
-                    Không có hồ sơ nào khớp bộ lọc hiện tại.
+                  <td colSpan={7} className="py-10 text-center text-xs text-slate-400 dark:text-slate-500">
+                    {tr("Không có hồ sơ nào khớp bộ lọc hiện tại.", "No claims match the current filters.")}
                   </td>
                 </tr>
               ) : (
                 items.map((claim) => {
-                  const st = CLAIM_STATUS_META[claim.status] || {
-                    label: claim.status,
-                    cls: "bg-slate-100 text-slate-700 border-slate-200",
-                  };
-                  const oc = OFFSET_CONSENT_META[claim.offsetConsentStatus] || {
-                    label: claim.offsetConsentStatus || "none",
-                    cls: "bg-slate-100 text-slate-600 border-slate-200",
-                  };
+                  const st = getClaimStatusMeta(claim.status, isVi);
+                  const oc = getOffsetConsentMeta(claim.offsetConsentStatus, isVi);
                   return (
                     <tr key={claim.id}>
-                      <td>
-                        <div className="font-mono text-xs font-bold text-blue-700">{claim.claimNo}</div>
-                        <div className="text-[10px] text-slate-400">{formatClaimDateTime(claim.createdAt)}</div>
+                      <td className="whitespace-nowrap">
+                        <div className="font-mono text-xs font-bold text-blue-700 dark:text-blue-400">
+                          {claim.claimNo}
+                        </div>
+                        <div className="text-[10px] text-slate-400 dark:text-slate-500">
+                          {formatClaimDateTime(claim.createdAt, isVi)}
+                        </div>
                       </td>
                       <td className="text-xs">
-                        <div className="font-semibold text-slate-900">
-                          {claim.facilityName || `Facility #${claim.facilityId}`}
+                        <div className="font-semibold text-slate-900 dark:text-slate-100">
+                          {claim.facilityName || tr(`Cơ sở #${claim.facilityId}`, `Facility #${claim.facilityId}`)}
                         </div>
-                        <div className="text-slate-500">
+                        <div className="text-slate-500 dark:text-slate-400">
                           {claim.customerName || `#${claim.customerId}`} • {claim.agreementNo || `#${claim.agreementId}`}
                         </div>
                       </td>
                       <td>
-                        <div className="font-semibold text-slate-900 max-w-xs truncate">{claim.title}</div>
+                        <div className="font-semibold text-slate-900 dark:text-slate-100 max-w-xs truncate">
+                          {claim.title}
+                        </div>
                         {claim.hasUnverifiedItems && (
-                          <span className="inline-block mt-0.5 rounded bg-amber-100 px-1.5 py-0.2 text-[10px] font-bold text-amber-800">
-                            {claim.unverifiedItemsCount} món chưa xác minh
+                          <span className="inline-block mt-0.5 rounded bg-amber-100 dark:bg-amber-950/60 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-300 whitespace-nowrap">
+                            {tr(
+                              `${claim.unverifiedItemsCount} món chưa xác minh`,
+                              `${claim.unverifiedItemsCount} unverified`
+                            )}
                           </span>
                         )}
                       </td>
-                      <td className="text-xs space-y-0.5">
-                        <div>ĐG: <strong className="text-indigo-700">{formatMoneyOrEmpty(claim.assessedAmount)}</strong></div>
-                        <div>Cấn trừ: <strong>{formatMoneyOrEmpty(claim.offsetAmount ?? claim.offsetProposedAmount ?? 0)}</strong></div>
-                        <div>Đã chi: <strong className="text-emerald-700">{formatMoneyOrEmpty(claim.cashPayoutAmount)}</strong></div>
+                      <td className="text-xs space-y-0.5 whitespace-nowrap">
+                        <div>
+                          {tr("ĐG", "Assessed")}:{" "}
+                          <strong className="text-indigo-700 dark:text-indigo-400">
+                            {formatMoneyOrEmpty(claim.assessedAmount, isVi)}
+                          </strong>
+                        </div>
+                        <div>
+                          {tr("Cấn trừ", "Offset")}:{" "}
+                          <strong>{formatMoneyOrEmpty(claim.offsetAmount ?? claim.offsetProposedAmount ?? 0, isVi)}</strong>
+                        </div>
+                        <div>
+                          {tr("Đã chi", "Paid")}:{" "}
+                          <strong className="text-emerald-700 dark:text-emerald-400">
+                            {formatMoneyOrEmpty(claim.cashPayoutAmount, isVi)}
+                          </strong>
+                        </div>
                       </td>
                       <td>
-                        <span className={`inline-block rounded-full border px-2 py-0.5 text-[10px] font-bold ${oc.cls}`}>
+                        <span
+                          className={`inline-block rounded-full border px-2 py-0.5 text-[10px] font-bold whitespace-nowrap ${oc.cls}`}
+                        >
                           {oc.label}
                         </span>
                       </td>
                       <td>
-                        <span className={`inline-block rounded-full border px-2 py-0.5 text-[10px] font-bold ${st.cls}`}>
+                        <span
+                          className={`inline-block rounded-full border px-2 py-0.5 text-[10px] font-bold whitespace-nowrap ${st.cls}`}
+                        >
                           {st.label}
                         </span>
                       </td>
@@ -433,9 +539,9 @@ export default function OperationsCompensationClaims() {
                         <button
                           type="button"
                           onClick={() => openDetail(claim.id)}
-                          className="reference-button-secondary !py-1 !px-2.5 !text-[11px]"
+                          className="reference-button-secondary !py-1 !px-2.5 !text-[11px] whitespace-nowrap"
                         >
-                          <Eye size={13} /> Xử lý
+                          <Eye size={13} /> {tr("Xử lý", "Review")}
                         </button>
                       </td>
                     </tr>
@@ -449,24 +555,27 @@ export default function OperationsCompensationClaims() {
         {data && data.totalPages > 1 && (
           <div className="reference-pagination">
             <span>
-              Trang {data.pageNumber} / {data.totalPages} ({data.totalCount} hồ sơ)
+              {tr(
+                `Trang ${data.pageNumber} / ${data.totalPages} (${data.totalCount} hồ sơ)`,
+                `Page ${data.pageNumber} / ${data.totalPages} (${data.totalCount} claims)`
+              )}
             </span>
             <div className="reference-pagination-buttons">
               <button
                 type="button"
                 disabled={filters.pageNumber <= 1}
                 onClick={() => setFilters({ ...filters, pageNumber: filters.pageNumber - 1 })}
-                className="reference-button-secondary !py-1 !px-2.5 text-xs"
+                className="reference-button-secondary !py-1 !px-2.5 text-xs whitespace-nowrap"
               >
-                <ChevronLeft size={14} /> Trước
+                <ChevronLeft size={14} /> {tr("Trước", "Previous")}
               </button>
               <button
                 type="button"
                 disabled={filters.pageNumber >= data.totalPages}
                 onClick={() => setFilters({ ...filters, pageNumber: filters.pageNumber + 1 })}
-                className="reference-button-secondary !py-1 !px-2.5 text-xs"
+                className="reference-button-secondary !py-1 !px-2.5 text-xs whitespace-nowrap"
               >
-                Sau <ChevronRight size={14} />
+                {tr("Sau", "Next")} <ChevronRight size={14} />
               </button>
             </div>
           </div>
@@ -476,20 +585,27 @@ export default function OperationsCompensationClaims() {
       {/* Detail + Final Decision + Payout Modal */}
       {selectedId && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 overflow-y-auto">
-          <div className="relative w-full max-w-5xl max-h-[92vh] overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl border border-slate-200 space-y-5">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+          <div className="relative w-full max-w-5xl max-h-[92vh] overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-5">
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
               <div>
-                <h2 className="text-base font-bold text-slate-900">
-                  Phê duyệt cuối &amp; Ghi nhận Chi trả Bồi thường (Business Operations)
+                <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                  {tr(
+                    "Phê duyệt cuối & Ghi nhận Chi trả Bồi thường (Vận hành)",
+                    "Final Approval & Compensation Payout Recording (Operations)"
+                  )}
                 </h2>
-                <p className="text-xs text-slate-500">
-                  Sổ cái bồi thường tách biệt hoàn toàn khỏi Refunds; nhập số tiền chi trả thủ công kèm chứng từ UNC.
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  {tr(
+                    "Sổ cái bồi thường tách biệt hoàn toàn khỏi Hoàn tiền (Refunds); nhập số tiền chi trả thủ công kèm chứng từ UNC.",
+                    "Compensation ledger is strictly separated from Refunds; enter payout amount manually with payment proof."
+                  )}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedId(null)}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+                aria-label={tr("Đóng", "Close")}
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
               >
                 <X size={20} />
               </button>
@@ -503,9 +619,9 @@ export default function OperationsCompensationClaims() {
             )}
 
             {detailLoading ? (
-              <div className="py-12 text-center text-xs text-slate-400">
-                <RefreshCw size={22} className="mx-auto mb-2 animate-spin text-blue-600" />
-                Đang tải chi tiết hồ sơ...
+              <div className="py-12 text-center text-xs text-slate-400 dark:text-slate-500">
+                <RefreshCw size={22} className="mx-auto mb-2 animate-spin text-blue-600 dark:text-blue-400" />
+                {tr("Đang tải chi tiết hồ sơ...", "Loading claim details...")}
               </div>
             ) : detail ? (
               <>
@@ -513,57 +629,66 @@ export default function OperationsCompensationClaims() {
 
                 {/* Panel 1: Final Decision (when awaiting_final_approval / escalated) */}
                 {canDecideFinal && (
-                  <div className="rounded-xl border-2 border-amber-200 bg-amber-50/30 p-5 space-y-4">
+                  <div className="rounded-xl border-2 border-amber-200 dark:border-amber-800 bg-amber-50/30 dark:bg-amber-950/20 p-5 space-y-4">
                     <div>
-                      <h3 className="text-sm font-bold text-amber-950">
-                        Quyết định Tài chính Cuối cùng (Final Decision)
+                      <h3 className="text-sm font-bold text-amber-950 dark:text-amber-200">
+                        {tr("Quyết định Tài chính Cuối cùng (Final Decision)", "Final Financial Decision")}
                       </h3>
-                      <p className="text-xs text-slate-600 mt-0.5">
+                      <p className="text-xs text-slate-600 dark:text-slate-400 font-mono mt-0.5">
                         PUT /api/v1/operations/compensation-claims/{detail.id}/final-decision
                       </p>
                     </div>
 
                     {blockedByPendingConsent && (
-                      <div className="flex items-center gap-2 rounded-lg border border-rose-300 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-800">
-                        <AlertTriangle size={15} className="shrink-0 text-rose-600" />
+                      <div className="flex items-center gap-2 rounded-lg border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 px-3.5 py-2.5 text-xs font-semibold text-rose-800 dark:text-rose-200">
+                        <AlertTriangle size={15} className="shrink-0 text-rose-600 dark:text-rose-400" />
                         <span>
-                          Nút <strong>Phê duyệt cuối</strong> đang bị khóa vì khách hàng chưa xác nhận đồng ý/từ chối đề xuất cấn trừ (`pending_customer_consent`). Bạn vẫn có thể Trả đánh giá lại hoặc Từ chối.
+                          {tr(
+                            "Nút Phê duyệt cuối đang bị khóa vì khách hàng chưa xác nhận đồng ý/từ chối đề xuất cấn trừ (pending_customer_consent). Bạn vẫn có thể Trả đánh giá lại hoặc Từ chối.",
+                            "Final Approve is locked while customer offset consent is still pending (pending_customer_consent). You can still Return for Reassessment or Reject."
+                          )}
                         </span>
                       </div>
                     )}
 
                     <label className="block">
-                      <span className="mb-1 block text-xs font-semibold text-slate-700">
-                        Ghi chú quyết định (bắt buộc nếu Từ chối hoặc Trả đánh giá lại)
+                      <span className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                        {tr(
+                          "Ghi chú quyết định (bắt buộc nếu Từ chối hoặc Trả đánh giá lại)",
+                          "Decision Note (required for Reject or Return for Reassessment)"
+                        )}
                       </span>
                       <textarea
                         rows={2}
                         value={decisionNote}
                         onChange={(e) => setDecisionNote(e.target.value)}
                         className="reference-input !h-auto py-2"
-                        placeholder="Nhập căn cứ phê duyệt, lý do từ chối hoặc yêu cầu đánh giá bổ sung..."
+                        placeholder={tr(
+                          "Nhập căn cứ phê duyệt, lý do từ chối hoặc yêu cầu đánh giá bổ sung...",
+                          "Enter approval rationale, rejection reason, or reassessment instructions..."
+                        )}
                       />
                     </label>
 
-                    <div className="flex flex-wrap items-center justify-end gap-2.5 pt-2 border-t border-amber-200/70">
+                    <div className="flex flex-wrap items-center justify-end gap-2.5 pt-2 border-t border-amber-200/70 dark:border-amber-800/70">
                       <button
                         type="button"
                         disabled={deciding}
                         onClick={() => handleFinalDecision("return_for_reassessment")}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 px-3.5 py-2 text-xs font-bold text-amber-900 transition cursor-pointer disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/50 hover:bg-amber-100 dark:hover:bg-amber-900/50 px-3.5 py-2 text-xs font-bold text-amber-900 dark:text-amber-200 transition cursor-pointer disabled:opacity-50 whitespace-nowrap"
                       >
                         <RotateCcw size={14} />
-                        <span>Trả đánh giá lại</span>
+                        <span>{tr("Trả đánh giá lại", "Return for Reassessment")}</span>
                       </button>
 
                       <button
                         type="button"
                         disabled={deciding}
                         onClick={() => handleFinalDecision("rejected")}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 px-3.5 py-2 text-xs font-bold text-rose-700 transition cursor-pointer disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 dark:hover:bg-rose-900/50 px-3.5 py-2 text-xs font-bold text-rose-700 dark:text-rose-300 transition cursor-pointer disabled:opacity-50 whitespace-nowrap"
                       >
                         <XCircle size={14} />
-                        <span>Từ chối</span>
+                        <span>{tr("Từ chối", "Reject")}</span>
                       </button>
 
                       <button
@@ -571,14 +696,18 @@ export default function OperationsCompensationClaims() {
                         disabled={deciding || blockedByPendingConsent}
                         title={
                           blockedByPendingConsent
-                            ? "Chờ khách xác nhận đồng thuận cấn trừ"
-                            : "Phê duyệt cuối hồ sơ bồi thường"
+                            ? tr("Chờ khách xác nhận đồng thuận cấn trừ", "Waiting for customer offset consent")
+                            : tr("Phê duyệt cuối hồ sơ bồi thường", "Grant final approval for this claim")
                         }
                         onClick={() => handleFinalDecision("approved")}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 px-4 py-2 text-xs font-bold text-white shadow-xs transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 px-4 py-2 text-xs font-bold text-white shadow-xs transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
                       >
                         <CheckCircle2 size={14} />
-                        <span>{deciding ? "Đang xử lý..." : "Phê duyệt cuối (Approve)"}</span>
+                        <span>
+                          {deciding
+                            ? tr("Đang xử lý...", "Processing...")
+                            : tr("Phê duyệt cuối", "Final Approve")}
+                        </span>
                       </button>
                     </div>
                   </div>
@@ -588,37 +717,50 @@ export default function OperationsCompensationClaims() {
                 {canRecordPayout && (
                   <form
                     onSubmit={handleRecordPayout}
-                    className="rounded-xl border-2 border-emerald-200 bg-emerald-50/30 p-5 space-y-4"
+                    className="rounded-xl border-2 border-emerald-200 dark:border-emerald-800 bg-emerald-50/30 dark:bg-emerald-950/20 p-5 space-y-4"
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
-                        <h3 className="text-sm font-bold text-emerald-950 flex items-center gap-1.5">
-                          <Banknote size={16} className="text-emerald-700" />
-                          Ghi nhận Chi trả Bồi thường &amp; Chứng từ UNC
+                        <h3 className="text-sm font-bold text-emerald-950 dark:text-emerald-200 flex items-center gap-1.5">
+                          <Banknote size={16} className="text-emerald-700 dark:text-emerald-400" />
+                          {tr(
+                            "Ghi nhận Chi trả Bồi thường & Chứng từ UNC",
+                            "Record Compensation Payout & Payment Proof"
+                          )}
                         </h3>
-                        <p className="text-xs text-slate-600 mt-0.5">
-                          Hỗ trợ chi 1 lần, chi nhiều đợt (`partially_settled` → `settled`), hoặc chi `0đ` nếu cấn trừ 100%.
+                        <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+                          {tr(
+                            "Hỗ trợ chi 1 lần, chi nhiều đợt (partially_settled → settled), hoặc chi 0 đ nếu cấn trừ 100%.",
+                            "Supports single payout, partial tranches (partially_settled → settled), or 0 VND if 100% settled by debt offset."
+                          )}
                         </p>
                       </div>
                     </div>
 
                     {/* Read-only reconciliation reference (NEVER auto-fills cashPayoutAmount!) */}
-                    <div className="rounded-lg bg-white border border-emerald-200/80 p-3 text-xs text-slate-700 space-y-1">
+                    <div className="rounded-lg bg-white dark:bg-slate-900 border border-emerald-200/80 dark:border-emerald-800/80 p-3 text-xs text-slate-700 dark:text-slate-300 space-y-1">
                       <div>
-                        <strong>Đối chiếu tham khảo (chỉ đọc):</strong> Mức đánh giá đã duyệt:{" "}
-                        <strong>{formatMoneyOrEmpty(detail.assessedAmount)}</strong> · Cấn trừ đã đồng thuận:{" "}
-                        <strong>{formatMoneyOrEmpty(detail.offsetAmount ?? 0)}</strong> · Đã chi lũy kế trước đó:{" "}
-                        <strong>{formatMoneyOrEmpty(detail.cashPayoutAmount ?? 0)}</strong>.
+                        <strong>{tr("Đối chiếu tham khảo (chỉ đọc):", "Reference Summary (read-only):")}</strong>{" "}
+                        {tr("Mức đánh giá đã duyệt:", "Approved assessment:")}{" "}
+                        <strong>{formatMoneyOrEmpty(detail.assessedAmount, isVi)}</strong> ·{" "}
+                        {tr("Cấn trừ đã đồng thuận:", "Consented offset:")}{" "}
+                        <strong>{formatMoneyOrEmpty(detail.offsetAmount ?? 0, isVi)}</strong> ·{" "}
+                        {tr("Đã chi lũy kế trước đó:", "Previously paid:")}{" "}
+                        <strong>{formatMoneyOrEmpty(detail.cashPayoutAmount ?? 0, isVi)}</strong>.
                       </div>
-                      <div className="text-[11px] text-amber-800">
-                        Lưu ý sổ cái: Khoản chi bồi thường lưu độc lập khỏi `core.refunds` và khoản cấn trừ đồng thuận chưa tự động cập nhật `core.invoices.paid_amount`.
+                      <div className="text-[11px] text-amber-800 dark:text-amber-300">
+                        {tr(
+                          "Lưu ý sổ cái: Khoản chi bồi thường lưu độc lập khỏi core.refunds và khoản cấn trừ đồng thuận chưa tự động cập nhật core.invoices.paid_amount.",
+                          "Ledger note: Compensation payouts are stored independently from core.refunds, and consented offsets do not automatically mutate core.invoices.paid_amount."
+                        )}
                       </div>
                     </div>
 
                     <div className="grid gap-3.5 sm:grid-cols-3">
                       <label className="block">
-                        <span className="mb-1 block text-xs font-semibold text-slate-700">
-                          Số tiền chi đợt này (VNĐ) <span className="text-rose-500">*</span>
+                        <span className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                          {tr("Số tiền chi đợt này (VNĐ)", "Payout Amount This Tranche (VND)")}{" "}
+                          <span className="text-rose-500">*</span>
                         </span>
                         <input
                           type="number"
@@ -630,13 +772,16 @@ export default function OperationsCompensationClaims() {
                             setPayoutForm({ ...payoutForm, cashPayoutAmount: e.target.value })
                           }
                           className="reference-input"
-                          placeholder="Nhập thủ công (0 nếu cấn trừ 100%)"
+                          placeholder={tr(
+                            "Nhập thủ công (0 nếu cấn trừ 100%)",
+                            "Enter manually (0 if 100% offset)"
+                          )}
                         />
                       </label>
 
                       <label className="block">
-                        <span className="mb-1 block text-xs font-semibold text-slate-700">
-                          Mã GD / Số UNC (bắt buộc nếu &gt; 0)
+                        <span className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                          {tr("Mã GD / Số UNC (bắt buộc nếu > 0)", "Transaction / Voucher Ref (required if > 0)")}
                         </span>
                         <input
                           type="text"
@@ -645,13 +790,13 @@ export default function OperationsCompensationClaims() {
                             setPayoutForm({ ...payoutForm, payoutReference: e.target.value })
                           }
                           className="reference-input font-mono"
-                          placeholder="VD: VCB-UNC-20261208-01"
+                          placeholder={tr("VD: VCB-UNC-20261208-01", "e.g. VCB-UNC-20261208-01")}
                         />
                       </label>
 
                       <label className="block">
-                        <span className="mb-1 block text-xs font-semibold text-slate-700">
-                          Thời điểm chi trả
+                        <span className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                          {tr("Thời điểm chi trả", "Payment Date & Time")}
                         </span>
                         <input
                           type="datetime-local"
@@ -666,8 +811,12 @@ export default function OperationsCompensationClaims() {
 
                     <div className="grid gap-3.5 sm:grid-cols-2 items-end">
                       <label className="block">
-                        <span className="mb-1 block text-xs font-semibold text-slate-700">
-                          Đường dẫn chứng từ UNC (hoặc tải tệp bên cạnh) <span className="text-rose-500">*</span>
+                        <span className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                          {tr(
+                            "Đường dẫn chứng từ UNC (hoặc tải tệp bên cạnh)",
+                            "Payment Proof URL (or upload file)"
+                          )}{" "}
+                          <span className="text-rose-500">*</span>
                         </span>
                         <input
                           type="text"
@@ -676,19 +825,25 @@ export default function OperationsCompensationClaims() {
                             setPayoutForm({ ...payoutForm, proofDocumentUrl: e.target.value })
                           }
                           className="reference-input font-mono text-xs"
-                          placeholder="/uploads/payouts/unc-01.pdf hoặc https://..."
+                          placeholder={tr(
+                            "/uploads/payouts/unc-01.pdf hoặc https://...",
+                            "/uploads/payouts/voucher-01.pdf or https://..."
+                          )}
                         />
                       </label>
 
                       <div>
-                        <label className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-white hover:bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-800 cursor-pointer">
+                        <label className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-300 dark:border-emerald-700 bg-white dark:bg-slate-900 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 px-3.5 py-2 text-xs font-bold text-emerald-800 dark:text-emerald-300 cursor-pointer whitespace-nowrap">
                           <Upload size={14} />
                           <span>
                             {uploadingProof
-                              ? "Đang tải lên UNC..."
+                              ? tr("Đang tải lên chứng từ...", "Uploading proof...")
                               : payoutForm.uploadedEvidence
-                              ? `Đã tải: ${payoutForm.uploadedEvidence.fileName}`
-                              : "Tải lên ảnh / PDF Ủy nhiệm chi"}
+                              ? tr(
+                                  `Đã tải: ${payoutForm.uploadedEvidence.fileName}`,
+                                  `Uploaded: ${payoutForm.uploadedEvidence.fileName}`
+                                )
+                              : tr("Tải lên ảnh / PDF Ủy nhiệm chi", "Upload Payment Proof (Image / PDF)")}
                           </span>
                           <input
                             type="file"
@@ -701,39 +856,49 @@ export default function OperationsCompensationClaims() {
                     </div>
 
                     <label className="block">
-                      <span className="mb-1 block text-xs font-semibold text-slate-700">
-                        Ghi chú đợt chi trả
+                      <span className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                        {tr("Ghi chú đợt chi trả", "Payout Note")}
                       </span>
                       <input
                         type="text"
                         value={payoutForm.note}
                         onChange={(e) => setPayoutForm({ ...payoutForm, note: e.target.value })}
                         className="reference-input"
-                        placeholder="VD: Chuyển khoản bồi thường đợt 1 / đợt quyết toán cuối..."
+                        placeholder={tr(
+                          "VD: Chuyển khoản bồi thường đợt 1 / đợt quyết toán cuối...",
+                          "e.g. Tranche 1 wire transfer / final settlement..."
+                        )}
                       />
                     </label>
 
-                    <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-emerald-200/70">
-                      <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-800 cursor-pointer">
+                    <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-emerald-200/70 dark:border-emerald-800/70">
+                      <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-800 dark:text-slate-200 cursor-pointer">
                         <input
                           type="checkbox"
                           checked={payoutForm.markAsSettled}
                           onChange={(e) =>
                             setPayoutForm({ ...payoutForm, markAsSettled: e.target.checked })
                           }
-                          className="h-4 w-4 rounded border-slate-300 text-emerald-600"
+                          className="h-4 w-4 rounded border-slate-300 dark:border-slate-600 text-emerald-600"
                         />
-                        <span>Đánh dấu đã quyết toán hoàn tất (`settled`) — bỏ chọn nếu chi nhiều đợt</span>
+                        <span>
+                          {tr(
+                            "Đánh dấu đã quyết toán hoàn tất (settled) — bỏ chọn nếu chi nhiều đợt",
+                            "Mark as fully settled (settled) — uncheck for partial tranches"
+                          )}
+                        </span>
                       </label>
 
                       <button
                         type="submit"
                         disabled={recordingPayout || uploadingProof}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 px-4 py-2 text-xs font-bold text-white shadow-xs transition cursor-pointer disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 px-4 py-2 text-xs font-bold text-white shadow-xs transition cursor-pointer disabled:opacity-50 whitespace-nowrap"
                       >
                         <Banknote size={14} />
                         <span>
-                          {recordingPayout ? "Đang ghi nhận..." : "Ghi nhận chi trả bồi thường"}
+                          {recordingPayout
+                            ? tr("Đang ghi nhận...", "Recording...")
+                            : tr("Ghi nhận chi trả bồi thường", "Record Compensation Payout")}
                         </span>
                       </button>
                     </div>

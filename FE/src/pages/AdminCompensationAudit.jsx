@@ -9,33 +9,88 @@ import {
   Scale,
   X,
 } from "lucide-react";
+import { useLanguage } from "../context/LanguageContext";
 import compensationClaimService from "../api/compensationClaimService";
 import adminFacilityService from "../api/adminFacilityService";
 import CompensationClaimDetailView, {
   CLAIM_STATUS_META,
   OFFSET_CONSENT_META,
-  formatClaimDateTime,
-  formatMoneyOrEmpty,
 } from "../components/CompensationClaimDetailView";
-
-const STATUS_OPTIONS = [
-  { value: "", label: "Tất cả trạng thái" },
-  { value: "submitted", label: "Mới gửi" },
-  { value: "evidence_gathering", label: "Thu thập chứng cứ" },
-  { value: "under_assessment", label: "Đang đánh giá" },
-  { value: "awaiting_final_approval", label: "Chờ Operations duyệt cuối" },
-  { value: "approved", label: "Đã duyệt cuối" },
-  { value: "partially_settled", label: "Chi một phần" },
-  { value: "settled", label: "Đã quyết toán" },
-  { value: "rejected", label: "Từ chối" },
-  { value: "withdrawn", label: "Khách rút đơn" },
-];
 
 /**
  * System Administrator strictly READ-ONLY audit view for Compensation Claims.
  * Zero mutation buttons — all write actions return 403 for SystemAdministrator.
+ * Strictly displays the 4 separate financial figures (never auto-computes or auto-caps — G3-POLICY-01).
  */
 export default function AdminCompensationAudit() {
+  const { t, lang, formatDate, formatCurrency } = useLanguage();
+  const isVi = lang === "vi";
+  const tr = (vi, en) => (isVi ? vi : en);
+
+  const formatDateTime = (val) => {
+    if (!val) return "—";
+    const parsed = new Date(val);
+    return Number.isNaN(parsed.getTime())
+      ? String(val)
+      : formatDate(parsed, { dateStyle: "short", timeStyle: "short" });
+  };
+
+  // Displays exact backend figure without computing or capping (G3-POLICY-01)
+  const formatAmountOrEmpty = (val) => {
+    if (val == null || val === "") return tr("Chưa nhập", "Not entered");
+    return formatCurrency(val);
+  };
+
+  const statusOptions = [
+    { value: "", label: tr("Tất cả trạng thái", "All Statuses") },
+    { value: "submitted", label: tr("Mới gửi", "Submitted") },
+    { value: "evidence_gathering", label: tr("Thu thập chứng cứ", "Evidence Gathering") },
+    { value: "under_assessment", label: tr("Đang đánh giá", "Under Assessment") },
+    { value: "awaiting_final_approval", label: tr("Chờ duyệt cuối", "Awaiting Final Approval") },
+    { value: "approved", label: tr("Đã duyệt cuối", "Approved") },
+    { value: "partially_settled", label: tr("Chi một phần", "Partially Settled") },
+    { value: "settled", label: tr("Đã quyết toán", "Settled") },
+    { value: "rejected", label: tr("Từ chối", "Rejected") },
+    { value: "withdrawn", label: tr("Khách rút đơn", "Withdrawn") },
+  ];
+
+  const getClaimStatusMeta = (status) => {
+    const baseCls =
+      CLAIM_STATUS_META[status]?.cls || "bg-slate-100 text-slate-700 border-slate-200";
+    const labels = {
+      submitted: tr("Mới gửi", "Submitted"),
+      evidence_gathering: tr("Thu thập chứng cứ", "Evidence Gathering"),
+      under_assessment: tr("Đang đánh giá", "Under Assessment"),
+      awaiting_final_approval: tr("Chờ duyệt cuối", "Awaiting Final Approval"),
+      escalated: tr("Chuyển cấp xử lý", "Escalated"),
+      approved: tr("Đã duyệt cuối", "Approved"),
+      rejected: tr("Từ chối", "Rejected"),
+      partially_settled: tr("Đã chi một phần", "Partially Settled"),
+      settled: tr("Đã quyết toán", "Settled"),
+      withdrawn: tr("Khách rút đơn", "Withdrawn"),
+    };
+    return {
+      label: labels[status] || status || "—",
+      cls: baseCls,
+    };
+  };
+
+  const getOffsetConsentMeta = (status) => {
+    const key = status || "none";
+    const baseCls =
+      OFFSET_CONSENT_META[key]?.cls || "bg-slate-100 text-slate-600 border-slate-200";
+    const labels = {
+      none: tr("Không đề xuất cấn trừ", "No Offset Proposed"),
+      pending_customer_consent: tr("Chờ khách đồng thuận", "Awaiting Consent"),
+      consented: tr("Khách đã đồng ý", "Consented"),
+      declined: tr("Khách từ chối", "Declined"),
+    };
+    return {
+      label: labels[key] || key,
+      cls: baseCls,
+    };
+  };
+
   const [facilities, setFacilities] = useState([]);
   const [filters, setFilters] = useState({
     facilityId: "",
@@ -68,11 +123,17 @@ export default function AdminCompensationAudit() {
       const res = await compensationClaimService.getAdminClaimsAudit(filters);
       setData(res);
     } catch (err) {
-      setError(err?.message || "Không thể tải danh sách kiểm toán hồ sơ bồi thường.");
+      setError(
+        err?.message ||
+          tr(
+            "Không thể tải danh sách kiểm toán hồ sơ bồi thường.",
+            "Failed to load compensation claim audit list."
+          )
+      );
     } finally {
       setLoading(false);
     }
-  }, [filters]);
+  }, [filters, isVi]);
 
   useEffect(() => {
     loadClaims();
@@ -92,7 +153,13 @@ export default function AdminCompensationAudit() {
       setDetail(det);
       setAuditTrail(aud);
     } catch (err) {
-      setDetailError(err?.message || "Không thể tải chi tiết kiểm toán hồ sơ.");
+      setDetailError(
+        err?.message ||
+          tr(
+            "Không thể tải chi tiết kiểm toán hồ sơ.",
+            "Failed to load claim audit details."
+          )
+      );
     } finally {
       setDetailLoading(false);
     }
@@ -103,25 +170,29 @@ export default function AdminCompensationAudit() {
   return (
     <div className="reference-dashboard max-w-7xl mx-auto space-y-5">
       {/* Header */}
-      <div className="reference-toolbar">
+      <div className="reference-toolbar flex flex-wrap items-center justify-between gap-3">
         <div>
-          <div className="flex items-center gap-3">
-            <h1>Kiểm toán Hồ sơ Bồi thường (Compensation Audit)</h1>
-            <span className="inline-flex items-center gap-1 rounded-full bg-purple-50 px-2.5 py-0.5 text-[11px] font-bold text-purple-700 border border-purple-200">
-              <Lock size={11} /> CHỈ ĐỌC (READ-ONLY)
+          <div className="flex flex-wrap items-center gap-3">
+            <h1>{tr("Kiểm toán Hồ sơ Bồi thường", "Compensation Claim Audit")}</h1>
+            <span className="inline-flex items-center gap-1 rounded-full bg-purple-50 dark:bg-purple-950/50 px-2.5 py-0.5 text-[11px] font-bold text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800/60 whitespace-nowrap">
+              <Lock size={11} /> {tr("CHỈ ĐỌC", "READ-ONLY")}
             </span>
           </div>
           <p className="reference-muted mt-0.5">
-            Tra cứu toàn bộ hồ sơ bồi thường, 4 khoản tiền tách bạch, chứng từ và lịch sử Audit Trail UTF-8 phục vụ kiểm toán hệ thống.
+            {tr(
+              "Tra cứu toàn bộ hồ sơ bồi thường, 4 khoản tiền tách bạch, chứng từ và lịch sử kiểm toán phục vụ đối soát hệ thống.",
+              "Review all compensation claims, 4 separate financial figures, supporting documents, and full audit trails for system auditing."
+            )}
           </p>
         </div>
-        <div className="reference-toolbar-actions">
+        <div className="reference-toolbar-actions flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={loadClaims}
             disabled={loading}
             className="reference-refresh"
-            title="Làm mới"
+            aria-label={tr("Làm mới", "Refresh")}
+            title={tr("Làm mới", "Refresh")}
           >
             <RefreshCw size={15} className={loading ? "animate-spin" : ""} />
           </button>
@@ -143,7 +214,7 @@ export default function AdminCompensationAudit() {
             onChange={(e) => setFilters({ ...filters, facilityId: e.target.value, pageNumber: 1 })}
             className="reference-select !w-auto text-xs"
           >
-            <option value="">Tất cả cơ sở</option>
+            <option value="">{tr("Tất cả cơ sở", "All Facilities")}</option>
             {facilities.map((f) => (
               <option key={f.id} value={f.id}>
                 {f.code} — {f.name}
@@ -156,7 +227,7 @@ export default function AdminCompensationAudit() {
             onChange={(e) => setFilters({ ...filters, status: e.target.value, pageNumber: 1 })}
             className="reference-select !w-auto text-xs"
           >
-            {STATUS_OPTIONS.map((opt) => (
+            {statusOptions.map((opt) => (
               <option key={opt.value} value={opt.value}>
                 {opt.label}
               </option>
@@ -170,107 +241,128 @@ export default function AdminCompensationAudit() {
             }
             className="reference-select !w-auto text-xs"
           >
-            <option value="">Tất cả trạng thái cấn trừ</option>
-            <option value="none">Không đề xuất cấn trừ</option>
-            <option value="pending_customer_consent">Chờ khách đồng thuận</option>
-            <option value="consented">Khách đã đồng ý</option>
-            <option value="declined">Khách từ chối</option>
+            <option value="">{tr("Tất cả trạng thái cấn trừ", "All Offset Consent Statuses")}</option>
+            <option value="none">{tr("Không đề xuất cấn trừ", "No Offset Proposed")}</option>
+            <option value="pending_customer_consent">
+              {tr("Chờ khách đồng thuận", "Awaiting Customer Consent")}
+            </option>
+            <option value="consented">{tr("Khách đã đồng ý", "Customer Consented")}</option>
+            <option value="declined">{tr("Khách từ chối", "Customer Declined")}</option>
           </select>
         </div>
       </section>
 
       {/* Read-Only Audit Table */}
       <section className="reference-card reference-table-card">
-        <div className="reference-card-heading">
+        <div className="reference-card-heading flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <Scale size={16} className="text-purple-600" />
-            <h2>Danh mục Hồ sơ Bồi thường (Toàn hệ thống — Read-Only)</h2>
+            <Scale size={16} className="text-purple-600 dark:text-purple-400 shrink-0" />
+            <h2>
+              {tr(
+                "Danh mục Hồ sơ Bồi thường (Toàn hệ thống — Chỉ đọc)",
+                "Compensation Claims Directory (System-wide — Read-Only)"
+              )}
+            </h2>
           </div>
-          {data && <span className="reference-pill">{data.totalCount} hồ sơ</span>}
+          {data && (
+            <span className="reference-pill whitespace-nowrap">
+              {tr(`${data.totalCount} hồ sơ`, `${data.totalCount} claims`)}
+            </span>
+          )}
         </div>
 
-        <div className="reference-table-scroll">
+        <div className="reference-table-scroll overflow-x-auto">
           <table className="reference-table">
             <thead>
               <tr>
-                <th>Mã hồ sơ</th>
-                <th>Cơ sở &amp; Khách hàng</th>
-                <th>Tiêu đề</th>
-                <th>1. Yêu cầu</th>
-                <th>2. Đánh giá</th>
-                <th>3. Cấn trừ</th>
-                <th>4. Chi thực tế</th>
-                <th>Trạng thái</th>
-                <th className="text-right pr-6">Audit</th>
+                <th scope="col" className="whitespace-nowrap">{tr("Mã hồ sơ", "Claim No.")}</th>
+                <th scope="col" className="whitespace-nowrap">{tr("Cơ sở & Khách hàng", "Facility & Customer")}</th>
+                <th scope="col" className="whitespace-nowrap">{tr("Tiêu đề", "Title")}</th>
+                <th scope="col" className="whitespace-nowrap">{tr("1. Yêu cầu", "1. Requested")}</th>
+                <th scope="col" className="whitespace-nowrap">{tr("2. Đánh giá", "2. Assessed")}</th>
+                <th scope="col" className="whitespace-nowrap">{tr("3. Cấn trừ", "3. Offset")}</th>
+                <th scope="col" className="whitespace-nowrap">{tr("4. Chi thực tế", "4. Cash Payout")}</th>
+                <th scope="col" className="whitespace-nowrap">{tr("Trạng thái", "Status")}</th>
+                <th scope="col" className="text-right pr-6 whitespace-nowrap">{tr("Kiểm toán", "Audit")}</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
                   <td colSpan={9} className="py-10 text-center text-xs text-slate-400">
-                    Đang tải dữ liệu kiểm toán...
+                    {tr("Đang tải dữ liệu kiểm toán...", "Loading audit data...")}
                   </td>
                 </tr>
               ) : items.length === 0 ? (
                 <tr>
                   <td colSpan={9} className="py-10 text-center text-xs text-slate-400">
-                    Chưa có hồ sơ bồi thường nào khớp bộ lọc.
+                    {tr(
+                      "Chưa có hồ sơ bồi thường nào khớp bộ lọc.",
+                      "No compensation claims match the selected filters."
+                    )}
                   </td>
                 </tr>
               ) : (
                 items.map((claim) => {
-                  const st = CLAIM_STATUS_META[claim.status] || {
-                    label: claim.status,
-                    cls: "bg-slate-100 text-slate-700 border-slate-200",
-                  };
-                  const oc = OFFSET_CONSENT_META[claim.offsetConsentStatus] || {
-                    label: claim.offsetConsentStatus || "none",
-                    cls: "bg-slate-100 text-slate-600 border-slate-200",
-                  };
+                  const st = getClaimStatusMeta(claim.status);
+                  const oc = getOffsetConsentMeta(claim.offsetConsentStatus);
                   return (
                     <tr key={claim.id}>
-                      <td>
-                        <div className="font-mono text-xs font-bold text-slate-900">{claim.claimNo}</div>
-                        <div className="text-[10px] text-slate-400">{formatClaimDateTime(claim.createdAt)}</div>
+                      <td className="whitespace-nowrap">
+                        <div className="font-mono text-xs font-bold text-slate-900 dark:text-zinc-100">
+                          {claim.claimNo}
+                        </div>
+                        <div className="text-[10px] text-slate-400 dark:text-zinc-500">
+                          {formatDateTime(claim.createdAt)}
+                        </div>
                       </td>
                       <td className="text-xs">
-                        <div className="font-semibold text-slate-900">
-                          {claim.facilityName || `Facility #${claim.facilityId}`}
+                        <div className="font-semibold text-slate-900 dark:text-zinc-100">
+                          {claim.facilityName || tr(`Cơ sở #${claim.facilityId}`, `Facility #${claim.facilityId}`)}
                         </div>
-                        <div className="text-slate-500">{claim.customerName || `#${claim.customerId}`}</div>
+                        <div className="text-slate-500 dark:text-zinc-400">
+                          {claim.customerName || `#${claim.customerId}`}
+                        </div>
                       </td>
-                      <td className="text-xs max-w-[200px] truncate font-medium text-slate-800" title={claim.title}>
+                      <td
+                        className="text-xs max-w-[200px] truncate font-medium text-slate-800 dark:text-zinc-200"
+                        title={claim.title}
+                      >
                         {claim.title}
                       </td>
-                      <td className="text-xs font-semibold text-slate-800">
-                        {formatMoneyOrEmpty(claim.requestedAmount)}
+                      <td className="text-xs font-semibold text-slate-800 dark:text-zinc-200 whitespace-nowrap">
+                        {formatAmountOrEmpty(claim.requestedAmount)}
                       </td>
-                      <td className="text-xs font-semibold text-indigo-700">
-                        {formatMoneyOrEmpty(claim.assessedAmount)}
+                      <td className="text-xs font-semibold text-indigo-700 dark:text-indigo-300 whitespace-nowrap">
+                        {formatAmountOrEmpty(claim.assessedAmount)}
                       </td>
-                      <td className="text-xs">
-                        <div className="font-semibold text-amber-800">
-                          {formatMoneyOrEmpty(claim.offsetAmount ?? claim.offsetProposedAmount ?? 0)}
+                      <td className="text-xs whitespace-nowrap">
+                        <div className="font-semibold text-amber-800 dark:text-amber-300">
+                          {formatAmountOrEmpty(claim.offsetAmount ?? claim.offsetProposedAmount ?? 0)}
                         </div>
-                        <span className={`inline-block mt-0.5 rounded-full border px-1.5 py-0.2 text-[9px] font-bold ${oc.cls}`}>
+                        <span
+                          className={`inline-block mt-0.5 rounded-full border px-1.5 py-0.5 text-[9px] font-bold whitespace-nowrap ${oc.cls}`}
+                        >
                           {oc.label}
                         </span>
                       </td>
-                      <td className="text-xs font-semibold text-emerald-700">
-                        {formatMoneyOrEmpty(claim.cashPayoutAmount)}
+                      <td className="text-xs font-semibold text-emerald-700 dark:text-emerald-300 whitespace-nowrap">
+                        {formatAmountOrEmpty(claim.cashPayoutAmount)}
                       </td>
-                      <td>
-                        <span className={`inline-block rounded-full border px-2 py-0.5 text-[10px] font-bold ${st.cls}`}>
+                      <td className="whitespace-nowrap">
+                        <span
+                          className={`inline-block rounded-full border px-2 py-0.5 text-[10px] font-bold whitespace-nowrap ${st.cls}`}
+                        >
                           {st.label}
                         </span>
                       </td>
-                      <td className="text-right pr-6">
+                      <td className="text-right pr-6 whitespace-nowrap">
                         <button
                           type="button"
                           onClick={() => openDetail(claim.id)}
-                          className="reference-button-secondary !py-1 !px-2.5 !text-[11px]"
+                          className="reference-button-secondary !py-1 !px-2.5 !text-[11px] whitespace-nowrap"
                         >
-                          <Eye size={13} /> Xem Audit
+                          <Eye size={13} /> {tr("Xem kiểm toán", "View Audit")}
                         </button>
                       </td>
                     </tr>
@@ -282,26 +374,29 @@ export default function AdminCompensationAudit() {
         </div>
 
         {data && data.totalPages > 1 && (
-          <div className="reference-pagination">
+          <div className="reference-pagination flex flex-wrap items-center justify-between gap-3">
             <span>
-              Trang {data.pageNumber} / {data.totalPages} ({data.totalCount} hồ sơ)
+              {tr(
+                `Trang ${data.pageNumber} / ${data.totalPages} (${data.totalCount} hồ sơ)`,
+                `Page ${data.pageNumber} / ${data.totalPages} (${data.totalCount} claims)`
+              )}
             </span>
             <div className="reference-pagination-buttons">
               <button
                 type="button"
                 disabled={filters.pageNumber <= 1}
                 onClick={() => setFilters({ ...filters, pageNumber: filters.pageNumber - 1 })}
-                className="reference-button-secondary !py-1 !px-2.5 text-xs"
+                className="reference-button-secondary !py-1 !px-2.5 text-xs whitespace-nowrap"
               >
-                <ChevronLeft size={14} /> Trước
+                <ChevronLeft size={14} /> {tr("Trước", "Previous")}
               </button>
               <button
                 type="button"
                 disabled={filters.pageNumber >= data.totalPages}
                 onClick={() => setFilters({ ...filters, pageNumber: filters.pageNumber + 1 })}
-                className="reference-button-secondary !py-1 !px-2.5 text-xs"
+                className="reference-button-secondary !py-1 !px-2.5 text-xs whitespace-nowrap"
               >
-                Sau <ChevronRight size={14} />
+                {tr("Sau", "Next")} <ChevronRight size={14} />
               </button>
             </div>
           </div>
@@ -311,20 +406,21 @@ export default function AdminCompensationAudit() {
       {/* Strictly Read-Only Detail & Audit Trail Modal */}
       {selectedId && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 overflow-y-auto">
-          <div className="relative w-full max-w-5xl max-h-[92vh] overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl border border-slate-200 space-y-5">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div className="flex items-center gap-2.5">
-                <h2 className="text-base font-bold text-slate-900">
-                  Chi tiết Kiểm toán Hồ sơ Bồi thường
+          <div className="relative w-full max-w-5xl max-h-[92vh] overflow-y-auto rounded-2xl bg-white dark:bg-zinc-900 p-6 shadow-2xl border border-slate-200 dark:border-zinc-800 space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-zinc-800 pb-3">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h2 className="text-base font-bold text-slate-900 dark:text-zinc-100">
+                  {tr("Chi tiết Kiểm toán Hồ sơ Bồi thường", "Compensation Claim Audit Details")}
                 </h2>
-                <span className="inline-flex items-center gap-1 rounded-full bg-purple-50 px-2.5 py-0.5 text-[10px] font-bold text-purple-700 border border-purple-200">
-                  <Lock size={10} /> READ-ONLY
+                <span className="inline-flex items-center gap-1 rounded-full bg-purple-50 dark:bg-purple-950/50 px-2.5 py-0.5 text-[10px] font-bold text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800/60 whitespace-nowrap">
+                  <Lock size={10} /> {tr("CHỈ ĐỌC", "READ-ONLY")}
                 </span>
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedId(null)}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+                aria-label={tr("Đóng", "Close")}
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-zinc-800 hover:text-slate-700 dark:hover:text-zinc-200 cursor-pointer"
               >
                 <X size={20} />
               </button>
@@ -339,8 +435,8 @@ export default function AdminCompensationAudit() {
 
             {detailLoading ? (
               <div className="py-12 text-center text-xs text-slate-400">
-                <RefreshCw size={22} className="mx-auto mb-2 animate-spin text-purple-600" />
-                Đang tải chi tiết kiểm toán...
+                <RefreshCw size={22} className="mx-auto mb-2 animate-spin text-purple-600 dark:text-purple-400" />
+                {tr("Đang tải chi tiết kiểm toán...", "Loading audit details...")}
               </div>
             ) : (
               <CompensationClaimDetailView detail={detail} auditTrail={auditTrail} />

@@ -26,7 +26,9 @@ function cleanUnitCode(code) {
 }
 
 export default function StaffInspectionsPage() {
-  const { t, formatCurrency } = useLanguage();
+  const { t, formatCurrency, lang } = useLanguage();
+  const isVi = lang === "vi";
+  const tr = (vi, en) => (isVi ? vi : en);
   const [facilityId, setFacilityId] = useState("");
   const [date, setDate] = useState(() => today());
   const [filterAll, setFilterAll] = useState(true);
@@ -57,7 +59,7 @@ export default function StaffInspectionsPage() {
       }
     } catch (err) {
       if (currentRequest === requestId.current) {
-        setError(err.message || "Không thể tải danh sách kho cần kiểm tra.");
+        setError(err.message || tr("Không thể tải danh sách kho cần kiểm tra.", "Unable to load assigned inspections."));
       }
     } finally {
       if (currentRequest === requestId.current) {
@@ -188,7 +190,7 @@ export default function StaffInspectionsPage() {
         )}
 
         {/* List of Expiring Units Assigned for Inspection */}
-        <section aria-label="Inspection list" aria-busy={loading} className="mt-5">
+        <section aria-label={tr("Danh sách kiểm tra", "Inspection list")} aria-busy={loading} className="mt-5">
           {loading ? (
             <p role="status" className="p-8 text-center text-sm text-slate-500">
               {t("common.loading", "Đang tải...")}
@@ -235,7 +237,7 @@ export default function StaffInspectionsPage() {
                             </strong>
                           </div>
                           <span
-                            className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
+                            className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
                               isCompleted
                                 ? "bg-emerald-100 text-emerald-800"
                                 : "bg-amber-100 text-amber-800"

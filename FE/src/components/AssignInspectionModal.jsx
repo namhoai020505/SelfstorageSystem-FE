@@ -4,21 +4,31 @@ import { useEffect, useState } from "react";
 import { managerUserService } from "../api/managerUserService";
 import managerExpiringContractsService from "../api/managerExpiringContractsService";
 
-function formatAssignErrorMessage(err) {
-  if (!err) return "Không thể phân công kiểm tra kho. Vui lòng thử lại.";
+function formatAssignErrorMessage(err, isVi = true) {
+  if (!err) {
+    return isVi
+      ? "Không thể phân công kiểm tra kho. Vui lòng thử lại."
+      : "Unable to assign unit inspection. Please try again.";
+  }
   const msg = typeof err === "string" ? err : err.message || "";
   const lower = msg.toLowerCase();
 
   if (lower.includes("not assigned to this facility") || lower.includes("staffnotassignedtofacility")) {
-    return "Nhân viên được chọn chưa được gán hoặc đã hết hạn nhiệm vụ tại cơ sở này. Vui lòng chọn nhân viên khác.";
+    return isVi
+      ? "Nhân viên được chọn chưa được gán hoặc đã hết hạn nhiệm vụ tại cơ sở này. Vui lòng chọn nhân viên khác."
+      : "The selected staff member is not assigned or no longer active at this facility. Please choose another staff member.";
   }
   if (lower.includes("ck__inspections") || lower.includes("inspections")) {
-    return "Lỗi khởi tạo biên bản nghiệm thu: Không tìm thấy ô kho hợp lệ trên hợp đồng.";
+    return isVi
+      ? "Lỗi khởi tạo biên bản nghiệm thu: Không tìm thấy ô kho hợp lệ trên hợp đồng."
+      : "Inspection record error: No valid storage unit found on this agreement.";
   }
   if (lower.includes("status transition") || lower.includes("51052")) {
-    return "Hợp đồng đã được phân công hoặc đã hoàn tất thủ tục trước đó.";
+    return isVi
+      ? "Hợp đồng đã được phân công hoặc đã hoàn tất thủ tục trước đó."
+      : "This agreement was already assigned or completed previously.";
   }
-  return msg || "Không thể phân công kiểm tra kho. Vui lòng thử lại.";
+  return msg || (isVi ? "Không thể phân công kiểm tra kho. Vui lòng thử lại." : "Unable to assign unit inspection. Please try again.");
 }
 
 function getStaffId(s) {
@@ -26,9 +36,9 @@ function getStaffId(s) {
   return s.employeeId ?? s.userId ?? s.id ?? s.employeeUserId ?? "";
 }
 
-function getStaffName(s) {
+function getStaffName(s, isVi = true) {
   if (!s) return "";
-  return s.fullName || s.name || s.employeeName || s.employeeCode || `Staff #${getStaffId(s)}`;
+  return s.fullName || s.name || s.employeeName || s.employeeCode || (isVi ? `Nhân viên #${getStaffId(s)}` : `Staff #${getStaffId(s)}`);
 }
 
 export default function AssignInspectionModal({
@@ -39,7 +49,9 @@ export default function AssignInspectionModal({
   agreement,
   facilityId,
 }) {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
+  const isVi = lang === "vi";
+  const tr = (vi, en) => (isVi ? vi : en);
   const [staffList, setStaffList] = useState([]);
   const [loadingStaff, setLoadingStaff] = useState(false);
   const [selectedStaffId, setSelectedStaffId] = useState("");
@@ -66,7 +78,7 @@ export default function AssignInspectionModal({
         }
       })
       .catch((err) => {
-        if (active) setError(err.message || "Không thể tải danh sách nhân viên tại cơ sở.");
+        if (active) setError(err.message || tr("Không thể tải danh sách nhân viên tại cơ sở.", "Unable to load facility staff list."));
       })
       .finally(() => {
         if (active) setLoadingStaff(false);
@@ -90,7 +102,7 @@ export default function AssignInspectionModal({
     e.preventDefault();
     const numericStaffId = Number(selectedStaffId);
     if (!selectedStaffId || isNaN(numericStaffId) || numericStaffId <= 0) {
-      setError("Vui lòng chọn một nhân viên để phân công nghiệm thu kho.");
+      setError(tr("Vui lòng chọn một nhân viên để phân công nghiệm thu kho.", "Please select a staff member to assign inspection."));
       return;
     }
 
@@ -100,7 +112,7 @@ export default function AssignInspectionModal({
     const chosenStaff = staffList.find(
       (s) => String(getStaffId(s)) === String(selectedStaffId)
     );
-    const staffName = getStaffName(chosenStaff);
+    const staffName = getStaffName(chosenStaff, isVi);
 
     try {
       await managerExpiringContractsService.assignInspection(agreement.id, {
@@ -115,7 +127,7 @@ export default function AssignInspectionModal({
       }
       onClose();
     } catch (err) {
-      setError(formatAssignErrorMessage(err));
+      setError(formatAssignErrorMessage(err, isVi));
     } finally {
       setSubmitting(false);
     }
@@ -158,19 +170,19 @@ export default function AssignInspectionModal({
           {/* Agreement summary */}
           <div className="rounded-xl border border-blue-100 bg-blue-50/50 p-3 space-y-1.5 text-slate-800">
             <div className="flex items-center justify-between">
-              <span className="text-slate-500">Hợp đồng:</span>
+              <span className="text-slate-500">{tr("Hợp đồng:", "Agreement:")}</span>
               <span className="font-mono font-bold text-slate-900">{agreement.agreementNo}</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-slate-500">Ô kho:</span>
-              <span className="font-mono font-bold text-zinc-900 dark:text-zinc-100">Kho {agreement.unitCode}</span>
+              <span className="text-slate-500">{tr("Ô kho:", "Unit:")}</span>
+              <span className="font-mono font-bold text-zinc-900 dark:text-zinc-100">{tr("Kho", "Unit")} {agreement.unitCode}</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-slate-500">Khách hàng:</span>
+              <span className="text-slate-500">{tr("Khách hàng:", "Customer:")}</span>
               <span className="font-semibold text-slate-900">{agreement.customerName}</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-slate-500">Ngày hết hạn / Trả kho:</span>
+              <span className="text-slate-500">{tr("Ngày hết hạn / Trả kho:", "Expiry / Move-out Date:")}</span>
               <span className="font-semibold text-amber-700">
                 {agreement.requestedMoveOutDate || agreement.endDate}
               </span>
@@ -180,13 +192,13 @@ export default function AssignInspectionModal({
           {/* Chọn Staff */}
           <div>
             <label className="block font-bold text-slate-700 uppercase tracking-wide mb-1">
-              Chọn nhân viên nghiệm thu kho *
+              {tr("Chọn nhân viên nghiệm thu kho *", "Select Inspection Staff *")}
             </label>
             {loadingStaff ? (
-              <p className="text-slate-400 italic">{t("common.loading", "Đang tải...")}</p>
+              <p className="text-slate-400 italic">{t("common.loading", tr("Đang tải...", "Loading..."))}</p>
             ) : staffList.length === 0 ? (
               <p className="rounded-lg border border-amber-200 bg-amber-50 p-2 text-amber-800">
-                {t("staff.no_active_staff", "Không tìm thấy nhân viên đang hoạt động tại cơ sở này.")}
+                {t("staff.no_active_staff", tr("Không tìm thấy nhân viên đang hoạt động tại cơ sở này.", "No active staff found at this facility."))}
               </p>
             ) : (
               <SelectDropdown
@@ -199,25 +211,27 @@ export default function AssignInspectionModal({
                   const sid = getStaffId(staff);
                   return (
                     <option key={sid} value={sid}>
-                      {getStaffName(staff)} ({staff.assignmentRole || staff.role || "Staff"}) - {staff.email || staff.phoneNumber || ""}
+                      {getStaffName(staff, isVi)} ({staff.assignmentRole || staff.role || tr("Nhân viên", "Staff")}) - {staff.email || staff.phoneNumber || ""}
                     </option>
                   );
                 })}
               </SelectDropdown>
             )}
-            
           </div>
 
           {/* Hướng dẫn kiểm tra */}
           <div>
             <label className="block font-bold text-slate-700 uppercase tracking-wide mb-1">
-              Ghi chú &amp; Chỉ dẫn nghiệm thu:
+              {tr("Ghi chú & Chỉ dẫn nghiệm thu:", "Inspection Notes & Instructions:")}
             </label>
             <textarea
               rows={3}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="VD: Kiểm tra kỹ hiện trạng cửa cuốn, vết ẩm trần, dọn rác và quét dọn kho sạch sẽ..."
+              placeholder={tr(
+                "VD: Kiểm tra kỹ hiện trạng cửa cuốn, vết ẩm trần, dọn rác và quét dọn kho sạch sẽ...",
+                "e.g. Check shutter door, ceiling moisture, remove trash, and verify clean condition..."
+              )}
               className="w-full rounded-xl border border-slate-200 bg-slate-50/50 p-2.5 text-xs text-slate-900 outline-none focus:border-zinc-900 dark:border-zinc-100 focus:bg-white"
             />
           </div>
@@ -229,22 +243,22 @@ export default function AssignInspectionModal({
           )}
 
           {/* Footer */}
-          <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-3">
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 pt-3">
             <button
               type="button"
               disabled={submitting}
               onClick={onClose}
-              className="rounded-lg border border-slate-200 bg-white px-3.5 py-1.5 font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
+              className="whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3.5 py-1.5 font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
             >
-              {t("common.cancel", "Hủy")}
+              {t("common.cancel", tr("Hủy", "Cancel"))}
             </button>
             <button
               type="submit"
               disabled={submitting || !selectedStaffId || staffList.length === 0}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-900 text-white hover:bg-blue-700 px-4 py-2 font-bold text-white shadow-xs transition disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-zinc-900 text-white hover:bg-blue-700 px-4 py-2 font-bold shadow-xs transition disabled:opacity-50 cursor-pointer"
             >
               <span className="material-symbols-outlined text-[16px]">assignment_ind</span>
-              <span>{submitting ? "Đang giao việc..." : "Xác nhận phân công"}</span>
+              <span>{submitting ? tr("Đang giao việc...", "Assigning...") : tr("Xác nhận phân công", "Confirm Assignment")}</span>
             </button>
           </div>
         </form>

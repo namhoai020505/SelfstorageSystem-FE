@@ -27,18 +27,33 @@ const moneyFmt = new Intl.NumberFormat("vi-VN", {
   maximumFractionDigits: 0,
 });
 
-function formatDate(value) {
+function formatDate(value, isVi = true) {
   if (!value) return "—";
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString("vi-VN");
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString(isVi ? "vi-VN" : "en-US");
 }
 
-function formatDateTime(value) {
+function formatDateTime(value, isVi = true) {
   if (!value) return "—";
   const date = new Date(value);
   return Number.isNaN(date.getTime())
     ? value
-    : date.toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" });
+    : date.toLocaleString(isVi ? "vi-VN" : "en-US", { dateStyle: "short", timeStyle: "short" });
+}
+
+function getTransferStatusLabel(status, isVi = true) {
+  const s = String(status || "").toLowerCase();
+  const map = {
+    pending: isVi ? "Chờ duyệt" : "Pending",
+    pending_payment: isVi ? "Chờ thanh toán" : "Pending Payment",
+    paid: isVi ? "Đã thanh toán" : "Paid",
+    approved: isVi ? "Đã duyệt" : "Approved",
+    scheduled: isVi ? "Đã lên lịch" : "Scheduled",
+    completed: isVi ? "Hoàn tất" : "Completed",
+    rejected: isVi ? "Đã từ chối" : "Rejected",
+    cancelled: isVi ? "Đã hủy" : "Cancelled",
+  };
+  return map[s] || formatStatusToEnglish(status);
 }
 
 function playNotificationChime() {
@@ -71,7 +86,9 @@ const STATUS_BADGE = {
 };
 
 export default function ManagerTransferRequests() {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
+  const isVi = lang === "vi";
+  const tr = (vi, en) => (isVi ? vi : en);
   const { facilityId, loading: facilityLoading, refreshTransferRequests: refreshContextTransfers } = useManagerFacility();
   const [requests, setRequests] = useState([]);
   const [facilityUnitIds, setFacilityUnitIds] = useState(null);
@@ -143,12 +160,12 @@ export default function ManagerTransferRequests() {
       previousPendingIdsRef.current = new Set(currentPending.map((r) => r.id));
       isInitialLoadRef.current = false;
     } catch (err) {
-      if (!silent) setError(err?.message || "Không thể tải danh sách yêu cầu chuyển kho.");
+      if (!silent) setError(err?.message || tr("Không thể tải danh sách yêu cầu chuyển kho.", "Unable to load transfer requests."));
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [facilityId, facilityLoading]);
+  }, [facilityId, facilityLoading, isVi]);
 
   useEffect(() => {
     if (!facilityLoading && !facilityId) {
@@ -175,13 +192,23 @@ export default function ManagerTransferRequests() {
     const notes = (draft.reviewNotes || "").trim();
 
     if (decision === DECISION_STATUS.REJECTED && !notes) {
-      setError("Vui lòng nhập lý do từ chối vào ô Ghi chú duyệt / phản hồi trước khi từ chối yêu cầu.");
+      setError(
+        tr(
+          "Vui lòng nhập lý do từ chối vào ô Ghi chú duyệt / phản hồi trước khi từ chối yêu cầu.",
+          "Please enter a rejection reason in the Review Notes field before rejecting this request."
+        )
+      );
       return;
     }
 
     const totalPaid = Number(request.totalPaidAmount || 0);
     if (decision === DECISION_STATUS.APPROVED && totalPaid > 0 && !request.customerAcceptedAt) {
-      setError("Không thể phê duyệt: khách hàng chưa xác nhận đồng thuận báo giá phí chuyển kho.");
+      setError(
+        tr(
+          "Không thể phê duyệt: khách hàng chưa xác nhận đồng thuận báo giá phí chuyển kho.",
+          "Cannot approve: the customer has not accepted the transfer fee quote yet."
+        )
+      );
       return;
     }
 
@@ -198,14 +225,17 @@ export default function ManagerTransferRequests() {
       });
       setNotice(
         decision === DECISION_STATUS.APPROVED
-          ? "Đã phê duyệt yêu cầu chuyển kho thành công (đã giữ chỗ ô kho đích & tạo hóa đơn tách dòng)."
-          : "Đã từ chối yêu cầu chuyển kho."
+          ? tr(
+              "Đã phê duyệt yêu cầu chuyển kho thành công (đã giữ chỗ ô kho đích & tạo hóa đơn tách dòng).",
+              "Transfer request approved (target unit reserved & itemized invoice generated)."
+            )
+          : tr("Đã từ chối yêu cầu chuyển kho.", "Transfer request rejected.")
       );
       setTimeout(() => setNotice(""), 4500);
       await loadRequests(false);
       if (refreshContextTransfers) refreshContextTransfers();
     } catch (err) {
-      setError(err?.message || "Không thể xử lý yêu cầu chuyển kho.");
+      setError(err?.message || tr("Không thể xử lý yêu cầu chuyển kho.", "Unable to process transfer request."));
     } finally {
       setDecidingId(null);
     }
@@ -263,14 +293,14 @@ export default function ManagerTransferRequests() {
             </span>
             <div className="flex-1 min-w-0">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-extrabold text-amber-950 text-xs">YÊU CẦU CHUYỂN KHO MỚI!</span>
-                <span className="text-[10px] text-amber-700 font-semibold">{t("common.just_now", "Vừa xong")}</span>
+                <span className="font-extrabold text-amber-950 text-xs">{tr("YÊU CẦU CHUYỂN KHO MỚI!", "NEW TRANSFER REQUEST!")}</span>
+                <span className="text-[10px] text-amber-700 font-semibold">{t("common.just_now", tr("Vừa xong", "Just now"))}</span>
               </div>
               <p className="mt-1 text-xs font-bold text-slate-800">
-                {incomingAlert.customerName || `Khách hàng #${incomingAlert.customerId}`}
+                {incomingAlert.customerName || tr(`Khách hàng #${incomingAlert.customerId}`, `Customer #${incomingAlert.customerId}`)}
               </p>
               <p className="text-[11px] text-slate-600 mt-0.5">
-                HĐ <span className="font-mono font-semibold">{incomingAlert.agreementNo}</span>: Kho{" "}
+                {tr("HĐ", "Agmt")} <span className="font-mono font-semibold">{incomingAlert.agreementNo}</span>: {tr("Kho", "Unit")}{" "}
                 <span className="font-mono font-bold text-blue-700">{incomingAlert.fromUnitCode}</span> ➔{" "}
                 {incomingAlert.requestedUnitTypeName}
               </p>
@@ -290,25 +320,28 @@ export default function ManagerTransferRequests() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold text-slate-900 tracking-tight">
-            {t("manager.transfer_requests", "Yêu cầu chuyển kho")}
+            {t("manager.transfer_requests", tr("Yêu cầu chuyển kho", "Transfer Requests"))}
           </h1>
           <p className="text-xs text-slate-500">
-            Phê duyệt 1 phía bởi Facility Manager cơ sở nguồn sau khi khách hàng đồng thuận báo giá phí chuyển kho.
+            {tr(
+              "Phê duyệt 1 phía bởi Facility Manager cơ sở nguồn sau khi khách hàng đồng thuận báo giá phí chuyển kho.",
+              "Single-side approval by the source Facility Manager once the customer accepts the transfer fee quote."
+            )}
           </p>
         </div>
 
         <div className="flex items-center gap-2">
           <span className="hidden sm:inline-flex text-[11px] text-slate-400">
-            Tự động làm mới mỗi 10s · {lastUpdated.toLocaleTimeString("vi-VN")}
+            {tr("Tự động làm mới mỗi 10s", "Auto-refresh every 10s")} · {lastUpdated.toLocaleTimeString(isVi ? "vi-VN" : "en-US")}
           </span>
           <button
             type="button"
             onClick={() => loadRequests(false)}
             disabled={refreshing}
-            className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition shadow-xs cursor-pointer disabled:opacity-50"
+            className="flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition shadow-xs cursor-pointer disabled:opacity-50"
           >
             <RefreshCw size={13} className={refreshing ? "animate-spin text-blue-600" : ""} />
-            <span>{refreshing ? "Đang tải..." : "Làm mới"}</span>
+            <span>{refreshing ? tr("Đang tải...", "Loading...") : tr("Làm mới", "Refresh")}</span>
           </button>
         </div>
       </div>
@@ -321,16 +354,21 @@ export default function ManagerTransferRequests() {
               <Bell size={22} />
             </span>
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-sm font-extrabold text-amber-950">
-                  Có {counts.pending} yêu cầu chuyển kho đang chờ xử lý!
+                  {isVi
+                    ? `Có ${counts.pending} yêu cầu chuyển kho đang chờ xử lý!`
+                    : `${counts.pending} transfer request${counts.pending > 1 ? "s" : ""} awaiting action!`}
                 </h2>
-                <span className="rounded-full bg-amber-200 px-2 py-0.5 text-[10px] font-black text-amber-900 uppercase">
-                  {t("manager.action_required", "Cần xử lý")}
+                <span className="whitespace-nowrap rounded-full bg-amber-200 px-2 py-0.5 text-[10px] font-black text-amber-900 uppercase">
+                  {t("manager.action_required", tr("Cần xử lý", "Action Required"))}
                 </span>
               </div>
               <p className="mt-0.5 text-xs text-amber-800">
-                Kiểm tra snapshot phí & trạng thái khách hàng đã đồng thuận phí trước khi duyệt.
+                {tr(
+                  "Kiểm tra snapshot phí & trạng thái khách hàng đã đồng thuận phí trước khi duyệt.",
+                  "Verify the fee snapshot and customer fee consent before approving."
+                )}
               </p>
             </div>
           </div>
@@ -338,9 +376,9 @@ export default function ManagerTransferRequests() {
           <button
             type="button"
             onClick={() => setFilterTab("pending")}
-            className="rounded-lg bg-amber-600 hover:bg-amber-700 px-3.5 py-1.5 text-xs font-bold text-white shadow-sm transition cursor-pointer"
+            className="whitespace-nowrap rounded-lg bg-amber-600 hover:bg-amber-700 px-3.5 py-1.5 text-xs font-bold text-white shadow-sm transition cursor-pointer"
           >
-            Xem {counts.pending} yêu cầu chờ duyệt &rarr;
+            {isVi ? `Xem ${counts.pending} yêu cầu chờ duyệt` : `View ${counts.pending} pending`} &rarr;
           </button>
         </div>
       )}
@@ -363,16 +401,16 @@ export default function ManagerTransferRequests() {
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-xs">
         <div className="flex flex-wrap items-center gap-1.5">
           {[
-            ["all", `Tất cả (${counts.all})`, "bg-slate-900 text-white shadow-xs", "text-slate-600 hover:bg-slate-100"],
-            ["pending", `${t("status.pending", "Chờ duyệt")} (${counts.pending})`, "bg-amber-500 text-white shadow-xs", "text-slate-600 hover:bg-amber-50 hover:text-amber-700"],
-            ["approved", `Đã duyệt (${counts.approved})`, "bg-emerald-600 text-white shadow-xs", "text-slate-600 hover:bg-emerald-50 hover:text-emerald-700"],
-            ["rejected", `Đã từ chối (${counts.rejected})`, "bg-rose-600 text-white shadow-xs", "text-slate-600 hover:bg-rose-50 hover:text-rose-700"],
+            ["all", `${tr("Tất cả", "All")} (${counts.all})`, "bg-slate-900 text-white shadow-xs", "text-slate-600 hover:bg-slate-100"],
+            ["pending", `${t("status.pending", tr("Chờ duyệt", "Pending"))} (${counts.pending})`, "bg-amber-500 text-white shadow-xs", "text-slate-600 hover:bg-amber-50 hover:text-amber-700"],
+            ["approved", `${tr("Đã duyệt", "Approved")} (${counts.approved})`, "bg-emerald-600 text-white shadow-xs", "text-slate-600 hover:bg-emerald-50 hover:text-emerald-700"],
+            ["rejected", `${tr("Đã từ chối", "Rejected")} (${counts.rejected})`, "bg-rose-600 text-white shadow-xs", "text-slate-600 hover:bg-rose-50 hover:text-rose-700"],
           ].map(([id, label, activeCls, idleCls]) => (
             <button
               key={id}
               type="button"
               onClick={() => setFilterTab(id)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
+              className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
                 filterTab === id ? activeCls : idleCls
               }`}
             >
@@ -387,7 +425,7 @@ export default function ManagerTransferRequests() {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Tìm theo tên, HĐ, ticket, mã kho..."
+            placeholder={tr("Tìm theo tên, HĐ, ticket, mã kho...", "Search by name, agreement, ticket, unit...")}
             className="w-full rounded-lg border border-slate-200 pl-8 pr-3 py-1.5 text-xs text-slate-800 placeholder-slate-400 focus:border-blue-500 focus:outline-none"
           />
         </div>
@@ -449,7 +487,7 @@ export default function ManagerTransferRequests() {
                     </span>
                     <div>
                       <span className="text-xs font-bold text-slate-900">
-                        {request.customerName || `Khách hàng #${request.customerId}`}
+                        {request.customerName || tr(`Khách hàng #${request.customerId}`, `Customer #${request.customerId}`)}
                       </span>
                       {request.customerPhone && (
                         <span className="ml-2 inline-flex items-center gap-1 text-[11px] text-slate-500 font-medium">
@@ -460,17 +498,19 @@ export default function ManagerTransferRequests() {
                     </div>
 
                     <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold border ${
+                      className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-bold border ${
                         isCrossFacility
                           ? "bg-indigo-50 text-indigo-700 border-indigo-200"
                           : "bg-slate-100 text-slate-700 border-slate-200"
                       }`}
                     >
-                      {isCrossFacility ? "Chuyển khác cơ sở" : "Chuyển cùng cơ sở"}
+                      {isCrossFacility
+                        ? tr("Chuyển khác cơ sở", "Cross-Facility")
+                        : tr("Chuyển cùng cơ sở", "Same-Facility")}
                     </span>
 
                     {request.supportTicketNo && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-purple-50 px-2 py-0.5 font-mono text-[10px] font-bold text-purple-700 border border-purple-200">
+                      <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-purple-50 px-2 py-0.5 font-mono text-[10px] font-bold text-purple-700 border border-purple-200">
                         <Ticket size={11} />
                         {request.supportTicketNo}
                       </span>
@@ -481,31 +521,34 @@ export default function ManagerTransferRequests() {
                     {/* Customer Fee Consent Badge */}
                     {hasCustomerConsent ? (
                       <span
-                        title={`Đồng ý lúc ${formatDateTime(request.customerAcceptedAt)}`}
-                        className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700 border border-emerald-200"
+                        title={tr(
+                          `Đồng ý lúc ${formatDateTime(request.customerAcceptedAt, isVi)}`,
+                          `Accepted at ${formatDateTime(request.customerAcceptedAt, isVi)}`
+                        )}
+                        className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700 border border-emerald-200"
                       >
                         <ShieldCheck size={11} />
-                        Khách đã đồng ý phí
+                        {tr("Khách đã đồng ý phí", "Fee Consent Confirmed")}
                       </span>
                     ) : waitingForConsent ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2.5 py-0.5 text-[10px] font-bold text-rose-700 border border-rose-200">
+                      <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-rose-50 px-2.5 py-0.5 text-[10px] font-bold text-rose-700 border border-rose-200">
                         <Clock size={11} />
-                        Chờ khách đồng ý phí
+                        {tr("Chờ khách đồng ý phí", "Awaiting Fee Consent")}
                       </span>
                     ) : null}
 
                     {isPending && !isDestinationOnly && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold text-amber-800">
+                      <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold text-amber-800">
                         <Clock size={11} />
-                        {t("manager.needs_approval", "Cần duyệt")}
+                        {t("manager.needs_approval", tr("Cần duyệt", "Needs Approval"))}
                       </span>
                     )}
                     <span
-                      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold capitalize ${
+                      className={`inline-flex items-center whitespace-nowrap px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
                         STATUS_BADGE[request.status] || "bg-slate-50 text-slate-600 border border-slate-200"
                       }`}
                     >
-                      {formatStatusToEnglish(request.status)}
+                      {getTransferStatusLabel(request.status, isVi)}
                     </span>
                   </div>
                 </div>
@@ -514,14 +557,14 @@ export default function ManagerTransferRequests() {
                 <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
                   <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-2.5">
                     <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-0.5">
-                      {t("manager.agreements", "Hợp đồng thuê")}
+                      {t("manager.agreements", tr("Hợp đồng thuê", "Rental Agreement"))}
                     </span>
                     <span className="font-mono font-bold text-slate-900">{request.agreementNo}</span>
                   </div>
 
                   <div className="rounded-xl border border-blue-100 bg-blue-50/50 p-2.5">
                     <span className="text-[10px] font-bold uppercase tracking-wider text-blue-700 block mb-0.5">
-                      {t("manager.transfer_current_to_target", "Kho hiện tại ➔ Loại kho yêu cầu")}
+                      {t("manager.transfer_current_to_target", tr("Kho hiện tại ➔ Loại kho yêu cầu", "Current Unit ➔ Requested Type"))}
                     </span>
                     <div className="flex items-center gap-1.5 font-bold text-blue-950">
                       <span className="font-mono bg-white px-1.5 py-0.5 rounded border border-blue-200 text-blue-700">
@@ -534,20 +577,22 @@ export default function ManagerTransferRequests() {
 
                   <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-2.5">
                     <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-0.5">
-                      {t("manager.expected_transfer_date", "Ngày rời kho / nhận kho")}
+                      {t("manager.expected_transfer_date", tr("Ngày rời kho / nhận kho", "Move-out / Move-in Date"))}
                     </span>
                     <span className="font-semibold text-slate-800">
-                      {formatDate(request.moveOutDate || request.requestedEffectiveDate)}
-                      {request.moveInDate ? ` → ${formatDate(request.moveInDate)}` : ""}
+                      {formatDate(request.moveOutDate || request.requestedEffectiveDate, isVi)}
+                      {request.moveInDate ? ` → ${formatDate(request.moveInDate, isVi)}` : ""}
                     </span>
                   </div>
 
                   <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-2.5">
                     <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-0.5">
-                      {t("manager.target_unit_suggested", "Kho đích chỉ định")}
+                      {t("manager.target_unit_suggested", tr("Kho đích chỉ định", "Assigned Target Unit"))}
                     </span>
                     <span className="font-mono font-semibold text-slate-800">
-                      {request.toUnitCode ? `Kho ${request.toUnitCode}` : "Chờ manager chỉ định"}
+                      {request.toUnitCode
+                        ? tr(`Kho ${request.toUnitCode}`, `Unit ${request.toUnitCode}`)
+                        : tr("Chờ manager chỉ định", "Pending manager assignment")}
                     </span>
                   </div>
                 </div>
@@ -557,31 +602,31 @@ export default function ManagerTransferRequests() {
                   <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                     <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-600">
                       <ReceiptText size={13} className="text-blue-600" />
-                      Snapshot chi tiết phí chuyển kho (không hồi tố)
+                      {tr("Snapshot chi tiết phí chuyển kho (không hồi tố)", "Transfer Fee Snapshot (Non-Retroactive)")}
                     </span>
                     <span className="text-xs font-extrabold text-blue-700">
-                      Tổng cần thanh toán: {moneyFmt.format(totalPaid)}
+                      {tr("Tổng cần thanh toán:", "Total Due:")} {moneyFmt.format(totalPaid)}
                     </span>
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs">
                     <div className="rounded-lg bg-white border border-slate-200/70 px-2.5 py-1.5">
-                      <span className="text-[10px] text-slate-400 block">Chênh lệch tiền thuê</span>
+                      <span className="text-[10px] text-slate-400 block">{tr("Chênh lệch tiền thuê", "Rent Difference")}</span>
                       <strong className="text-slate-800">{moneyFmt.format(request.diffRentAmount || 0)}</strong>
                     </div>
                     <div className="rounded-lg bg-white border border-slate-200/70 px-2.5 py-1.5">
-                      <span className="text-[10px] text-slate-400 block">Chênh lệch tiền cọc</span>
+                      <span className="text-[10px] text-slate-400 block">{tr("Chênh lệch tiền cọc", "Deposit Difference")}</span>
                       <strong className="text-slate-800">{moneyFmt.format(request.diffDepositAmount || 0)}</strong>
                     </div>
                     <div className="rounded-lg bg-white border border-slate-200/70 px-2.5 py-1.5">
-                      <span className="text-[10px] text-slate-400 block">Phí xử lý chuyển CS</span>
+                      <span className="text-[10px] text-slate-400 block">{tr("Phí xử lý chuyển CS", "Transfer Processing Fee")}</span>
                       <strong className="text-slate-800">{moneyFmt.format(request.processingFee || 0)}</strong>
                     </div>
                     <div className="rounded-lg bg-white border border-slate-200/70 px-2.5 py-1.5">
-                      <span className="text-[10px] text-slate-400 block">Phí vệ sinh kho cũ</span>
+                      <span className="text-[10px] text-slate-400 block">{tr("Phí vệ sinh kho cũ", "Old Unit Cleaning Fee")}</span>
                       <strong className="text-slate-800">{moneyFmt.format(request.cleaningFee || 0)}</strong>
                     </div>
                     <div className="rounded-lg bg-white border border-slate-200/70 px-2.5 py-1.5">
-                      <span className="text-[10px] text-slate-400 block">Vận chuyển (Tự túc)</span>
+                      <span className="text-[10px] text-slate-400 block">{tr("Vận chuyển (Tự túc)", "Moving (Self-arranged)")}</span>
                       <strong className="text-emerald-700">{moneyFmt.format(request.shippingFee || 0)}</strong>
                     </div>
                   </div>
@@ -589,8 +634,8 @@ export default function ManagerTransferRequests() {
 
                 {/* Transfer Reason */}
                 <div className="mt-2.5 rounded-xl bg-slate-50 p-2.5 text-xs text-slate-600">
-                  <span className="font-bold text-slate-800">Lý do chuyển kho:</span>{" "}
-                  <span>{request.reason || "Không ghi rõ"}</span>
+                  <span className="font-bold text-slate-800">{tr("Lý do chuyển kho:", "Transfer Reason:")}</span>{" "}
+                  <span>{request.reason || tr("Không ghi rõ", "Not specified")}</span>
                 </div>
 
                 {/* Manager Decision Actions (Strictly Source Facility Manager ONLY when status === pending) */}
@@ -599,7 +644,15 @@ export default function ManagerTransferRequests() {
                     <div className="mt-3.5 flex items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2.5 text-xs font-semibold text-indigo-800">
                       <Clock size={15} className="shrink-0 text-indigo-600" />
                       <span>
-                        Chuyển đến cơ sở này — Chờ <strong>Facility Manager cơ sở nguồn</strong> phê duyệt 1 phía.
+                        {isVi ? (
+                          <>
+                            Chuyển đến cơ sở này — Chờ <strong>Facility Manager cơ sở nguồn</strong> phê duyệt 1 phía.
+                          </>
+                        ) : (
+                          <>
+                            Inbound transfer to this facility — awaiting single-side approval from the <strong>source Facility Manager</strong>.
+                          </>
+                        )}
                       </span>
                     </div>
                   ) : (
@@ -608,17 +661,19 @@ export default function ManagerTransferRequests() {
                         <div className="flex items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-800">
                           <AlertTriangle size={14} className="shrink-0 text-rose-600" />
                           <span>
-                            Khách hàng chưa xác nhận đồng ý mức phí ({moneyFmt.format(totalPaid)}). Nút Chấp thuận tạm khóa cho tới khi khách xác nhận.
+                            {isVi
+                              ? `Khách hàng chưa xác nhận đồng ý mức phí (${moneyFmt.format(totalPaid)}). Nút Chấp thuận tạm khóa cho tới khi khách xác nhận.`
+                              : `Customer has not accepted the fee (${moneyFmt.format(totalPaid)}) yet. Approve is disabled until confirmed.`}
                           </span>
                         </div>
                       )}
 
                       <div className="flex flex-wrap items-end gap-3">
                         <label className="flex flex-col gap-1 text-[11px] font-bold text-slate-700">
-                          ID ô kho chỉ định (tùy chọn)
+                          {tr("ID ô kho chỉ định (tùy chọn)", "Target Unit ID (optional)")}
                           <input
                             type="number"
-                            placeholder="VD: 105 (hoặc để trống)"
+                            placeholder={tr("VD: 105 (hoặc để trống)", "e.g. 105 (or leave blank)")}
                             value={draft.targetUnitId || ""}
                             onChange={(e) => updateDraft(request.id, "targetUnitId", e.target.value)}
                             className="w-44 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-800 focus:border-blue-500 focus:outline-none shadow-xs"
@@ -626,39 +681,46 @@ export default function ManagerTransferRequests() {
                         </label>
 
                         <label className="flex flex-1 min-w-[220px] flex-col gap-1 text-[11px] font-bold text-slate-700">
-                          Ghi chú duyệt / Lý do từ chối *
+                          {tr("Ghi chú duyệt / Lý do từ chối *", "Review Notes / Rejection Reason *")}
                           <input
-                            placeholder="VD: Đã duyệt chỉ định kho tầng 1 (bắt buộc nếu từ chối)..."
+                            placeholder={tr(
+                              "VD: Đã duyệt chỉ định kho tầng 1 (bắt buộc nếu từ chối)...",
+                              "e.g. Approved and assigned floor 1 unit (required if rejecting)..."
+                            )}
                             value={draft.reviewNotes || ""}
                             onChange={(e) => updateDraft(request.id, "reviewNotes", e.target.value)}
                             className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-800 focus:border-blue-500 focus:outline-none shadow-xs"
                           />
                         </label>
 
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <button
                             type="button"
                             disabled={decidingId === request.id || waitingForConsent}
                             title={
                               waitingForConsent
-                                ? "Khách hàng chưa đồng ý báo giá phí chuyển kho"
-                                : "Phê duyệt yêu cầu chuyển kho"
+                                ? tr("Khách hàng chưa đồng ý báo giá phí chuyển kho", "Customer has not accepted the transfer fee quote")
+                                : tr("Phê duyệt yêu cầu chuyển kho", "Approve transfer request")
                             }
                             onClick={() => decide(request, DECISION_STATUS.APPROVED)}
-                            className="flex items-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 px-4 py-2 text-xs font-bold text-white shadow-xs transition disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                            className="flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-emerald-600 hover:bg-emerald-700 px-4 py-2 text-xs font-bold text-white shadow-xs transition disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                           >
                             <CheckCircle2 size={14} />
-                            <span>{decidingId === request.id ? "Đang xử lý..." : "Chấp thuận (Approve)"}</span>
+                            <span>
+                              {decidingId === request.id
+                                ? tr("Đang xử lý...", "Processing...")
+                                : tr("Chấp thuận", "Approve")}
+                            </span>
                           </button>
 
                           <button
                             type="button"
                             disabled={decidingId === request.id}
                             onClick={() => decide(request, DECISION_STATUS.REJECTED)}
-                            className="flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 px-3.5 py-2 text-xs font-bold text-rose-700 shadow-xs transition disabled:opacity-50 cursor-pointer"
+                            className="flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 px-3.5 py-2 text-xs font-bold text-rose-700 shadow-xs transition disabled:opacity-50 cursor-pointer"
                           >
                             <XCircle size={14} />
-                            <span>Từ chối (Reject)</span>
+                            <span>{tr("Từ chối", "Reject")}</span>
                           </button>
                         </div>
                       </div>
