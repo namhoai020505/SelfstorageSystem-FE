@@ -324,7 +324,7 @@ export default function CustomerStoragePass() {
             type="button"
             onClick={handleBackToAccess}
             disabled={navigatingBack}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#dfe7f5] bg-white px-3.5 py-2 text-xs font-bold text-zinc-900 dark:text-zinc-100 shadow-xs hover:bg-[#eef4ff] active:scale-[0.98] transition disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#dfe7f5] bg-white px-3.5 py-2 text-xs font-bold text-zinc-900 shadow-xs hover:bg-[#eef4ff] dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800 active:scale-[0.98] transition disabled:opacity-50 cursor-pointer"
           >
             <span className="material-symbols-outlined text-[16px]">arrow_back</span>
             {t("common.back", "Back")}
@@ -334,7 +334,7 @@ export default function CustomerStoragePass() {
         <div className="rounded-2xl border border-[#dfe7f5] bg-white p-5 shadow-xs sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-bold text-zinc-900 dark:text-zinc-100">
+              <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-bold text-zinc-900 dark:border-blue-800/60 dark:bg-blue-950/50 dark:text-blue-200">
                 <span className="material-symbols-outlined text-[16px]">qr_code_scanner</span>
                 {t("my_units.storage_pass", "Storage Pass")}
               </div>
@@ -344,7 +344,7 @@ export default function CustomerStoragePass() {
             </div>
 
             {hasLiveRentals && activeRentals.length > 1 && (
-              <div className="flex items-center gap-1.5 overflow-x-auto rounded-xl border border-[#dfe7f5] bg-[#f8faff] p-1.5">
+              <div className="flex items-center gap-1.5 overflow-x-auto rounded-xl border border-[#dfe7f5] bg-[#f8faff] p-1.5 dark:border-zinc-800 dark:bg-zinc-900">
                 {activeRentals.map((r) => {
                   const isActive = r.agreementId === selectedRentalId;
                   return (
@@ -355,10 +355,10 @@ export default function CustomerStoragePass() {
                         setSelectedRentalId(r.agreementId);
                         setSearchParams({ agreementId: String(r.agreementId) });
                       }}
-                      className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                      className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
                         isActive
-                          ? "bg-zinc-900 text-white text-white shadow-xs"
-                          : "text-[#58657a] hover:bg-white hover:text-[#0b1c30]"
+                          ? "bg-zinc-900 text-white shadow-xs dark:bg-zinc-100 dark:text-zinc-900"
+                          : "text-[#58657a] hover:bg-white hover:text-[#0b1c30] dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
                       }`}
                     >
                       <span className="material-symbols-outlined text-[14px]">door_front</span>
@@ -412,7 +412,7 @@ export default function CustomerStoragePass() {
                     <span>{isSuspended ? (isVi ? "Mã QR tạm khóa" : "Access pass suspended") : (isVi ? "Đang tải mã truy cập..." : "Loading access pass...")}</span>
                   </div>
                 )}
-                <div className="absolute -bottom-2.5 left-1/2 -translate-x-1/2 rounded-full bg-zinc-900 text-white px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-widest text-white shadow">
+                <div className="absolute -bottom-2.5 left-1/2 -translate-x-1/2 rounded-full bg-zinc-900 px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-widest text-white shadow dark:bg-zinc-100 dark:text-zinc-900">
                   {t("my_units.storage_pass", "GATE")}
                 </div>
               </div>
@@ -426,7 +426,7 @@ export default function CustomerStoragePass() {
                   <button
                     type="button"
                     onClick={handleCopyQrValue}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#eef4ff] px-3 py-1.5 text-xs font-bold text-zinc-900 dark:text-zinc-100 hover:bg-[#dce8ff] transition"
+                    className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#eef4ff] px-3 py-1.5 text-xs font-bold text-zinc-900 hover:bg-[#dce8ff] dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700 transition cursor-pointer"
                   >
                     <span className="material-symbols-outlined text-[15px]">
                       {qrCopied ? "check" : "content_copy"}
@@ -437,11 +437,11 @@ export default function CustomerStoragePass() {
               </div>
 
               {currentFacilityCheckIn && (
-                <div className="mt-4 flex w-full max-w-[420px] items-center gap-3 rounded-xl border border-[#abefc6] bg-[#ecfdf3] p-3 text-left text-[#027a48]">
-                  <span className="material-symbols-outlined text-[24px] text-[#12b76a]">verified</span>
+                <div className="mt-4 flex w-full max-w-[420px] items-center gap-3 rounded-xl border border-[#abefc6] bg-[#ecfdf3] p-3 text-left text-[#027a48] dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-300">
+                  <span className="material-symbols-outlined text-[24px] text-[#12b76a] dark:text-emerald-400">verified</span>
                   <div className="text-xs">
                     <div className="font-bold">{t("status.checked_in", "Checked In")}</div>
-                    <div className="text-[11px] text-[#067647]">
+                    <div className="text-[11px] text-[#067647] dark:text-emerald-400/90">
                       {currentFacilityCheckIn.timeLabel || t("status.checked_in", "Checked In")}
                     </div>
                   </div>
@@ -451,16 +451,16 @@ export default function CustomerStoragePass() {
 
             <div className="mt-6">
               {isUnitUnlocked ? (
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#abefc6] bg-[#ecfdf3] p-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#abefc6] bg-[#ecfdf3] p-4 dark:border-emerald-800/60 dark:bg-emerald-950/40">
                   <div className="flex items-center gap-2.5">
                     <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#12b76a] text-white">
                       <span className="material-symbols-outlined text-[20px]">lock_open</span>
                     </span>
                     <div>
-                      <div className="text-sm font-extrabold text-[#027a48]">
+                      <div className="text-sm font-extrabold text-[#027a48] dark:text-emerald-300">
                         {t("access.lock_status_unlocked", "Unlocked")}
                       </div>
-                      <div className="text-xs text-[#067647]">
+                      <div className="text-xs text-[#067647] dark:text-emerald-400/90">
                         {t("common.unit", "Unit")} {activeUnitCode}
                       </div>
                     </div>
@@ -468,19 +468,11 @@ export default function CustomerStoragePass() {
                   <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
-                      onClick={handleOpenDeclareModal}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#12b76a] px-3.5 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#0e9f5d] transition"
-                    >
-                      <span className="material-symbols-outlined text-[16px]">add_box</span>
-                      {t("common.add", "Declare Items")}
-                    </button>
-                    <button
-                      type="button"
                       onClick={() => lockUnit(selectedRentalId)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-[#abefc6] bg-white px-3 py-2 text-xs font-bold text-[#027a48] hover:bg-[#f0fbf5] transition"
+                      className="inline-flex items-center gap-1 rounded-lg border border-[#abefc6] bg-white px-3 py-2 text-xs font-bold text-[#027a48] hover:bg-[#f0fbf5] dark:border-emerald-700/60 dark:bg-zinc-900 dark:text-emerald-300 dark:hover:bg-zinc-800 transition cursor-pointer"
                     >
                       <span className="material-symbols-outlined text-[15px]">lock</span>
-                      {t("access.lock_status_locked", "Lock Unit")}
+                      {t("access.lock_action", "Khóa cửa")}
                     </button>
                   </div>
                 </div>
@@ -489,7 +481,7 @@ export default function CustomerStoragePass() {
                   type="button"
                   onClick={handleOpenUnlockModal}
                   disabled={!selectedRentalId || credentialsLoading || isSuspended}
-                  className="w-full flex items-center justify-center gap-2 rounded-xl bg-zinc-900 text-white px-4 py-3.5 text-sm font-bold shadow-sm hover:bg-zinc-800 transition disabled:opacity-50 cursor-pointer"
+                  className="w-full flex items-center justify-center gap-2 rounded-xl bg-zinc-900 text-white px-4 py-3.5 text-sm font-bold shadow-sm hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200 transition disabled:opacity-50 cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-[18px]">lock</span>
                   <span>{isVi ? "Kho đang khóa" : "Unit is Locked"}</span>
@@ -503,7 +495,7 @@ export default function CustomerStoragePass() {
             <div>
               <div className="flex items-center justify-between border-b border-[#dfe7f5] pb-3.5">
                 <h3 className="text-base font-extrabold text-[#0b1c30]">{t("common.details", "Unit Information")}</h3>
-                <span className="rounded-full bg-[#eef4ff] px-2.5 py-0.5 text-xs font-bold text-zinc-900 dark:text-zinc-100">
+                <span className="rounded-full bg-[#eef4ff] px-2.5 py-0.5 text-xs font-bold text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100">
                   {t("common.unit", "Unit")} {activeUnitCode}
                 </span>
               </div>
@@ -670,7 +662,7 @@ export default function CustomerStoragePass() {
             <div className="w-full max-w-[420px] rounded-[22px] border border-[#dfe7f5] bg-white p-6 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <div className="inline-flex items-center gap-1.5 rounded-full bg-[#eef4ff] px-2.5 py-0.5 text-[11px] font-bold text-zinc-900 dark:text-zinc-100">
+                  <div className="inline-flex items-center gap-1.5 rounded-full bg-[#eef4ff] px-2.5 py-0.5 text-[11px] font-bold text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100">
                     <span className="material-symbols-outlined text-[14px]">dialpad</span>
                     {t("access.pin_display", "PIN Verification")}
                   </div>
@@ -752,7 +744,7 @@ export default function CustomerStoragePass() {
             <div className="w-full max-w-[480px] rounded-[22px] border border-[#dfe7f5] bg-white p-6 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <div className="inline-flex items-center gap-1.5 rounded-full bg-[#eef4ff] px-2.5 py-0.5 text-[11px] font-bold text-zinc-900 dark:text-zinc-100">
+                  <div className="inline-flex items-center gap-1.5 rounded-full bg-[#eef4ff] px-2.5 py-0.5 text-[11px] font-bold text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100">
                     <span className="material-symbols-outlined text-[14px]">inventory_2</span>
                     {t("common.details", "Inventory")}
                   </div>
