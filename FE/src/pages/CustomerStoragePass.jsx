@@ -89,6 +89,45 @@ export default function CustomerStoragePass() {
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState("");
 
+  const formatStoredItemAuditJson = (rawJson) => {
+    if (!rawJson) return "";
+    try {
+      const parsed = typeof rawJson === "string" ? JSON.parse(rawJson) : rawJson;
+      if (!parsed || typeof parsed !== "object") return String(rawJson);
+      const parts = [];
+      const name = parsed.itemName ?? parsed.ItemName;
+      const qty = parsed.quantity ?? parsed.Quantity;
+      const cat = parsed.category ?? parsed.Category;
+      const status = parsed.verificationStatus ?? parsed.VerificationStatus;
+      const note = parsed.verificationNote ?? parsed.VerificationNote;
+      if (name != null) parts.push(`${isVi ? "Tên" : "Item"}: ${name}`);
+      if (qty != null) parts.push(`${isVi ? "SL" : "Qty"}: ${qty}`);
+      if (cat) parts.push(`${isVi ? "Phân loại" : "Category"}: ${CATEGORY_LABELS[cat] || cat}`);
+      if (status) {
+        const statusText =
+          status === "verified"
+            ? (isVi ? "Đã xác minh" : "Verified")
+            : (isVi ? "Chưa xác minh" : "Unverified");
+        parts.push(`${isVi ? "Trạng thái" : "Status"}: ${statusText}`);
+      }
+      if (note) parts.push(`${isVi ? "Ghi chú" : "Note"}: ${note}`);
+      return parts.length > 0 ? parts.join(" · ") : String(rawJson);
+    } catch {
+      return String(rawJson);
+    }
+  };
+
+  useEffect(() => {
+    if (!editItemModal && !historyModalOpen) return;
+    const handleKeyDown = (e) => {
+      if (e.key !== "Escape") return;
+      if (editItemModal && !editSaving) setEditItemModal(null);
+      else if (historyModalOpen) setHistoryModalOpen(false);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [editItemModal, editSaving, historyModalOpen]);
+
   useEffect(() => {
     if (urlAgreementId && activeRentals?.length > 0) {
       const match = activeRentals.find((r) => r.agreementId === urlAgreementId);
@@ -836,25 +875,27 @@ export default function CustomerStoragePass() {
             className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
             onClick={(e) => e.target === e.currentTarget && !editSaving && setEditItemModal(null)}
           >
-            <div className="w-full max-w-[460px] rounded-[22px] border border-[#dfe7f5] bg-white p-6 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
+            <div className="w-full max-w-[460px] rounded-[22px] border border-[#dfe7f5] bg-white p-6 text-[#0b1c30] shadow-2xl dark:border-zinc-800 dark:bg-[#18181B] dark:text-[#F4F4F5] animate-in fade-in zoom-in-95 duration-200">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <h3 className="text-lg font-extrabold text-[#0b1c30]">
+                  <h3 className="text-lg font-extrabold text-[#0b1c30] dark:text-zinc-100">
                     {t("storage_pass.edit_item", tr("Cập nhật vật phẩm", "Edit Stored Item"))}
                   </h3>
-                  <p className="text-xs text-[#58657a]">{t("common.unit", tr("Ô kho", "Unit"))} {activeUnitCode}</p>
+                  <p className="text-xs text-[#58657a] dark:text-zinc-400">
+                    {t("common.unit", tr("Ô kho", "Unit"))} {activeUnitCode}
+                  </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => !editSaving && setEditItemModal(null)}
-                  className="flex h-8 w-8 items-center justify-center rounded-full bg-[#f8faff] text-[#8996a9] hover:bg-[#eef4ff] cursor-pointer"
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-[#f8faff] text-[#8996a9] hover:bg-[#eef4ff] dark:bg-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-700 cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-[20px]">close</span>
                 </button>
               </div>
 
               {editItemModal.verificationStatus === "verified" && (
-                <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+                <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-950/30 dark:text-amber-200">
                   {t(
                     "storage_pass.edit_verified_warning",
                     tr(
@@ -866,7 +907,7 @@ export default function CustomerStoragePass() {
               )}
 
               {editError && (
-                <div className="mt-3 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-semibold text-red-700">
+                <div className="mt-3 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-semibold text-red-700 dark:border-rose-500/30 dark:bg-rose-950/40 dark:text-rose-200">
                   {editError}
                 </div>
               )}
@@ -878,7 +919,7 @@ export default function CustomerStoragePass() {
                   placeholder={t("storage_pass.item_name_placeholder", tr("Nhập tên đồ đạc, vật phẩm...", "Enter item name..."))}
                   value={editItemModal.itemName}
                   onChange={(e) => setEditItemModal((prev) => ({ ...prev, itemName: e.target.value }))}
-                  className="w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-xs text-zinc-900 outline-none focus:border-zinc-400"
+                  className="w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-xs text-zinc-900 outline-none focus:border-zinc-400 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                 />
                 <div className="grid grid-cols-2 gap-2">
                   <SelectDropdown
@@ -895,7 +936,7 @@ export default function CustomerStoragePass() {
                     min="1"
                     value={editItemModal.quantity}
                     onChange={(e) => setEditItemModal((prev) => ({ ...prev, quantity: Math.max(1, parseInt(e.target.value, 10) || 1) }))}
-                    className="rounded-xl border border-zinc-200 bg-white px-3 py-2 text-xs text-zinc-900 outline-none focus:border-zinc-400"
+                    className="rounded-xl border border-zinc-200 bg-white px-3 py-2 text-xs tabular-nums text-zinc-900 outline-none focus:border-zinc-400 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                   />
                 </div>
                 <input
@@ -904,20 +945,20 @@ export default function CustomerStoragePass() {
                   placeholder={t("storage_pass.estimated_value", tr("Giá trị ước tính (VNĐ, tùy chọn)", "Estimated value (VND, optional)"))}
                   value={editItemModal.estimatedValue}
                   onChange={(e) => setEditItemModal((prev) => ({ ...prev, estimatedValue: e.target.value }))}
-                  className="w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-xs text-zinc-900 outline-none focus:border-zinc-400"
+                  className="w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-xs tabular-nums text-zinc-900 outline-none focus:border-zinc-400 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                 />
                 <div className="flex gap-2.5 pt-2">
                   <button
                     type="button"
                     onClick={() => setEditItemModal(null)}
-                    className="flex-1 rounded-xl border border-zinc-200 bg-white py-2.5 text-xs font-bold text-zinc-700 hover:bg-zinc-50 cursor-pointer"
+                    className="flex-1 rounded-xl border border-zinc-200 bg-white py-2.5 text-xs font-bold text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800 cursor-pointer"
                   >
                     {t("common.cancel", tr("Hủy", "Cancel"))}
                   </button>
                   <button
                     type="submit"
                     disabled={editSaving}
-                    className="flex-1 rounded-xl bg-zinc-900 text-white py-2.5 text-xs font-bold hover:opacity-90 disabled:opacity-50 cursor-pointer"
+                    className="flex-1 rounded-xl bg-zinc-900 text-white py-2.5 text-xs font-bold hover:opacity-90 disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900 cursor-pointer"
                   >
                     {editSaving ? t("common.loading", tr("Đang lưu...", "Saving...")) : t("common.save", tr("Lưu thay đổi", "Save Changes"))}
                   </button>
@@ -934,50 +975,54 @@ export default function CustomerStoragePass() {
             className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
             onClick={(e) => e.target === e.currentTarget && setHistoryModalOpen(false)}
           >
-            <div className="w-full max-w-[620px] max-h-[85vh] flex flex-col rounded-[22px] border border-[#dfe7f5] bg-white p-6 shadow-2xl">
-              <div className="flex items-start justify-between gap-3 border-b border-[#dfe7f5] pb-3">
+            <div className="w-full max-w-[620px] max-h-[85vh] flex flex-col rounded-[22px] border border-[#dfe7f5] bg-white p-6 text-[#0b1c30] shadow-2xl dark:border-zinc-800 dark:bg-[#18181B] dark:text-[#F4F4F5]">
+              <div className="flex items-start justify-between gap-3 border-b border-[#dfe7f5] dark:border-zinc-800 pb-3">
                 <div>
-                  <h3 className="text-lg font-extrabold text-[#0b1c30]">
+                  <h3 className="text-lg font-extrabold text-[#0b1c30] dark:text-zinc-100">
                     {t("storage_pass.item_history", tr("Lịch sử khai báo & xác minh", "Declaration & Verification History"))}
                   </h3>
-                  <p className="text-xs text-[#58657a]">{t("common.unit", tr("Ô kho", "Unit"))} {activeUnitCode}</p>
+                  <p className="text-xs text-[#58657a] dark:text-zinc-400">
+                    {t("common.unit", tr("Ô kho", "Unit"))} {activeUnitCode}
+                  </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setHistoryModalOpen(false)}
-                  className="flex h-8 w-8 items-center justify-center rounded-full bg-[#f8faff] text-[#8996a9] hover:bg-[#eef4ff] cursor-pointer"
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-[#f8faff] text-[#8996a9] hover:bg-[#eef4ff] dark:bg-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-700 cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-[20px]">close</span>
                 </button>
               </div>
               <div className="mt-4 overflow-y-auto space-y-2.5 pr-1 text-xs">
                 {historyLoading ? (
-                  <p className="py-8 text-center text-[#8996a9]">{t("common.loading", tr("Đang tải...", "Loading..."))}</p>
+                  <p className="py-8 text-center text-[#8996a9] dark:text-zinc-400">{t("common.loading", tr("Đang tải...", "Loading..."))}</p>
                 ) : historyError ? (
-                  <p className="rounded-xl bg-red-50 border border-red-200 p-3 text-red-700">{historyError}</p>
+                  <p className="rounded-xl bg-red-50 border border-red-200 p-3 text-red-700 dark:border-rose-500/30 dark:bg-rose-950/40 dark:text-rose-200">{historyError}</p>
                 ) : historyItems.length === 0 ? (
-                  <p className="py-8 text-center text-[#8996a9]">{t("common.no_data", tr("Chưa có lịch sử thay đổi.", "No change history yet."))}</p>
+                  <p className="py-8 text-center text-[#8996a9] dark:text-zinc-400">{t("common.no_data", tr("Chưa có lịch sử thay đổi.", "No change history yet."))}</p>
                 ) : (
                   historyItems.map((entry) => (
-                    <div key={entry.auditLogId} className="rounded-xl border border-[#dfe7f5] bg-[#f8faff] p-3 space-y-1">
+                    <div key={entry.auditLogId} className="rounded-xl border border-[#dfe7f5] bg-[#f8faff] p-3 space-y-1 dark:border-zinc-800 dark:bg-zinc-900/80">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="inline-flex items-center gap-1.5 font-bold text-[#0b1c30]">
-                          <span className="rounded bg-zinc-900 text-white px-1.5 py-0.5 text-[10px]">{entry.action}</span>
+                        <span className="inline-flex items-center gap-1.5 font-bold text-[#0b1c30] dark:text-zinc-100">
+                          <span className="rounded bg-zinc-900 text-white px-1.5 py-0.5 text-[10px] dark:bg-zinc-100 dark:text-zinc-900">{entry.action}</span>
                           <span>{entry.actorName || `${tr("Người dùng", "User")} #${entry.actorUserId}`}</span>
-                          <span className="text-[11px] font-normal text-[#58657a]">({entry.actorRole})</span>
+                          <span className="text-[11px] font-normal text-[#58657a] dark:text-zinc-400">({entry.actorRole})</span>
                         </span>
-                        <span className="text-[11px] text-[#58657a]">
+                        <span className="text-[11px] tabular-nums text-[#58657a] dark:text-zinc-400">
                           {entry.occurredAt ? new Date(entry.occurredAt).toLocaleString(isVi ? "vi-VN" : "en-US") : ""}
                         </span>
                       </div>
                       {entry.oldValuesJson && (
-                        <p className="text-[11px] text-[#58657a] break-all">
-                          <strong className="text-[#0b1c30]">{tr("Trước:", "Before:")}</strong> {entry.oldValuesJson}
+                        <p className="text-[11px] text-[#58657a] dark:text-zinc-400 break-words">
+                          <strong className="text-[#0b1c30] dark:text-zinc-200">{tr("Trước:", "Before:")}</strong>{" "}
+                          {formatStoredItemAuditJson(entry.oldValuesJson)}
                         </p>
                       )}
                       {entry.newValuesJson && (
-                        <p className="text-[11px] text-[#58657a] break-all">
-                          <strong className="text-[#0b1c30]">{tr("Sau:", "After:")}</strong> {entry.newValuesJson}
+                        <p className="text-[11px] text-[#58657a] dark:text-zinc-400 break-words">
+                          <strong className="text-[#0b1c30] dark:text-zinc-200">{tr("Sau:", "After:")}</strong>{" "}
+                          {formatStoredItemAuditJson(entry.newValuesJson)}
                         </p>
                       )}
                     </div>

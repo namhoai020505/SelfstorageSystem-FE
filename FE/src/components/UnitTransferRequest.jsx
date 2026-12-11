@@ -303,17 +303,19 @@ export default function UnitTransferRequest({ agreementId, unitId, facilityId, c
     return () => { active = false; };
   }, [open, resolvedAgreementId]);
 
-  // Confirm payment against the server; do not infer success from QR display or elapsed time.
+  // Confirm payment or source-manager decision against the server; do not infer success from QR display or elapsed time.
   useEffect(() => {
-    if (!result?.id || result.status !== "pending_payment") return;
+    if (!result?.id || (result.status !== "pending_payment" && result.status !== "pending")) return;
     let active = true;
     let timer;
     let inFlight = false;
+    const isPendingPayment = result.status === "pending_payment";
+    const intervalMs = isPendingPayment ? 3000 : 5000;
     const refresh = async () => {
       if (!active || inFlight) return;
-      if (document.hidden) { timer = setTimeout(refresh, 3000); return; }
+      if (document.hidden) { timer = setTimeout(refresh, intervalMs); return; }
       inFlight = true;
-      setCheckingPayment(true);
+      if (isPendingPayment) setCheckingPayment(true);
       try {
         const snapshot = await rentalService.getLatestTransferRequest(resolvedAgreementId);
         if (active && snapshot?.id === result.id) {
@@ -328,7 +330,7 @@ export default function UnitTransferRequest({ agreementId, unitId, facilityId, c
         inFlight = false;
         if (active) {
           setCheckingPayment(false);
-          timer = setTimeout(refresh, 3000);
+          timer = setTimeout(refresh, intervalMs);
         }
       }
     };
