@@ -395,7 +395,7 @@ export default function OperationsReportsPage() {
               <strong className="mt-1.5 block text-2xl font-extrabold text-slate-900 dark:text-slate-100">
                 {report.totalAgreements}{" "}
                 <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                  {tr("HĐ", "agreements")}
+                  {tr("HĐ", report.totalAgreements === 1 ? "agreement" : "agreements")}
                 </span>
               </strong>
               <span
@@ -407,7 +407,7 @@ export default function OperationsReportsPage() {
               >
                 {tr(
                   `Quá hạn: ${report.overdueAgreements} hợp đồng`,
-                  `Overdue: ${report.overdueAgreements} agreements`
+                  `Overdue: ${report.overdueAgreements} ${report.overdueAgreements === 1 ? "agreement" : "agreements"}`
                 )}
               </span>
             </div>

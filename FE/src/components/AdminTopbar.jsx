@@ -59,7 +59,7 @@ export default function AdminTopbar({
           type="button"
           onClick={onToggleMobileSidebar}
           className="admin-icon-button lg:hidden"
-          aria-label="Toggle navigation menu"
+          aria-label={isVi ? "Mở/đóng menu điều hướng" : "Toggle navigation menu"}
         >
           <Menu size={21} />
         </button>
@@ -82,7 +82,7 @@ export default function AdminTopbar({
       </div>
 
       {profile?.isAdmin && (
-        <nav className="reference-nav" aria-label="Admin navigation">
+        <nav className="reference-nav" aria-label={isVi ? "Điều hướng quản trị" : "Admin navigation"}>
           {navGroups.flatMap((group) => group.items).map((item) => {
             const [fallbackLabel, Icon] = adminNavigation[item.id] || [item.label, Box];
             const label = item.label || fallbackLabel;

@@ -758,18 +758,18 @@ export default function StaffDashboard({ initialTab = "checkin" }) {
               setActiveTab("moveout");
               window.scrollTo({ top: 0, behavior: "smooth" });
             }}
-            className="group text-left bg-white dark:bg-zinc-900 p-3.5 rounded-xl border border-slate-200 dark:border-zinc-800 shadow-xs hover:border-zinc-900 dark:hover:border-zinc-600 hover:shadow-md transition-all flex items-center justify-between cursor-pointer focus:outline-hidden focus:ring-2 focus:ring-blue-500/30"
-            title={t("staff.moveout_tab", "Nghiệm thu trả kho")}
+            className="group text-left bg-white dark:bg-zinc-900 p-3.5 rounded-xl border border-slate-200 dark:border-zinc-800 shadow-xs hover:border-zinc-900 dark:hover:border-zinc-600 hover:shadow-md transition-all flex items-center justify-between gap-2 overflow-hidden cursor-pointer focus:outline-hidden focus:ring-2 focus:ring-blue-500/30"
+            title={t("staff.moveout_tab", tr("Nghiệm thu trả kho", "Move-out Inspection"))}
           >
-            <div className="min-w-0 flex-1 pr-2">
+            <div className="min-w-0 flex-1 overflow-hidden">
               <p className="text-[11px] font-bold text-slate-500 dark:text-zinc-400 uppercase group-hover:text-zinc-900 dark:group-hover:text-zinc-100 transition-colors truncate">
                 {t("staff.moveout_tab", tr("Nghiệm thu trả kho", "Move-out Inspection"))}
               </p>
-              <div className="flex items-baseline gap-1.5 mt-0.5">
-                <span className="text-2xl font-extrabold text-blue-600 dark:text-blue-400 transition-colors">
+              <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 mt-0.5 min-w-0">
+                <span className="text-2xl font-extrabold text-blue-600 dark:text-blue-400 transition-colors shrink-0">
                   {loadingMetrics ? "..." : String(pendingMoveOutsCount).padStart(2, "0")}
                 </span>
-                <span className="text-xs font-semibold text-slate-500 dark:text-zinc-400 whitespace-nowrap">
+                <span className="text-xs font-semibold text-slate-500 dark:text-zinc-400 truncate max-w-full">
                   {t("staff.pending_inspection", tr("chờ kiểm tra", "pending"))}
                 </span>
               </div>
@@ -788,18 +788,18 @@ export default function StaffDashboard({ initialTab = "checkin" }) {
               setActiveTab("units");
               window.scrollTo({ top: 0, behavior: "smooth" });
             }}
-            className="group text-left bg-white dark:bg-zinc-900 p-3.5 rounded-xl border border-slate-200 dark:border-zinc-800 shadow-xs hover:border-zinc-900 dark:hover:border-zinc-600 hover:shadow-md transition-all flex items-center justify-between cursor-pointer focus:outline-hidden focus:ring-2 focus:ring-blue-500/30"
-            title={t("manager.occupancy_rate", "Tỷ lệ lấp đầy")}
+            className="group text-left bg-white dark:bg-zinc-900 p-3.5 rounded-xl border border-slate-200 dark:border-zinc-800 shadow-xs hover:border-zinc-900 dark:hover:border-zinc-600 hover:shadow-md transition-all flex items-center justify-between gap-2 overflow-hidden cursor-pointer focus:outline-hidden focus:ring-2 focus:ring-blue-500/30"
+            title={t("manager.occupancy_rate", tr("Tỷ lệ lấp đầy", "Occupancy Rate"))}
           >
-            <div className="min-w-0 flex-1 pr-2">
+            <div className="min-w-0 flex-1 overflow-hidden">
               <p className="text-[11px] font-bold text-slate-500 dark:text-zinc-400 uppercase group-hover:text-zinc-900 dark:group-hover:text-zinc-100 transition-colors truncate">
                 {t("manager.occupancy_rate", tr("Tỷ lệ lấp đầy", "Occupancy Rate"))}
               </p>
-              <div className="flex items-baseline gap-1.5 mt-0.5">
-                <span className="text-2xl font-extrabold text-slate-900 dark:text-zinc-100 transition-colors">
+              <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 mt-0.5 min-w-0">
+                <span className="text-2xl font-extrabold text-slate-900 dark:text-zinc-100 transition-colors shrink-0">
                   {loadingMetrics ? "..." : `${occupancyRate}%`}
                 </span>
-                <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">
+                <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 truncate max-w-full">
                   {vacantUnits} {t("status.available", tr("trống", "vacant"))}
                 </span>
               </div>

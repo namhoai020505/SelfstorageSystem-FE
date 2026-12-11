@@ -40,7 +40,13 @@ export function useLogin() {
     setLoading(true);
     try {
       const res = await login(cleanEmail, password);
-      const msg = res?.message || (isVi ? "Đăng nhập thành công! Đang chuyển hướng..." : "Login successful! Redirecting...");
+      const rawMsg = res?.message || "";
+      const isGenericSuccess = !rawMsg || /^login successful\.?$/i.test(rawMsg.trim());
+      const msg = isGenericSuccess
+        ? isVi
+          ? "Đăng nhập thành công! Đang chuyển hướng..."
+          : "Login successful! Redirecting..."
+        : rawMsg;
       setSuccessMessage(msg);
 
       if (rememberMe) {

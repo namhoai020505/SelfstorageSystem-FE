@@ -132,7 +132,7 @@ function ManagerAgreements() {
         </div>
       )}
 
-      <div className="rounded-lg border border-slate-200 bg-white shadow-none">
+      <div className="min-w-0 overflow-hidden rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-none">
         <div className="flex flex-wrap items-center gap-3 border-b border-slate-100 p-3">
           <input
             value={search}
@@ -155,18 +155,18 @@ function ManagerAgreements() {
           </SelectDropdown>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
+        <div className="w-full overflow-x-auto">
+          <table className="w-full min-w-[760px] text-left text-xs">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                <th className="px-4 py-3 w-[15%]">{tr("Mã hợp đồng", "Agreement #")}</th>
-                <th className="px-4 py-3 w-[18%]">{t("common.customer", tr("Khách hàng", "Customer"))}</th>
-                <th className="px-4 py-3 w-[10%]">{t("common.unit", tr("Ô kho", "Unit"))}</th>
-                <th className="px-4 py-3 w-[18%]">{tr("Thời hạn", "Term")}</th>
-                <th className="px-4 py-3 w-[13%] text-right">{tr("Giá thuê / tháng", "Rent / Mo")}</th>
-                <th className="px-4 py-3 w-[13%] text-right">{tr("Công nợ", "Balance")}</th>
-                <th className="px-4 py-3 w-[8%] text-center">{tr("Trạng thái", "Status")}</th>
-                <th className="px-4 py-3 w-[12%] text-right">{tr("Thao tác", "Actions")}</th>
+              <tr className="border-b border-slate-200 dark:border-zinc-800 bg-slate-50/80 dark:bg-zinc-800/60 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
+                <th className="px-3 py-3 whitespace-nowrap">{tr("Mã hợp đồng", "Agreement #")}</th>
+                <th className="px-3 py-3 whitespace-nowrap">{t("common.customer", tr("Khách hàng", "Customer"))}</th>
+                <th className="px-3 py-3 whitespace-nowrap">{t("common.unit", tr("Ô kho", "Unit"))}</th>
+                <th className="px-3 py-3 whitespace-nowrap">{tr("Thời hạn", "Term")}</th>
+                <th className="px-3 py-3 text-right whitespace-nowrap">{tr("Giá thuê / tháng", "Rent / Mo")}</th>
+                <th className="px-3 py-3 text-right whitespace-nowrap">{tr("Công nợ", "Balance")}</th>
+                <th className="px-3 py-3 text-center whitespace-nowrap">{tr("Trạng thái", "Status")}</th>
+                <th className="px-3 py-3 text-right whitespace-nowrap">{tr("Thao tác", "Actions")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">

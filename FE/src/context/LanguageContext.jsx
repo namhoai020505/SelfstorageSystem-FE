@@ -28,6 +28,10 @@ export function LanguageProvider({ children }) {
   useEffect(() => {
     if (typeof document !== "undefined") {
       document.documentElement.lang = lang;
+      document.title =
+        lang === "vi"
+          ? "Three Knight — Hệ thống kho tự quản thông minh 24/7"
+          : "Three Knight — 24/7 Smart Self-Storage System";
     }
   }, [lang]);
 
