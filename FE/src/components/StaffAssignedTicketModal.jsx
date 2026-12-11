@@ -5,10 +5,10 @@ import StaffTicketReply from "./StaffTicketReply";
 import StaffTicketCharge from "./StaffTicketCharge";
 import MediaUpload from "./MediaUpload";
 
-function formatDate(val) {
+function formatDate(val, isVi) {
   if (!val) return "—";
   try {
-    return new Date(val).toLocaleString("vi-VN", {
+    return new Date(val).toLocaleString(isVi ? "vi-VN" : "en-US", {
       hour: "2-digit",
       minute: "2-digit",
       day: "2-digit",
@@ -21,7 +21,20 @@ function formatDate(val) {
 }
 
 export default function StaffAssignedTicketModal({ ticket, isOpen, onClose, onSuccess }) {
-  const { t, translateStatus } = useLanguage();
+  const { t, lang } = useLanguage();
+  const isVi = lang === "vi";
+  const tr = (vi, en) => (isVi ? vi : en);
+  const formatPriority = (p) => {
+    switch (String(p || "").toLowerCase()) {
+      case "urgent": return tr("Khẩn cấp", "Urgent");
+      case "critical": return tr("Nghiêm trọng", "Critical");
+      case "high": return tr("Cao", "High");
+      case "medium":
+      case "normal": return tr("Bình thường", "Normal");
+      case "low": return tr("Thấp", "Low");
+      default: return p;
+    }
+  };
   const [activeAction, setActiveAction] = useState("resolve"); // 'resolve' | 'severe' | 'charge'
   const [resolveNote, setResolveNote] = useState("");
   const [severeNote, setSevereNote] = useState("");
@@ -51,7 +64,7 @@ export default function StaffAssignedTicketModal({ ticket, isOpen, onClose, onSu
   async function handleResolveSubmit(e) {
     e.preventDefault();
     if (!resolveNote.trim()) {
-      setError("Vui lòng nhập ghi chú kết quả xử lý công việc.");
+      setError(tr("Vui lòng nhập ghi chú kết quả xử lý công việc.", "Please enter resolution notes."));
       return;
     }
 
@@ -66,7 +79,7 @@ export default function StaffAssignedTicketModal({ ticket, isOpen, onClose, onSu
       if (onSuccess) onSuccess(res || { ...ticket, status: "resolved", resolution: resolveNote });
       onClose();
     } catch (err) {
-      setError(err.message || "Không thể báo cáo hoàn thành. Vui lòng thử lại.");
+      setError(err.message || tr("Không thể báo cáo hoàn thành. Vui lòng thử lại.", "Unable to submit resolution report. Please try again."));
     } finally {
       setSubmitting(false);
     }
@@ -75,7 +88,7 @@ export default function StaffAssignedTicketModal({ ticket, isOpen, onClose, onSu
   async function handleSevereSubmit(e) {
     e.preventDefault();
     if (!severeNote.trim()) {
-      setError("Vui lòng ghi rõ mô tả hư hỏng nặng và lý do cần đổi kho.");
+      setError(tr("Vui lòng ghi rõ mô tả hư hỏng nặng và lý do cần đổi kho.", "Please describe the severe damage and why unit relocation is required."));
       return;
     }
 
@@ -90,7 +103,7 @@ export default function StaffAssignedTicketModal({ ticket, isOpen, onClose, onSu
       if (onSuccess) onSuccess(res || { ...ticket, status: "severe_need_relocation", resolution: severeNote });
       onClose();
     } catch (err) {
-      setError(err.message || "Không thể gửi báo cáo hư hỏng nặng. Vui lòng thử lại.");
+      setError(err.message || tr("Không thể gửi báo cáo hư hỏng nặng. Vui lòng thử lại.", "Unable to submit severe damage report. Please try again."));
     } finally {
       setSubmitting(false);
     }
@@ -111,17 +124,17 @@ export default function StaffAssignedTicketModal({ ticket, isOpen, onClose, onSu
                 assignment_turned_in
               </span>
               <h2 className="text-base sm:text-lg font-bold text-slate-900">
-                Ticket công việc: #{ticket.ticketNo || ticket.id}
+                {tr("Ticket công việc:", "Work Ticket:")} #{ticket.ticketNo || ticket.id}
               </h2>
               {ticket.priority && (
                 <span
-                  className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                  className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
                     ticket.priority === "urgent" || ticket.priority === "critical"
                       ? "bg-rose-100 text-rose-800 border border-rose-200"
                       : "bg-blue-100 text-blue-800 border border-blue-200"
                   }`}
                 >
-                  {ticket.priority === "urgent" ? "Khẩn cấp" : ticket.priority}
+                  {formatPriority(ticket.priority)}
                 </span>
               )}
             </div>
@@ -129,17 +142,17 @@ export default function StaffAssignedTicketModal({ ticket, isOpen, onClose, onSu
             <p className="mt-1 text-xs text-slate-600 flex flex-wrap items-center gap-x-3 gap-y-1">
               {ticket.unitCode && (
                 <span className="font-semibold text-slate-800">
-                  Ô kho: <strong className="text-zinc-900 dark:text-zinc-100">{ticket.unitCode}</strong>
+                  {tr("Ô kho:", "Unit:")} <strong className="text-zinc-900 dark:text-zinc-100">{ticket.unitCode}</strong>
                 </span>
               )}
               {ticket.customerName && (
                 <span>
-                  Khách: <strong>{ticket.customerName}</strong>
+                  {tr("Khách:", "Customer:")} <strong>{ticket.customerName}</strong>
                 </span>
               )}
               {ticket.createdAt && (
                 <span className="text-slate-400">
-                  Giao việc lúc: {formatDate(ticket.createdAt)}
+                  {tr("Giao việc lúc:", "Assigned at:")} {formatDate(ticket.createdAt, isVi)}
                 </span>
               )}
             </p>
@@ -159,10 +172,10 @@ export default function StaffAssignedTicketModal({ ticket, isOpen, onClose, onSu
           {/* Thông tin sự cố / yêu cầu */}
           <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 space-y-1.5">
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">
-              Nội dung yêu cầu / Sự cố:
+              {tr("Nội dung yêu cầu / Sự cố:", "Request / Issue Details:")}
             </span>
             <p className="font-semibold text-slate-900 text-sm">
-              {ticket.subject || "Yêu cầu kiểm tra & dọn dẹp kho"}
+              {ticket.subject || tr("Yêu cầu kiểm tra & dọn dẹp kho", "Unit inspection & cleaning request")}
             </p>
             {ticket.description && (
               <p className="text-slate-600 whitespace-pre-line leading-relaxed">
@@ -178,14 +191,14 @@ export default function StaffAssignedTicketModal({ ticket, isOpen, onClose, onSu
                 <span className="material-symbols-outlined text-[18px] text-emerald-700">
                   check_circle
                 </span>
-                <span>{t("staff_tickets.completed_notice", "Công việc đã được nghiệm thu hoàn tất")}</span>
+                <span>{t("staff_tickets.completed_notice", tr("Công việc đã được nghiệm thu hoàn tất", "Work has been completed and verified"))}</span>
               </div>
               <p className="text-emerald-800">
-                <strong>Kết quả:</strong> {ticket.resolution || "Đã xử lý xong"}
+                <strong>{tr("Kết quả:", "Result:")}</strong> {ticket.resolution || tr("Đã xử lý xong", "Resolved")}
               </p>
               {ticket.resolvedAt && (
                 <p className="text-[11px] text-emerald-700">
-                  Thời gian hoàn thành: {formatDate(ticket.resolvedAt)}
+                  {tr("Thời gian hoàn thành:", "Completed at:")} {formatDate(ticket.resolvedAt, isVi)}
                 </p>
               )}
             </div>
@@ -198,10 +211,10 @@ export default function StaffAssignedTicketModal({ ticket, isOpen, onClose, onSu
                 <span className="material-symbols-outlined text-[18px] text-rose-700">
                   warning
                 </span>
-                <span>{t("staff_tickets.severe_notice", "Đã báo cáo hư hỏng nặng — Cần Manager đổi kho")}</span>
+                <span>{t("staff_tickets.severe_notice", tr("Đã báo cáo hư hỏng nặng — Cần Manager đổi kho", "Severe damage reported — Awaiting Manager relocation"))}</span>
               </div>
               <p className="text-rose-800">
-                {ticket.resolution || "Chờ Facility Manager điều phối ô kho mới thay thế cho khách."}
+                {ticket.resolution || tr("Chờ Quản lý cơ sở điều phối ô kho mới thay thế cho khách.", "Awaiting Facility Manager to assign a replacement unit.")}
               </p>
             </div>
           )}
@@ -209,29 +222,29 @@ export default function StaffAssignedTicketModal({ ticket, isOpen, onClose, onSu
           {/* Thao tác thực thi công việc (Chỉ hiện khi chưa xong) */}
           {!isResolvedOrClosed && (
             <div className="rounded-xl border border-blue-200 bg-blue-50/30 p-4 space-y-3">
-              <div className="flex items-center justify-between border-b border-blue-100 pb-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-blue-100 pb-2">
                 <span className="text-xs font-bold uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
                   <span className="material-symbols-outlined text-[16px] text-zinc-900 dark:text-zinc-100">
                     handyman
                   </span>
-                  <span>Hành động xử lý của Staff:</span>
+                  <span>{tr("Hành động xử lý của Nhân viên:", "Staff Actions:")}</span>
                 </span>
 
                 {/* Sub-tabs điều hướng thao tác */}
-                <div className="flex items-center gap-1 bg-white p-1 rounded-lg border border-slate-200">
+                <div className="flex flex-wrap items-center gap-1 bg-white p-1 rounded-lg border border-slate-200">
                   <button
                     type="button"
                     onClick={() => {
                       setActiveAction("resolve");
                       setError("");
                     }}
-                    className={`px-2.5 py-1 rounded text-[11px] font-bold transition cursor-pointer ${
+                    className={`whitespace-nowrap px-2.5 py-1 rounded text-[11px] font-bold transition cursor-pointer ${
                       activeAction === "resolve"
                         ? "bg-emerald-600 text-white shadow-xs"
                         : "text-slate-600 hover:bg-slate-100"
                     }`}
                   >
-                    ✓ Báo cáo xong
+                    {tr("✓ Báo cáo xong", "✓ Mark Resolved")}
                   </button>
 
                   <button
@@ -240,13 +253,13 @@ export default function StaffAssignedTicketModal({ ticket, isOpen, onClose, onSu
                       setActiveAction("severe");
                       setError("");
                     }}
-                    className={`px-2.5 py-1 rounded text-[11px] font-bold transition cursor-pointer ${
+                    className={`whitespace-nowrap px-2.5 py-1 rounded text-[11px] font-bold transition cursor-pointer ${
                       activeAction === "severe"
                         ? "bg-rose-600 text-white shadow-xs"
                         : "text-slate-600 hover:bg-slate-100"
                     }`}
                   >
-                    🚨 Hư hỏng nặng
+                    {tr("🚨 Hư hỏng nặng", "🚨 Severe Damage")}
                   </button>
 
                   <button
@@ -255,13 +268,13 @@ export default function StaffAssignedTicketModal({ ticket, isOpen, onClose, onSu
                       setActiveAction("charge");
                       setError("");
                     }}
-                    className={`px-2.5 py-1 rounded text-[11px] font-bold transition cursor-pointer ${
+                    className={`whitespace-nowrap px-2.5 py-1 rounded text-[11px] font-bold transition cursor-pointer ${
                       activeAction === "charge"
                         ? "bg-amber-600 text-white shadow-xs"
                         : "text-slate-600 hover:bg-slate-100"
                     }`}
                   >
-                    + Phụ phí
+                    {tr("+ Phụ phí", "+ Charge")}
                   </button>
                 </div>
               </div>
@@ -276,7 +289,7 @@ export default function StaffAssignedTicketModal({ ticket, isOpen, onClose, onSu
               {activeAction === "resolve" && (
                 <form onSubmit={handleResolveSubmit} className="space-y-3">
                   <label className="block text-slate-700 font-semibold">
-                    Ghi chú nghiệm thu hoàn thành: *
+                    {tr("Ghi chú nghiệm thu hoàn thành: *", "Resolution inspection notes: *")}
                     <textarea
                       rows={2}
                       required
@@ -285,7 +298,7 @@ export default function StaffAssignedTicketModal({ ticket, isOpen, onClose, onSu
                         setResolveNote(e.target.value);
                         setError("");
                       }}
-                      placeholder="VD: Đã lau chùi kho sạch sẽ, kiểm tra khóa và đèn chiếu sáng hoạt động tốt..."
+                      placeholder={tr("VD: Đã lau chùi kho sạch sẽ, kiểm tra khóa và đèn chiếu sáng hoạt động tốt...", "e.g., Unit cleaned thoroughly, lock and lighting verified working...")}
                       className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2.5 text-xs text-slate-800 placeholder-slate-400 focus:border-emerald-500 focus:outline-none"
                     />
                   </label>
@@ -293,11 +306,11 @@ export default function StaffAssignedTicketModal({ ticket, isOpen, onClose, onSu
                   {/* Ảnh bằng chứng */}
                   <div>
                     <span className="block font-semibold text-slate-700 mb-1">
-                      Ảnh chụp sau khi sửa / dọn dẹp (tùy chọn):
+                      {tr("Ảnh chụp sau khi sửa / dọn dẹp (tùy chọn):", "After-service photos (optional):")}
                     </span>
                     <MediaUpload
                       onUploaded={handleAddPhoto}
-                      buttonLabel="Tải ảnh bằng chứng"
+                      buttonLabel={tr("Tải ảnh bằng chứng", "Upload Evidence Photo")}
                       className="inline-block"
                     />
                     {evidenceUrls.length > 0 && (
@@ -306,7 +319,7 @@ export default function StaffAssignedTicketModal({ ticket, isOpen, onClose, onSu
                           <div key={idx} className="relative group">
                             <img
                               src={url}
-                              alt="Proof"
+                              alt={tr("Ảnh bằng chứng", "Proof")}
                               className="h-14 w-14 object-cover rounded-lg border border-slate-200"
                             />
                             <button
@@ -326,13 +339,13 @@ export default function StaffAssignedTicketModal({ ticket, isOpen, onClose, onSu
                     <button
                       type="submit"
                       disabled={submitting || !resolveNote.trim()}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 px-4 py-2 font-bold text-white shadow-xs transition disabled:opacity-50 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-emerald-600 hover:bg-emerald-700 px-4 py-2 font-bold text-white shadow-xs transition disabled:opacity-50 cursor-pointer"
                     >
                       <span className="material-symbols-outlined text-[16px]">
                         task_alt
                       </span>
                       <span>
-                        {submitting ? "Đang gửi báo cáo..." : "Xác nhận báo cáo hoàn thành (Resolved)"}
+                        {submitting ? tr("Đang gửi báo cáo...", "Submitting report...") : tr("Xác nhận báo cáo hoàn thành", "Confirm Resolution Report")}
                       </span>
                     </button>
                   </div>
@@ -343,11 +356,15 @@ export default function StaffAssignedTicketModal({ ticket, isOpen, onClose, onSu
               {activeAction === "severe" && (
                 <form onSubmit={handleSevereSubmit} className="space-y-3">
                   <div className="rounded-lg bg-rose-50 border border-rose-200 p-2.5 text-rose-800 text-[11px]">
-                    ⚠️ Báo cáo mức độ này khi ô kho bị hư hỏng nghiêm trọng không thể sửa chữa kịp thời lúc bàn giao cho khách. Hệ thống sẽ khóa ô kho và chuyển yêu cầu tới Facility Manager để kích hoạt <strong>Đổi kho khẩn cấp (Emergency Reassign)</strong>.
+                    {isVi ? (
+                      <>⚠️ Báo cáo mức độ này khi ô kho bị hư hỏng nghiêm trọng không thể sửa chữa kịp thời lúc bàn giao cho khách. Hệ thống sẽ khóa ô kho và chuyển yêu cầu tới Quản lý cơ sở để kích hoạt <strong>Đổi kho khẩn cấp</strong>.</>
+                    ) : (
+                      <>⚠️ Use this when the unit has severe damage that cannot be repaired in time for handover. The system will lock the unit and escalate to the Facility Manager for an <strong>Emergency Reassignment</strong>.</>
+                    )}
                   </div>
 
                   <label className="block text-slate-700 font-semibold">
-                    Mô tả mức độ hư hỏng nặng: *
+                    {tr("Mô tả mức độ hư hỏng nặng: *", "Describe severe damage details: *")}
                     <textarea
                       id="staff-ticket-severe-note"
                       rows={2}
@@ -357,18 +374,18 @@ export default function StaffAssignedTicketModal({ ticket, isOpen, onClose, onSu
                         setSevereNote(e.target.value);
                         setError("");
                       }}
-                      placeholder="VD: Cửa cuốn bị kẹt ray méo mó không kéo được, trần kho bị rò rỉ nước ngập sàn..."
+                      placeholder={tr("VD: Cửa cuốn bị kẹt ray méo mó không kéo được, trần kho bị rò rỉ nước ngập sàn...", "e.g., Bent roller door track won't open, ceiling leak flooding the floor...")}
                       className="mt-1 w-full rounded-lg border border-rose-300 bg-white p-2.5 text-xs text-slate-800 placeholder-slate-400 focus:border-rose-500 focus:outline-none"
                     />
                   </label>
 
                   <div>
                     <span className="block font-semibold text-slate-700 mb-1">
-                      Ảnh hiện trường hư hỏng:
+                      {tr("Ảnh hiện trường hư hỏng:", "Damage scene photos:")}
                     </span>
                     <MediaUpload
                       onUploaded={handleAddPhoto}
-                      buttonLabel="Chụp ảnh hư hại"
+                      buttonLabel={tr("Tải ảnh hư hại", "Upload Damage Photo")}
                       className="inline-block"
                     />
                     {evidenceUrls.length > 0 && (
@@ -377,7 +394,7 @@ export default function StaffAssignedTicketModal({ ticket, isOpen, onClose, onSu
                           <div key={idx} className="relative group">
                             <img
                               src={url}
-                              alt="Proof"
+                              alt={tr("Ảnh bằng chứng", "Proof")}
                               className="h-14 w-14 object-cover rounded-lg border border-slate-200"
                             />
                             <button
@@ -397,13 +414,13 @@ export default function StaffAssignedTicketModal({ ticket, isOpen, onClose, onSu
                     <button
                       type="submit"
                       disabled={submitting || !severeNote.trim()}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 px-4 py-2 font-bold text-white shadow-xs transition disabled:opacity-50 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-rose-600 hover:bg-rose-700 px-4 py-2 font-bold text-white shadow-xs transition disabled:opacity-50 cursor-pointer"
                     >
                       <span className="material-symbols-outlined text-[16px]">
                         emergency
                       </span>
                       <span>
-                        {submitting ? "Đang gửi báo cáo..." : "Gửi báo cáo hư nặng — Chuyển Manager đổi kho"}
+                        {submitting ? tr("Đang gửi báo cáo...", "Submitting report...") : tr("Gửi báo cáo hư nặng — Chuyển Manager đổi kho", "Report Severe Damage — Escalate to Manager")}
                       </span>
                     </button>
                   </div>
@@ -445,9 +462,9 @@ export default function StaffAssignedTicketModal({ ticket, isOpen, onClose, onSu
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg border border-slate-300 bg-white px-4 py-1.5 font-semibold text-slate-700 hover:bg-slate-100 transition cursor-pointer text-xs"
+            className="whitespace-nowrap rounded-lg border border-slate-300 bg-white px-4 py-1.5 font-semibold text-slate-700 hover:bg-slate-100 transition cursor-pointer text-xs"
           >
-            Đóng
+            {t("common.close", tr("Đóng", "Close"))}
           </button>
         </div>
       </div>

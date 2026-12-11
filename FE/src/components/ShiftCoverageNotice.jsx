@@ -42,12 +42,12 @@ function formatShiftName(name, isVi) {
   return name;
 }
 
-function mapUrgentError(err, isVi) {
+function mapUrgentError(err, isVi = true) {
   const code = String(err?.code || err?.errorCode || "").toLowerCase();
   if (code.includes("staffcurrentlyonshift")) {
     return isVi
       ? "Hiện đang có nhân viên trực tại quầy của cơ sở. Vui lòng tới trực tiếp quầy để làm thủ tục nhận kho."
-      : "Staff is currently on shift at the facility counter. Please proceed to the counter for check-in.";
+      : "Staff are currently on duty at the facility counter. Please proceed directly to the counter for check-in.";
   }
   if (code.includes("alreadycheckedin")) {
     return isVi
@@ -57,12 +57,12 @@ function mapUrgentError(err, isVi) {
   if (code.includes("checkinnoteligible")) {
     return isVi
       ? "Đặt chỗ / hợp đồng chưa thanh toán xác nhận hoặc đã hủy/kết thúc, không thể yêu cầu hỗ trợ check-in."
-      : "This booking is not eligible for urgent check-in assistance.";
+      : "This reservation or agreement is not eligible for urgent check-in assistance.";
   }
   if (code.includes("urgentcheckinalreadyopen")) {
     return isVi
       ? "Bạn đã có yêu cầu hỗ trợ check-in khẩn đang chờ xử lý cho đơn này. Vui lòng chờ nhân viên/quản lý phản hồi."
-      : "An urgent check-in request is already open for this booking. Please wait for staff response.";
+      : "An urgent check-in request is already open for this booking. Please wait for staff or manager response.";
   }
   if (err?.status === 429 || code.includes("cooldown") || code.includes("dailylimit")) {
     return (
@@ -74,7 +74,9 @@ function mapUrgentError(err, isVi) {
   }
   return (
     err?.message ||
-    (isVi ? "Không thể gửi yêu cầu hỗ trợ check-in khẩn." : "Unable to submit urgent check-in request.")
+    (isVi
+      ? "Không thể gửi yêu cầu hỗ trợ check-in khẩn."
+      : "Unable to submit urgent check-in assistance request.")
   );
 }
 
@@ -89,9 +91,13 @@ export default function ShiftCoverageNotice({
 }) {
   const { lang } = useLanguage();
   const isVi = lang === "vi";
+  const tr = (vi, en) => (isVi ? vi : en);
 
   const matchingInitial =
-    initialCoverage && (!date || !initialCoverage.date || String(initialCoverage.date).slice(0, 10) === String(date).slice(0, 10))
+    initialCoverage &&
+    (!date ||
+      !initialCoverage.date ||
+      String(initialCoverage.date).slice(0, 10) === String(date).slice(0, 10))
       ? initialCoverage
       : null;
 
@@ -175,9 +181,10 @@ export default function ShiftCoverageNotice({
               <span className="material-symbols-outlined text-[18px] text-amber-600 shrink-0 mt-0.5">warning</span>
               <div>
                 <p className="font-bold">
-                  {isVi
-                    ? "Cơ sở chưa có ca trực phân công vào ngày nhận kho dự kiến"
-                    : "No staff shifts scheduled on the selected move-in date"}
+                  {tr(
+                    "Cơ sở chưa có ca trực phân công vào ngày nhận kho dự kiến",
+                    "No staff shifts scheduled on the selected move-in date"
+                  )}
                 </p>
                 <p className="mt-0.5 text-[11px] leading-relaxed">
                   {isVi
@@ -220,7 +227,7 @@ export default function ShiftCoverageNotice({
     <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-3.5 text-xs space-y-2.5 dark:border-zinc-800 dark:bg-zinc-900/70">
       <div className="flex flex-wrap items-center gap-2">
         <span
-          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+          className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
             hasAssignedShift
               ? "bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300"
               : "bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300"
@@ -231,13 +238,11 @@ export default function ShiftCoverageNotice({
             ? isVi
               ? `Lịch trực ngày nhận kho: Đã phân công ${coverage.assignedShiftCountOnDate || shifts.length} ca`
               : `Move-in date schedule: ${coverage.assignedShiftCountOnDate || shifts.length} shift(s) assigned`
-            : isVi
-            ? "Lịch trực ngày nhận kho: Chưa có ca phân công"
-            : "Move-in date schedule: No shifts assigned"}
+            : tr("Lịch trực ngày nhận kho: Chưa có ca phân công", "Move-in date schedule: No shifts assigned")}
         </span>
 
         <span
-          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+          className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
             hasActiveStaff
               ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
               : "bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300"
@@ -250,9 +255,10 @@ export default function ShiftCoverageNotice({
             ? isVi
               ? `Tại quầy: Đang có ${coverage.activeStaffOnShiftNowCount || 1} nhân viên trực`
               : `At counter: ${coverage.activeStaffOnShiftNowCount || 1} staff currently on duty`
-            : isVi
-            ? "Tại quầy: Chưa có nhân viên điểm danh trực lúc này"
-            : "At counter: No checked-in staff on duty right now"}
+            : tr(
+                "Tại quầy: Chưa có nhân viên điểm danh trực lúc này",
+                "At counter: No checked-in staff on duty right now"
+              )}
         </span>
       </div>
 
@@ -266,30 +272,34 @@ export default function ShiftCoverageNotice({
       )}
 
       <p className="text-[11px] text-slate-600 dark:text-zinc-400">
-        {isVi
-          ? "Mã PIN mở cửa chỉ được cấp sau khi nhân viên cơ sở hoàn tất đối chiếu CCCD và bàn giao trực tiếp tại quầy."
-          : "Keypad PIN access is only activated after on-site ID verification and physical handover at the facility counter."}
+        {tr(
+          "Mã PIN mở cửa chỉ được cấp sau khi nhân viên cơ sở hoàn tất đối chiếu CCCD và bàn giao trực tiếp tại quầy.",
+          "Keypad PIN access is only activated after on-site ID verification and physical handover at the facility counter."
+        )}
       </p>
 
       {createdResult?.ticket && (
         <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200 space-y-1">
           <p className="font-bold">
-            {isVi
-              ? `Đã gửi yêu cầu hỗ trợ check-in khẩn #${createdResult.ticket.ticketNo}`
-              : `Urgent check-in request #${createdResult.ticket.ticketNo} submitted`}
+            {tr(
+              `Đã gửi yêu cầu hỗ trợ check-in khẩn #${createdResult.ticket.ticketNo}`,
+              `Urgent check-in request #${createdResult.ticket.ticketNo} submitted`
+            )}
           </p>
           <p className="text-[11px]">
-            {isVi
-              ? "Quản lý và nhân viên cơ sở đã nhận thông báo điều phối. "
-              : "Facility manager and staff have been notified. "}
+            {tr(
+              "Quản lý và nhân viên cơ sở đã nhận thông báo điều phối.",
+              "Facility manager and staff have been notified."
+            )}{" "}
             {createdResult.nextAllowedAt
-              ? isVi
-                ? `Có thể gửi lại sau ${new Date(createdResult.nextAllowedAt).toLocaleTimeString("vi-VN")}.`
-                : `Next request allowed after ${new Date(createdResult.nextAllowedAt).toLocaleTimeString("en-US")}.`
+              ? tr(
+                  `Có thể gửi lại sau ${new Date(createdResult.nextAllowedAt).toLocaleTimeString("vi-VN")}.`,
+                  `Next request allowed after ${new Date(createdResult.nextAllowedAt).toLocaleTimeString("en-US")}.`
+                )
               : ""}
           </p>
           <Link to="/support" className="inline-block text-[11px] font-bold text-emerald-700 dark:text-emerald-300 underline">
-            {isVi ? "Xem chi tiết ticket hỗ trợ →" : "View support ticket details →"}
+            {tr("Xem chi tiết ticket hỗ trợ →", "View support ticket details →")}
           </Link>
         </div>
       )}
@@ -302,10 +312,10 @@ export default function ShiftCoverageNotice({
               setSubmitError("");
               setModalOpen(true);
             }}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#DC2626] px-3.5 py-2 text-xs font-bold text-white hover:bg-rose-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#DC2626] px-3.5 py-2 text-xs font-bold text-white hover:bg-rose-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] transition cursor-pointer"
           >
             <span className="material-symbols-outlined text-[16px]">campaign</span>
-            {isVi ? "Yêu cầu hỗ trợ check-in khẩn" : "Request Urgent Check-in Assistance"}
+            {tr("Yêu cầu hỗ trợ check-in khẩn", "Request Urgent Check-in Assistance")}
           </button>
         </div>
       )}
@@ -320,12 +330,13 @@ export default function ShiftCoverageNotice({
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <h3 className="text-base font-extrabold text-[#0B1C30] dark:text-[#F4F4F5]">
-                    {isVi ? "Yêu cầu hỗ trợ check-in khẩn" : "Urgent Check-in Assistance"}
+                    {tr("Yêu cầu hỗ trợ check-in khẩn", "Urgent Check-in Assistance")}
                   </h3>
                   <p className="mt-0.5 text-xs text-slate-500 dark:text-zinc-400">
-                    {isVi
-                      ? "Gửi cảnh báo khẩn tới Quản lý & Nhân viên cơ sở để hỗ trợ bàn giao kho trực tiếp tại quầy."
-                      : "Notify facility manager and staff for immediate on-site handover assistance."}
+                    {tr(
+                      "Gửi cảnh báo khẩn tới Quản lý & Nhân viên cơ sở để hỗ trợ bàn giao kho trực tiếp tại quầy.",
+                      "Notify facility manager and staff for immediate on-site handover assistance."
+                    )}
                   </p>
                 </div>
                 <button
@@ -346,29 +357,28 @@ export default function ShiftCoverageNotice({
               <form onSubmit={handleUrgentSubmit} className="space-y-3 text-xs">
                 <label className="block">
                   <span className="font-semibold text-slate-700 dark:text-zinc-300">
-                    {isVi ? "Số điện thoại liên hệ (tùy chọn)" : "Contact phone (optional)"}
+                    {tr("Số điện thoại liên hệ (tùy chọn)", "Contact phone (optional)")}
                   </span>
                   <input
                     type="tel"
                     value={contactPhone}
                     onChange={(e) => setContactPhone(e.target.value)}
-                    placeholder={isVi ? "VD: 0909123456" : "e.g. 0909123456"}
+                    placeholder={tr("VD: 0909123456", "e.g. 0909123456")}
                     className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-zinc-900 outline-none focus:border-rose-500 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                   />
                 </label>
                 <label className="block">
                   <span className="font-semibold text-slate-700 dark:text-zinc-300">
-                    {isVi ? "Ghi chú tình trạng hiện tại (tùy chọn)" : "Current situation note (optional)"}
+                    {tr("Ghi chú tình trạng hiện tại (tùy chọn)", "Current situation note (optional)")}
                   </span>
                   <textarea
                     rows="3"
                     value={note}
                     onChange={(e) => setNote(e.target.value)}
-                    placeholder={
-                      isVi
-                        ? "VD: Tôi đang đứng trước cổng kho cần nhận phòng..."
-                        : "e.g. I am waiting at the facility entrance for check-in..."
-                    }
+                    placeholder={tr(
+                      "VD: Tôi đang đứng trước cổng kho cần nhận phòng...",
+                      "e.g. I am waiting at the facility entrance for check-in..."
+                    )}
                     className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-zinc-900 outline-none focus:border-rose-500 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                   />
                 </label>
@@ -376,22 +386,18 @@ export default function ShiftCoverageNotice({
                   <button
                     type="button"
                     onClick={() => setModalOpen(false)}
-                    className="rounded-xl border border-slate-200 bg-white px-4 py-2 font-bold text-slate-700 hover:bg-slate-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700 cursor-pointer"
+                    className="whitespace-nowrap rounded-xl border border-slate-200 bg-white px-4 py-2 font-bold text-slate-700 hover:bg-slate-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700 cursor-pointer"
                   >
-                    {isVi ? "Hủy" : "Cancel"}
+                    {tr("Hủy", "Cancel")}
                   </button>
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="rounded-xl bg-[#DC2626] px-4 py-2 font-bold text-white hover:bg-rose-700 disabled:opacity-50 cursor-pointer"
+                    className="whitespace-nowrap rounded-xl bg-[#DC2626] px-4 py-2 font-bold text-white hover:bg-rose-700 disabled:opacity-50 cursor-pointer"
                   >
                     {submitting
-                      ? isVi
-                        ? "Đang gửi..."
-                        : "Submitting..."
-                      : isVi
-                      ? "Gửi yêu cầu khẩn"
-                      : "Send Urgent Request"}
+                      ? tr("Đang gửi...", "Submitting...")
+                      : tr("Gửi yêu cầu khẩn", "Send Urgent Request")}
                   </button>
                 </div>
               </form>

@@ -72,7 +72,9 @@ function parseReasonAndBank(rawReason) {
 }
 
 export default function StaffMoveOutTab({ facilityId = "1" }) {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
+  const isVi = lang === "vi";
+  const tr = (vi, en) => (isVi ? vi : en);
   const [date, setDate] = useState(() => today());
   // Mặc định hiển thị Tất cả đơn cần xử lý (không lọc cứng theo ngày hôm nay)
   const [filterAll, setFilterAll] = useState(true);
@@ -101,8 +103,8 @@ export default function StaffMoveOutTab({ facilityId = "1" }) {
       if (currentRequest === requestId.current) {
         setError(
           err.status === 403
-            ? "Bạn không có quyền xem danh sách đơn trả kho."
-            : err.message || "Không thể tải danh sách đơn trả kho."
+            ? tr("Bạn không có quyền xem danh sách đơn trả kho.", "You do not have permission to view move-out requests.")
+            : err.message || tr("Không thể tải danh sách đơn trả kho.", "Unable to load move-out requests.")
         );
       }
     } finally {
@@ -127,9 +129,9 @@ export default function StaffMoveOutTab({ facilityId = "1" }) {
           <h2 className="text-sm font-bold text-slate-900">{t("staff.moveout_tab", "Trả kho")}</h2>
           <Link
             to="/staff-inspections"
-            className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 hover:underline"
+            className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 hover:underline whitespace-nowrap"
           >
-            Mở trang kiểm tra đầy đủ →
+            {tr("Mở trang kiểm tra đầy đủ →", "Open full inspection page →")}
           </Link>
         </div>
 
@@ -182,7 +184,7 @@ export default function StaffMoveOutTab({ facilityId = "1" }) {
             disabled={loading}
             onClick={loadMoveOuts}
             className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition disabled:opacity-50 cursor-pointer"
-            title="Làm mới"
+            title={t("common.refresh", tr("Làm mới", "Refresh"))}
           >
             <span className={`material-symbols-outlined text-[15px] ${loading ? "animate-spin" : ""}`}>refresh</span>
           </button>
@@ -204,7 +206,7 @@ export default function StaffMoveOutTab({ facilityId = "1" }) {
       {!loading && !error && items.length === 0 && (
         <div className="mt-4 rounded-xl border border-dashed border-slate-200 bg-slate-50/50 p-8 text-center">
           <p className="text-xs text-slate-400">
-            Không có yêu cầu trả kho nào cần xử lý.
+            {tr("Không có yêu cầu trả kho nào cần xử lý.", "No pending move-out requests.")}
           </p>
         </div>
       )}
@@ -229,12 +231,12 @@ export default function StaffMoveOutTab({ facilityId = "1" }) {
                         inventory_2
                       </span>
                       <span className="text-sm font-bold text-slate-900">
-                        {unitLabel !== "—" ? `${t("common.unit", "Ô kho")} ${unitLabel}` : (item.agreementNo ? `HĐ #${item.agreementNo}` : "—")}
+                        {unitLabel !== "—" ? `${t("common.unit", tr("Ô kho", "Unit"))} ${unitLabel}` : (item.agreementNo ? `${tr("HĐ", "Agr.")} #${item.agreementNo}` : "—")}
                       </span>
                     </div>
 
                     <span
-                      className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                      className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
                         isCompleted
                           ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
                           : isCheckoutPending
@@ -243,10 +245,10 @@ export default function StaffMoveOutTab({ facilityId = "1" }) {
                       }`}
                     >
                       {isCompleted
-                        ? t("common.completed", "Đã nghiệm thu")
+                        ? t("common.completed", tr("Đã nghiệm thu", "Completed"))
                         : isCheckoutPending
-                        ? "Chờ khách đóng phạt"
-                        : t("staff_inspections.pending_inspection", "Chờ kiểm tra")}
+                        ? tr("Chờ khách đóng phạt", "Awaiting penalty payment")
+                        : t("staff_inspections.pending_inspection", tr("Chờ kiểm tra", "Pending inspection"))}
                     </span>
                   </div>
 

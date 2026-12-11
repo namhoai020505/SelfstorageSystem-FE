@@ -4,22 +4,30 @@ import { useState, useEffect } from "react";
 import managerTicketService from "../api/managerTicketService";
 import staffFacilityService from "../api/staffFacilityService";
 
-const CATEGORIES = [
-  { value: "incident", label: "Sự cố thiết bị / Khẩn cấp" },
-  { value: "maintenance", label: "Bảo trì / Sửa chữa kho" },
-  { value: "cleaning", label: "Dọn dẹp / Vệ sinh ô kho" },
-  { value: "access", label: "Kiểm soát truy cập / Ổ khóa" },
-];
+function getCategories(isVi) {
+  return [
+    { value: "incident", label: isVi ? "Sự cố thiết bị / Khẩn cấp" : "Equipment Incident / Emergency" },
+    { value: "maintenance", label: isVi ? "Bảo trì / Sửa chữa kho" : "Unit Maintenance / Repair" },
+    { value: "cleaning", label: isVi ? "Dọn dẹp / Vệ sinh ô kho" : "Unit Cleaning / Sanitation" },
+    { value: "access", label: isVi ? "Kiểm soát truy cập / Ổ khóa" : "Access Control / Lock" },
+  ];
+}
 
-const PRIORITIES = [
-  { value: "normal", label: "Bình thường (Normal)" },
-  { value: "high", label: "Ưu tiên cao (High)" },
-  { value: "urgent", label: "Khẩn cấp — Cần xử lý ngay (Urgent)" },
-];
+function getPriorities(isVi) {
+  return [
+    { value: "normal", label: isVi ? "Bình thường" : "Normal" },
+    { value: "high", label: isVi ? "Ưu tiên cao" : "High" },
+    { value: "urgent", label: isVi ? "Khẩn cấp — Cần xử lý ngay" : "Urgent — Immediate Action" },
+  ];
+}
 
 export default function ManagerCreateTicketModal({
- isOpen, onClose, facilityId, onSuccess }) {
-  const { t } = useLanguage();
+  isOpen, onClose, facilityId, onSuccess }) {
+  const { t, lang } = useLanguage();
+  const isVi = lang === "vi";
+  const tr = (vi, en) => (isVi ? vi : en);
+  const categories = getCategories(isVi);
+  const priorities = getPriorities(isVi);
   const [subject, setSubject] = useState("");
   const [description, setDescription] = useState("");
   const [category, setCategory] = useState("incident");
@@ -63,11 +71,11 @@ export default function ManagerCreateTicketModal({
   async function handleSubmit(e) {
     e.preventDefault();
     if (!subject.trim()) {
-      setError("Vui lòng nhập tiêu đề sự cố.");
+      setError(tr("Vui lòng nhập tiêu đề sự cố.", "Please enter a ticket subject."));
       return;
     }
     if (!description.trim()) {
-      setError("Vui lòng nhập mô tả chi tiết sự cố.");
+      setError(tr("Vui lòng nhập mô tả chi tiết sự cố.", "Please enter a detailed incident description."));
       return;
     }
 
@@ -89,7 +97,7 @@ export default function ManagerCreateTicketModal({
       onSuccess?.(result);
       onClose();
     } catch (err) {
-      setError(err?.message || "Không thể tạo Ticket sự cố. Vui lòng thử lại.");
+      setError(err?.message || tr("Không thể tạo Ticket sự cố. Vui lòng thử lại.", "Unable to create ticket. Please try again."));
     } finally {
       setSubmitting(false);
     }
@@ -135,30 +143,33 @@ export default function ManagerCreateTicketModal({
           {/* Tiêu đề */}
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Tiêu đề sự cố / Công việc *
+              {tr("Tiêu đề sự cố / Công việc *", "Incident / Task Title *")}
             </label>
             <input
               type="text"
               required
-              placeholder="Ví dụ: Kẹt ray cửa cuốn ô kho A-102, Hỏng đèn chiếu sáng..."
+              placeholder={tr(
+                "Ví dụ: Kẹt ray cửa cuốn ô kho A-102, Hỏng đèn chiếu sáng...",
+                "e.g. Jammed shutter track on unit A-102, broken lighting..."
+              )}
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
               className="w-full rounded-xl border border-slate-200 bg-white p-2.5 text-xs text-slate-800 focus:border-blue-600 dark:focus:border-blue-500 focus:outline-none shadow-2xs"
             />
           </div>
 
-          {/* Phân loại & {t("table.priority", "Mức độ ưu tiên")} */}
+          {/* Phân loại & Mức độ ưu tiên */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                {t("table.category", "Phân loại công việc")}
+                {t("table.category", tr("Phân loại công việc", "Category"))}
               </label>
               <SelectDropdown
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
                 className="w-full rounded-xl border border-slate-200 bg-white p-2.5 text-xs text-slate-800 focus:border-blue-600 dark:focus:border-blue-500 focus:outline-none shadow-2xs"
               >
-                {CATEGORIES.map((cat) => (
+                {categories.map((cat) => (
                   <option key={cat.value} value={cat.value}>
                     {cat.label}
                   </option>
@@ -168,14 +179,14 @@ export default function ManagerCreateTicketModal({
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                {t("table.priority", "Mức độ ưu tiên")}
+                {t("table.priority", tr("Mức độ ưu tiên", "Priority"))}
               </label>
               <SelectDropdown
                 value={priority}
                 onChange={(e) => setPriority(e.target.value)}
                 className="w-full rounded-xl border border-slate-200 bg-white p-2.5 text-xs text-slate-800 focus:border-blue-600 dark:focus:border-blue-500 focus:outline-none shadow-2xs"
               >
-                {PRIORITIES.map((p) => (
+                {priorities.map((p) => (
                   <option key={p.value} value={p.value}>
                     {p.label}
                   </option>
@@ -187,14 +198,14 @@ export default function ManagerCreateTicketModal({
           {/* Ô kho liên quan */}
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Ô kho liên quan (tùy chọn)
+              {tr("Ô kho liên quan (tùy chọn)", "Related Storage Unit (optional)")}
             </label>
             <SelectDropdown
               value={storageUnitId}
               onChange={(e) => setStorageUnitId(e.target.value)}
               className="w-full rounded-xl border border-slate-200 bg-white p-2.5 text-xs text-slate-800 focus:border-blue-600 dark:focus:border-blue-500 focus:outline-none shadow-2xs"
             >
-              <option value="">— Sự cố chung cơ sở / Không gắn ô kho —</option>
+              <option value="">{tr("— Sự cố chung cơ sở / Không gắn ô kho —", "— General facility issue / No unit —")}</option>
               {units.map((u) => (
                 <option key={u.unitId || u.id} value={u.unitId || u.id}>
                   {u.unitCode} ({u.status || u.physicalStatus})
@@ -206,34 +217,45 @@ export default function ManagerCreateTicketModal({
           {/* Giao việc cho Staff */}
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Giao việc ngay cho Nhân viên (tùy chọn)
+              {tr("Giao việc ngay cho Nhân viên (tùy chọn)", "Assign to Staff Immediately (optional)")}
             </label>
             <SelectDropdown
               value={assignToStaffId}
               onChange={(e) => setAssignToStaffId(e.target.value)}
               className="w-full rounded-xl border border-slate-200 bg-white p-2.5 text-xs text-slate-800 focus:border-blue-600 dark:focus:border-blue-500 focus:outline-none shadow-2xs"
             >
-              <option value="">— Để vào hàng đợi (Chờ phân công sau) —</option>
+              <option value="">{tr("— Để vào hàng đợi (Chờ phân công sau) —", "— Keep in queue (Assign later) —")}</option>
               {staffs.map((s) => (
                 <option key={s.employeeId || s.id} value={s.employeeId || s.id}>
-                  {s.fullName || s.name} (NV Vận hành)
+                  {s.fullName || s.name} ({tr("NV Vận hành", "Operations Staff")})
                 </option>
               ))}
             </SelectDropdown>
             <span className="mt-1 block text-[11px] text-slate-500">
-              * Nếu chọn nhân viên, ticket sẽ tự động chuyển sang <strong>{t("tickets.assigned_staff", "Đã giao Staff")}</strong> và đẩy thông báo xuống bảng việc của nhân viên.
+              {isVi ? (
+                <>
+                  * Nếu chọn nhân viên, ticket sẽ tự động chuyển sang <strong>{t("tickets.assigned_staff", "Đã giao Staff")}</strong> và đẩy thông báo xuống bảng việc của nhân viên.
+                </>
+              ) : (
+                <>
+                  * If a staff member is selected, the ticket moves to <strong>{t("tickets.assigned_staff", "Assigned to Staff")}</strong> and notifies their task queue.
+                </>
+              )}
             </span>
           </div>
 
           {/* Mô tả chi tiết */}
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Mô tả chi tiết sự cố / Yêu cầu xử lý *
+              {tr("Mô tả chi tiết sự cố / Yêu cầu xử lý *", "Detailed Incident / Task Description *")}
             </label>
             <textarea
               rows={3}
               required
-              placeholder="Ghi rõ chi tiết tình trạng sự cố, vị trí cụ thể, và hướng dẫn nhân viên..."
+              placeholder={tr(
+                "Ghi rõ chi tiết tình trạng sự cố, vị trí cụ thể, và hướng dẫn nhân viên...",
+                "Describe the issue, exact location, and instructions for staff..."
+              )}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               className="w-full rounded-xl border border-slate-200 bg-white p-2.5 text-xs text-slate-800 focus:border-blue-600 dark:focus:border-blue-500 focus:outline-none shadow-2xs resize-none"
@@ -241,22 +263,22 @@ export default function ManagerCreateTicketModal({
           </div>
 
           {/* Buttons */}
-          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+          <div className="flex flex-wrap items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
             <button
               type="button"
               disabled={submitting}
               onClick={onClose}
-              className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer transition"
+              className="whitespace-nowrap rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer transition"
             >
-              Hủy
+              {tr("Hủy", "Cancel")}
             </button>
             <button
               type="submit"
               disabled={submitting || !subject.trim() || !description.trim()}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 text-white hover:bg-zinc-800 px-4 py-2 text-xs font-bold text-white shadow-xs transition disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl bg-zinc-900 text-white hover:bg-zinc-800 px-4 py-2 text-xs font-bold shadow-xs transition disabled:opacity-50 cursor-pointer"
             >
               <span className="material-symbols-outlined text-[16px]">save</span>
-              <span>{submitting ? "Đang lưu..." : "Xác nhận tạo Ticket"}</span>
+              <span>{submitting ? tr("Đang lưu...", "Saving...") : tr("Xác nhận tạo Ticket", "Create Ticket")}</span>
             </button>
           </div>
         </form>

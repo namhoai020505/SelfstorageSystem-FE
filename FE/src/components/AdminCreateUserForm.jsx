@@ -24,7 +24,22 @@ export default function AdminCreateUserForm({
   open,
   setOpen,
 }) {
-  const { t } = useLanguage();
+  const { t, lang, formatDate, formatCurrency } = useLanguage();
+  const isVi = lang === "vi";
+  const tr = (vi, en) => (isVi ? vi : en);
+
+  const getRoleLabel = (code, fallback) => {
+    const map = {
+      [USER_ROLES.SYSTEM_ADMINISTRATOR]: tr("Quản trị hệ thống", "System Administrator"),
+      [USER_ROLES.BUSINESS_OPERATIONS_MANAGER]: tr("Quản lý vận hành", "Business Operations Manager"),
+      [USER_ROLES.FACILITY_MANAGER]: tr("Quản lý cơ sở", "Facility Manager"),
+      [USER_ROLES.FACILITY_STAFF]: tr("Nhân viên cơ sở", "Facility Staff"),
+      [USER_ROLES.CUSTOMER]: tr("Khách hàng", "Customer"),
+      [USER_ROLES.LEGACY_CUSTOMER]: tr("Khách hàng", "Customer"),
+    };
+    return map[String(code || "").toLowerCase()] || fallback || code;
+  };
+
   const [form, setForm] = useState(emptyForm);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -40,7 +55,16 @@ export default function AdminCreateUserForm({
     setError("");
     setNotice("");
     if (!form.fullName.trim() || !form.email.trim() || !form.password.trim()) {
-      setError("Please provide a valid full name, email, and password.");
+      setError(
+        tr(
+          "Vui lòng nhập đầy đủ họ và tên, email và mật khẩu.",
+          "Please provide a valid full name, email, and password."
+        )
+      );
+      return;
+    }
+    if (form.password.length < 6) {
+      setError(tr("Mật khẩu phải có tối thiểu 6 ký tự.", "Password must be at least 6 characters long."));
       return;
     }
     const facilityId =
@@ -48,7 +72,7 @@ export default function AdminCreateUserForm({
         ? null
         : Number(form.initialFacilityId);
     if (requiresFacilityScope && facilityId !== null && (!Number.isSafeInteger(facilityId) || facilityId <= 0)) {
-      setError("Facility ID must be a positive integer.");
+      setError(tr("Mã cơ sở phải là một số nguyên dương.", "Facility ID must be a positive integer."));
       return;
     }
     const payload = {
@@ -66,7 +90,7 @@ export default function AdminCreateUserForm({
     try {
       await adminUserService.createUser(payload);
     } catch (err) {
-      setError(err.message || "Failed to create user account.");
+      setError(err.message || tr("Không thể tạo tài khoản người dùng.", "Failed to create user account."));
       return;
     } finally {
       submitting.current = false;
@@ -74,7 +98,12 @@ export default function AdminCreateUserForm({
     }
     setForm({ ...emptyForm });
     if (setOpen) setOpen(false);
-    setNotice(`Created user account for ${payload.email} successfully.`);
+    setNotice(
+      tr(
+        `Đã tạo tài khoản cho ${payload.email} thành công.`,
+        `Created user account for ${payload.email} successfully.`
+      )
+    );
     setTimeout(() => setNotice(""), 4000);
     onCreated();
     window.dispatchEvent(new Event("admin-data-changed"));
@@ -83,22 +112,32 @@ export default function AdminCreateUserForm({
   if (!open) {
     if (!notice) return null;
     return (
-      <div role="status" className="mb-5 flex items-center gap-2 rounded-lg bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-800 border border-emerald-200">
-        <CheckCircle2 size={18} className="text-emerald-600" />
+      <div
+        role="status"
+        className="mb-5 flex items-center gap-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 px-4 py-3 text-xs font-semibold text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800/60"
+      >
+        <CheckCircle2 size={18} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
         <span>{notice}</span>
       </div>
     );
   }
 
+  const baseFields = [
+    ["fullName", tr("Họ và tên", "Full Name"), "text", true, "name", tr("Nhập họ và tên...", "Enter full name...")],
+    ["email", tr("Email đăng nhập", "Login Email"), "email", true, "off", tr("Nhập email đăng nhập...", "Enter login email...")],
+    ["password", tr("Mật khẩu ban đầu", "Initial Password"), "password", true, "new-password", tr("Tối thiểu 6 ký tự...", "At least 6 characters...")],
+    ["phoneNumber", tr("Số điện thoại", "Phone Number"), "tel", false, "tel", tr("Nhập số điện thoại...", "Enter phone number...")],
+  ];
+
   return (
     <section className="reference-card mb-6 p-6">
-      <div className="reference-card-heading mb-4">
+      <div className="reference-card-heading mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2>{t("admin.create_user_title", "Create New User Account")}</h2>
+          <h2>{tr("Tạo tài khoản người dùng mới", "Create New User Account")}</h2>
           <p className="reference-muted">
-            {t(
-              "admin.create_user_desc_short",
-              "Cấp tài khoản người dùng cho Admin, Điều hành (Operations), Quản lý cơ sở, Nhân viên hoặc Khách hàng."
+            {tr(
+              "Cấp tài khoản người dùng cho Quản trị viên, Quản lý vận hành, Quản lý cơ sở, Nhân viên hoặc Khách hàng.",
+              "Provision user accounts for Administrators, Operations Managers, Facility Managers, Staff, or Customers."
             )}
           </p>
         </div>
@@ -109,15 +148,18 @@ export default function AdminCreateUserForm({
             setError("");
             setForm({ ...emptyForm });
           }}
-          className="reference-pill hover:bg-slate-50 cursor-pointer"
+          className="reference-pill hover:bg-slate-50 dark:hover:bg-zinc-800 cursor-pointer whitespace-nowrap"
         >
-          <X size={13} /> {t("common.cancel", "Hủy")}
+          <X size={13} /> {tr("Hủy", "Cancel")}
         </button>
       </div>
 
       {notice && (
-        <div role="status" className="mb-4 flex items-center gap-2 rounded-lg bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-800 border border-emerald-200">
-          <CheckCircle2 size={18} className="text-emerald-600" />
+        <div
+          role="status"
+          className="mb-4 flex items-center gap-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 px-4 py-3 text-xs font-semibold text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800/60"
+        >
+          <CheckCircle2 size={18} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
           <span>{notice}</span>
         </div>
       )}
@@ -126,7 +168,7 @@ export default function AdminCreateUserForm({
         <div role="alert" className="reference-error mb-4">
           <AlertTriangle size={20} />
           <div>
-            <strong>Account Creation Error</strong>
+            <strong>{tr("Lỗi tạo tài khoản", "Account Creation Error")}</strong>
             <p>{error}</p>
           </div>
         </div>
@@ -134,14 +176,9 @@ export default function AdminCreateUserForm({
 
       <form onSubmit={submit} aria-busy={saving}>
         <fieldset disabled={saving} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {[
-            ["fullName", "Full Name", "text", true, "name"],
-            ["email", "Login Email", "email", true, "off"],
-            ["password", "Initial Password", "password", true, "new-password"],
-            ["phoneNumber", "Phone Number", "tel", false, "tel"],
-          ].map(([key, label, type, required, autoComplete]) => (
+          {baseFields.map(([key, label, type, required, autoComplete, placeholder]) => (
             <label key={key} className="block">
-              <span className="mb-1.5 block text-xs font-semibold text-[#25232c]">
+              <span className="mb-1.5 block text-xs font-semibold text-[#25232c] dark:text-zinc-200">
                 {label}
                 {required && <span className="text-red-500"> *</span>}
               </span>
@@ -152,14 +189,14 @@ export default function AdminCreateUserForm({
                 value={form[key]}
                 onChange={(event) => setForm({ ...form, [key]: event.target.value })}
                 className="reference-input"
-                placeholder={`Enter ${label.toLowerCase()}...`}
+                placeholder={placeholder}
               />
             </label>
           ))}
 
           <label className="block">
-            <span className="mb-1.5 block text-xs font-semibold text-[#25232c]">
-              {t("admin.account_role", "Vai trò tài khoản")} <span className="text-red-500">*</span>
+            <span className="mb-1.5 block text-xs font-semibold text-[#25232c] dark:text-zinc-200">
+              {tr("Vai trò tài khoản", "Account Role")} <span className="text-red-500">*</span>
             </span>
             <SelectDropdown
               required
@@ -178,7 +215,7 @@ export default function AdminCreateUserForm({
             >
               {(roles || []).map(([value, label]) => (
                 <option key={value} value={value}>
-                  {label}
+                  {getRoleLabel(value, label)}
                 </option>
               ))}
             </SelectDropdown>
@@ -187,16 +224,20 @@ export default function AdminCreateUserForm({
           {isEmployee && (
             <>
               <label className="block">
-                <span className="mb-1.5 block text-xs font-semibold text-[#25232c]">Employee Code</span>
+                <span className="mb-1.5 block text-xs font-semibold text-[#25232c] dark:text-zinc-200">
+                  {tr("Mã nhân viên", "Employee Code")}
+                </span>
                 <input
                   value={form.employeeCode}
                   onChange={(event) => setForm({ ...form, employeeCode: event.target.value })}
                   className="reference-input"
-                  placeholder="e.g. ST-102"
+                  placeholder={tr("VD: ST-102", "e.g. ST-102")}
                 />
               </label>
               <label className="block">
-                <span className="mb-1.5 block text-xs font-semibold text-[#25232c]">Hire Date</span>
+                <span className="mb-1.5 block text-xs font-semibold text-[#25232c] dark:text-zinc-200">
+                  {tr("Ngày vào làm", "Hire Date")}
+                </span>
                 <DatePicker
                   value={form.hireDate}
                   onChange={(event) => setForm({ ...form, hireDate: event.target.value })}
@@ -204,8 +245,8 @@ export default function AdminCreateUserForm({
               </label>
               {requiresFacilityScope && (
                 <label className="block">
-                  <span className="mb-1.5 block text-xs font-semibold text-[#25232c]">
-                    Initial Facility (Optional)
+                  <span className="mb-1.5 block text-xs font-semibold text-[#25232c] dark:text-zinc-200">
+                    {tr("Cơ sở ban đầu (Tùy chọn)", "Initial Facility (Optional)")}
                   </span>
                   {facilities.length > 0 ? (
                     <SelectDropdown
@@ -213,7 +254,7 @@ export default function AdminCreateUserForm({
                       onChange={(event) => setForm({ ...form, initialFacilityId: event.target.value })}
                       className="reference-select"
                     >
-                      <option value="">-- Assign later --</option>
+                      <option value="">{tr("-- Phân công sau --", "-- Assign later --")}</option>
                       {facilities.map((fac) => (
                         <option key={fac.id} value={fac.id}>
                           {fac.code} — {fac.name}
@@ -228,7 +269,7 @@ export default function AdminCreateUserForm({
                       value={form.initialFacilityId}
                       onChange={(event) => setForm({ ...form, initialFacilityId: event.target.value })}
                       className="reference-input"
-                      placeholder="Facility ID"
+                      placeholder={tr("Mã cơ sở", "Facility ID")}
                     />
                   )}
                 </label>
@@ -237,20 +278,23 @@ export default function AdminCreateUserForm({
           )}
         </fieldset>
 
-        <div className="mt-5 flex items-center justify-end gap-3">
+        <div className="mt-5 flex flex-wrap items-center justify-end gap-3 border-t border-slate-100 dark:border-zinc-800 pt-4">
           <button
             type="button"
             onClick={() => {
               if (setOpen) setOpen(false);
+              setError("");
               setForm({ ...emptyForm });
             }}
-            className="reference-button-secondary"
+            className="reference-button-secondary whitespace-nowrap"
           >
-            Cancel
+            {tr("Hủy", "Cancel")}
           </button>
-          <button type="submit" disabled={saving} className="reference-button-primary">
+          <button type="submit" disabled={saving} className="reference-button-primary whitespace-nowrap">
             <UserPlus size={15} />
-            {saving ? "Creating Account..." : "Confirm & Create Account"}
+            {saving
+              ? tr("Đang tạo tài khoản...", "Creating Account...")
+              : tr("Xác nhận & Tạo tài khoản", "Confirm & Create Account")}
           </button>
         </div>
       </form>

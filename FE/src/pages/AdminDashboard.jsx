@@ -17,23 +17,56 @@ import {
 import operationsApi from "../services/api/operationsApi";
 import PeakAccessHoursPanel from "../components/PeakAccessHoursPanel";
 
-const number = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
-const money = new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND", maximumFractionDigits: 0 });
-const compactMoney = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
-const format = (value, type) =>
-  value == null ? "—" : type === "money" ? money.format(value) : number.format(value) + (type === "rate" ? "%" : "");
-const clamp = (value) => Math.max(0, Math.min(100, Number(value) || 0));
-const statuses = { active: "Active", inactive: "Inactive", maintenance: "Maintenance" };
+function formatValue(value, type, isVi) {
+  if (value == null) return "—";
+  const locale = isVi ? "vi-VN" : "en-US";
+  if (type === "money") {
+    const formatted = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(Number(value) || 0);
+    return isVi ? `${formatted} đ` : `${formatted} VND`;
+  }
+  const formatted = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(Number(value) || 0);
+  return type === "rate" ? `${formatted}%` : formatted;
+}
 
-function exportFacilities(facilities) {
+function formatCompactMoney(value, isVi) {
+  const locale = isVi ? "vi-VN" : "en-US";
+  return new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 }).format(
+    Number(value) || 0
+  );
+}
+
+const clamp = (value) => Math.max(0, Math.min(100, Number(value) || 0));
+
+function getStatusLabel(status, isVi) {
+  const key = String(status || "").toLowerCase();
+  const map = isVi
+    ? {
+        active: "Hoạt động",
+        inactive: "Ngừng hoạt động",
+        maintenance: "Bảo trì",
+        suspended_new_bookings: "Ngưng nhận đặt mới",
+      }
+    : {
+        active: "Active",
+        inactive: "Inactive",
+        maintenance: "Maintenance",
+        suspended_new_bookings: "Bookings Suspended",
+      };
+  return map[key] || status || "—";
+}
+
+function exportFacilities(facilities, isVi) {
   const cell = (value) => `"${String(value ?? "").replace(/^[=+@\-\t\r]/, "'$&").replaceAll('"', '""')}"`;
+  const headers = isVi
+    ? ["Mã cơ sở", "Tên cơ sở", "Thành phố", "Trạng thái", "Tổng ô kho", "Đang thuê", "Đã đặt chỗ", "Còn trống", "Tỷ lệ lấp đầy (%)"]
+    : ["Facility Code", "Facility Name", "City", "Status", "Total Units", "Occupied", "Reserved", "Available", "Occupancy Rate (%)"];
   const rows = [
-    ["Facility Code", "Facility Name", "City", "Status", "Total Units", "Occupied", "Reserved", "Available", "Occupancy Rate (%)"],
+    headers,
     ...facilities.map((item) => [
       item.facilityCode,
       item.facilityName,
       item.city,
-      statuses[String(item.status).toLowerCase()] || item.status,
+      getStatusLabel(item.status, isVi),
       item.totalUnits,
       item.occupiedUnits,
       item.reservedUnits,
@@ -55,13 +88,13 @@ function exportFacilities(facilities) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function SummaryCard({ label, value, detail, icon: Icon, to, linkLabel, badge }) {
+function SummaryCard({ label, value, detail, icon: Icon, to, linkLabel, badge, isVi }) {
   return (
     <article className="reference-card reference-summary">
       <p className="reference-card-label">{label}</p>
       <div className="reference-summary-value">
-        <strong>{format(value)}</strong>
-        {badge && <span className="reference-lime">{badge}</span>}
+        <strong>{formatValue(value, null, isVi)}</strong>
+        {badge && <span className="reference-lime whitespace-nowrap">{badge}</span>}
       </div>
       <span className="reference-summary-icon">
         <Icon size={22} strokeWidth={1.8} />
@@ -76,29 +109,43 @@ function SummaryCard({ label, value, detail, icon: Icon, to, linkLabel, badge })
 }
 
 function OccupancyChart({ occupancy }) {
-  const { t } = useLanguage();
+  const { lang } = useLanguage();
+  const isVi = lang === "vi";
+  const tr = (vi, en) => (isVi ? vi : en);
+
   const segments = [
-    ["Occupied", occupancy.occupiedUnits, "#2563eb"],     // Royal Blue
-    ["Available", occupancy.availableUnits, "#94a3b8"],    // Slate Gray
-    ["Reserved", occupancy.reservedUnits, "#f59e0b"],     // Amber
-    ["Maintenance", occupancy.maintenanceUnits, "#f43f5e"], // Rose
+    [tr("Đang thuê", "Occupied"), occupancy.occupiedUnits, "#2563eb"], // Royal Blue
+    [tr("Còn trống", "Available"), occupancy.availableUnits, "#94a3b8"], // Slate Gray
+    [tr("Đã đặt chỗ", "Reserved"), occupancy.reservedUnits, "#f59e0b"], // Amber
+    [tr("Bảo trì", "Maintenance"), occupancy.maintenanceUnits, "#f43f5e"], // Rose
   ];
   const total = segments.reduce((sum, [, value]) => sum + Math.max(0, Number(value) || 0), 0);
   let offset = 0;
+
   return (
     <section className="reference-card reference-occupancy">
       <div className="reference-card-heading">
-        <h2>{t("admin.distribution", "Unit Distribution")}</h2>
-        <span className="reference-pill">{t("common.all", "Toàn hệ thống")}</span>
+        <h2>{tr("Phân bổ ô kho", "Unit Distribution")}</h2>
+        <span className="reference-pill whitespace-nowrap">{tr("Toàn hệ thống", "System-wide")}</span>
       </div>
       <div className="reference-ring-wrap">
         <svg
           className="reference-ring"
           viewBox="0 0 240 240"
           role="img"
-          aria-label={`Unit distribution. Occupancy rate: ${format(occupancy.systemOccupancyRate, "rate")}`}
+          aria-label={tr(
+            `Phân bổ ô kho. Tỷ lệ lấp đầy: ${formatValue(occupancy.systemOccupancyRate, "rate", isVi)}`,
+            `Unit distribution. Occupancy rate: ${formatValue(occupancy.systemOccupancyRate, "rate", isVi)}`
+          )}
         >
-          <circle cx="120" cy="120" r="91" fill="none" stroke="#f1f5f9" strokeWidth="26" />
+          <circle
+            cx="120"
+            cy="120"
+            r="91"
+            fill="none"
+            className="stroke-slate-100 dark:stroke-slate-800"
+            strokeWidth="26"
+          />
           {segments.map(([label, value, color]) => {
             const share = total ? (Math.max(0, Number(value) || 0) / total) * 100 : 0;
             const start = offset;
@@ -123,8 +170,10 @@ function OccupancyChart({ occupancy }) {
           })}
         </svg>
         <div className="reference-ring-center">
-          <strong>{format(occupancy.totalStorageUnits)}</strong>
-          <span className="reference-lime">{format(occupancy.systemOccupancyRate, "rate")} occupied</span>
+          <strong>{formatValue(occupancy.totalStorageUnits, null, isVi)}</strong>
+          <span className="reference-lime whitespace-nowrap">
+            {formatValue(occupancy.systemOccupancyRate, "rate", isVi)} {tr("đang thuê", "occupied")}
+          </span>
         </div>
       </div>
       <div className="reference-ring-legend">
@@ -132,20 +181,23 @@ function OccupancyChart({ occupancy }) {
           <div key={label}>
             <span style={{ background: color }} />
             <span>{label}</span>
-            <strong>{format(value)}</strong>
+            <strong>{formatValue(value, null, isVi)}</strong>
           </div>
         ))}
       </div>
       <div className="reference-ring-total">
-        <span>{t("admin.total_facilities", "Total Facilities")}</span>
-        <strong>{format(occupancy.totalFacilities)}</strong>
+        <span>{tr("Tổng số cơ sở", "Total Facilities")}</span>
+        <strong>{formatValue(occupancy.totalFacilities, null, isVi)}</strong>
       </div>
     </section>
   );
 }
 
 export default function AdminDashboard() {
-  const { t, formatCurrency } = useLanguage();
+  const { lang } = useLanguage();
+  const isVi = lang === "vi";
+  const tr = useCallback((vi, en) => (isVi ? vi : en), [isVi]);
+
   const [overview, setOverview] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -165,7 +217,7 @@ export default function AdminDashboard() {
         if (active) setOverview(data);
       })
       .catch((err) => {
-        if (active) setError(err.message || "Failed to load dashboard metrics.");
+        if (active) setError(err.message || tr("Không thể tải chỉ số tổng quan.", "Failed to load dashboard metrics."));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -173,7 +225,7 @@ export default function AdminDashboard() {
     return () => {
       active = false;
     };
-  }, [reloadKey]);
+  }, [reloadKey, tr]);
 
   useEffect(() => {
     window.addEventListener("admin-data-changed", reload);
@@ -201,9 +253,12 @@ export default function AdminDashboard() {
       {/* Top Toolbar */}
       <div className="reference-toolbar">
         <div>
-          <h1>{t("nav.ops_overview", "Operations Overview")}</h1>
+          <h1>{tr("Tổng quan vận hành", "Operations Overview")}</h1>
           <p className="reference-muted mt-0.5">
-            System overview, revenue trends, and facility capacity across the enterprise.
+            {tr(
+              "Tổng quan hệ thống, xu hướng doanh thu và công suất kho trên toàn chuỗi.",
+              "System overview, revenue trends, and facility capacity across the enterprise."
+            )}
           </p>
         </div>
         <div className="reference-toolbar-actions">
@@ -211,37 +266,37 @@ export default function AdminDashboard() {
             <Search size={16} strokeWidth={1.8} className="text-slate-400" />
             <input
               type="search"
-              aria-label="Search facility"
-              placeholder="Search facilities..."
+              aria-label={tr("Tìm kiếm cơ sở", "Search facility")}
+              placeholder={tr("Tìm kiếm cơ sở...", "Search facilities...")}
               value={query}
               onChange={(event) => setQuery(event.target.value)}
             />
           </label>
           <button
-            className="reference-outline-button"
+            className="reference-outline-button whitespace-nowrap"
             type="button"
             disabled={!ready || !facilities.length}
-            onClick={() => exportFacilities(facilities)}
+            onClick={() => exportFacilities(facilities, isVi)}
           >
             <Upload size={14} />
-            <span>{t("common.export_csv", "Xuất CSV")}</span>
+            <span>{tr("Xuất CSV", "Export CSV")}</span>
           </button>
           <button
-            className="reference-outline-button"
+            className="reference-outline-button whitespace-nowrap"
             type="button"
             disabled={!ready}
             onClick={() => window.print()}
           >
             <Download size={14} />
-            <span>{t("common.print", "In")}</span>
+            <span>{tr("In", "Print")}</span>
           </button>
           <button
             className="reference-refresh"
             type="button"
             disabled={loading}
             onClick={reload}
-            aria-label={error ? "Retry loading data" : "Refresh data"}
-            title="Refresh data"
+            aria-label={error ? tr("Thử tải lại dữ liệu", "Retry loading data") : tr("Làm mới dữ liệu", "Refresh data")}
+            title={tr("Làm mới dữ liệu", "Refresh data")}
           >
             <RefreshCw size={15} className={loading ? "animate-spin" : ""} />
           </button>
@@ -250,7 +305,7 @@ export default function AdminDashboard() {
 
       {loading && (
         <div role="status" aria-live="polite">
-          <p className="reference-muted mb-4">{t("common.loading", "Đang tải dữ liệu...")}</p>
+          <p className="reference-muted mb-4">{tr("Đang tải dữ liệu...", "Loading data...")}</p>
           <div className="reference-overview-grid">
             {[1, 2, 3].map((id) => (
               <div className="admin-skeleton h-80 rounded-xl" key={id} />
@@ -263,9 +318,11 @@ export default function AdminDashboard() {
         <div role="alert" className="reference-error">
           <TriangleAlert size={20} />
           <div>
-            <strong>Unable to load dashboard</strong>
+            <strong>{tr("Không thể tải trang tổng quan", "Unable to load dashboard")}</strong>
             <p>{error}</p>
-            <button type="button" onClick={reload}>Retry</button>
+            <button type="button" onClick={reload}>
+              {tr("Thử lại", "Retry")}
+            </button>
           </div>
         </div>
       )}
@@ -276,64 +333,91 @@ export default function AdminDashboard() {
           <div className="reference-overview-grid">
             <div className="reference-summary-stack">
               <SummaryCard
-                label="Total Customers"
+                label={tr("Tổng khách hàng", "Total Customers")}
                 value={users.totalCustomers}
-                detail={`${format(users.totalUsers)} accounts · ${format(users.totalStaff)} staff`}
+                detail={tr(
+                  `${formatValue(users.totalUsers, null, isVi)} tài khoản · ${formatValue(users.totalStaff, null, isVi)} nhân viên`,
+                  `${formatValue(users.totalUsers, null, isVi)} accounts · ${formatValue(users.totalStaff, null, isVi)} staff`
+                )}
                 icon={Users}
                 to="/ops-reports"
-                linkLabel="View System Reports"
+                linkLabel={tr("Xem báo cáo hệ thống", "View System Reports")}
+                isVi={isVi}
               />
               <SummaryCard
-                label="Total Storage Units"
+                label={tr("Tổng số ô kho", "Total Storage Units")}
                 value={occupancy.totalStorageUnits}
-                detail={`${format(occupancy.totalFacilities)} facilities network-wide`}
+                detail={tr(
+                  `${formatValue(occupancy.totalFacilities, null, isVi)} cơ sở toàn hệ thống`,
+                  `${formatValue(occupancy.totalFacilities, null, isVi)} facilities network-wide`
+                )}
                 icon={Building2}
                 to="/ops-facilities"
-                linkLabel="View All Facilities"
-                badge={`${format(occupancy.availableUnits)} available`}
+                linkLabel={tr("Xem tất cả cơ sở", "View All Facilities")}
+                badge={tr(
+                  `${formatValue(occupancy.availableUnits, null, isVi)} trống`,
+                  `${formatValue(occupancy.availableUnits, null, isVi)} available`
+                )}
+                isVi={isVi}
               />
             </div>
 
             {/* Revenue Card (Royal Blue accent) */}
             <section className="reference-card reference-revenue">
               <div className="reference-card-heading">
-                <h2>Revenue This Month</h2>
+                <h2>{tr("Doanh thu tháng này", "Revenue This Month")}</h2>
                 <span className="reference-chart-icon">
                   <ChartNoAxesCombined size={20} strokeWidth={1.8} />
                 </span>
               </div>
-              <strong className="reference-revenue-value" title={format(revenue.thisMonthRevenue, "money")}>
-                {format(revenue.thisMonthRevenue, "money")}
+              <strong
+                className="reference-revenue-value"
+                title={formatValue(revenue.thisMonthRevenue, "money", isVi)}
+              >
+                {formatValue(revenue.thisMonthRevenue, "money", isVi)}
               </strong>
               <div className="reference-growth">
                 {growth !== null ? (
-                  <span className={growth >= 0 ? "reference-lime" : "reference-negative"}>
+                  <span className={`${growth >= 0 ? "reference-lime" : "reference-negative"} whitespace-nowrap`}>
                     {growth > 0 ? "+" : ""}
-                    {format(growth, "rate")} <ArrowUpRight size={12} />
+                    {formatValue(growth, "rate", isVi)} <ArrowUpRight size={12} />
                   </span>
                 ) : (
-                  <span className="reference-muted">No baseline</span>
+                  <span className="reference-muted">{tr("Chưa có dữ liệu so sánh", "No baseline")}</span>
                 )}
-                {growth !== null && <span className="reference-muted">vs last month</span>}
+                {growth !== null && (
+                  <span className="reference-muted">{tr("so với tháng trước", "vs last month")}</span>
+                )}
               </div>
               <div className="reference-chart-legend">
-                <span><i className="reference-solid-key" />This month</span>
-                <span><i className="reference-stripe-key" />Last month</span>
+                <span>
+                  <i className="reference-solid-key" />
+                  {tr("Tháng này", "This month")}
+                </span>
+                <span>
+                  <i className="reference-stripe-key" />
+                  {tr("Tháng trước", "Last month")}
+                </span>
               </div>
               <div
                 className="reference-revenue-chart"
                 role="img"
-                aria-label={`Previous month revenue: ${format(revenue.lastMonthRevenue, "money")}. This month revenue: ${format(revenue.thisMonthRevenue, "money")}.`}
+                aria-label={tr(
+                  `Doanh thu tháng trước: ${formatValue(revenue.lastMonthRevenue, "money", isVi)}. Doanh thu tháng này: ${formatValue(revenue.thisMonthRevenue, "money", isVi)}.`,
+                  `Previous month revenue: ${formatValue(revenue.lastMonthRevenue, "money", isVi)}. This month revenue: ${formatValue(revenue.thisMonthRevenue, "money", isVi)}.`
+                )}
               >
                 <div className="reference-chart-axis">
                   {[1, 0.75, 0.5, 0.25, 0].map((fraction) => (
-                    <span key={fraction}>{compactMoney.format((revenueMax === 1 ? 0 : revenueMax) * fraction)}</span>
+                    <span key={fraction}>
+                      {formatCompactMoney((revenueMax === 1 ? 0 : revenueMax) * fraction, isVi)}
+                    </span>
                   ))}
                 </div>
                 <div className="reference-chart-columns">
                   {[
-                    ["Last month", revenue.lastMonthRevenue, "striped"],
-                    ["This month", revenue.thisMonthRevenue, "solid"],
+                    [tr("Tháng trước", "Last month"), revenue.lastMonthRevenue, "striped"],
+                    [tr("Tháng này", "This month"), revenue.thisMonthRevenue, "solid"],
                   ].map(([label, value, kind]) => (
                     <div key={kind} className="reference-chart-column">
                       <div className="reference-bar-space">
@@ -341,7 +425,7 @@ export default function AdminDashboard() {
                           className={`reference-vertical-bar ${kind}`}
                           style={{ height: `${clamp(((value || 0) / revenueMax) * 100)}%` }}
                         >
-                          <span>{value == null ? "—" : compactMoney.format(value)}</span>
+                          <span>{value == null ? "—" : formatCompactMoney(value, isVi)}</span>
                         </div>
                       </div>
                       <span className="reference-month-label">{label}</span>
@@ -350,8 +434,8 @@ export default function AdminDashboard() {
                 </div>
               </div>
               <div className="reference-revenue-foot">
-                <span>Total Corporate Revenue</span>
-                <strong>{format(revenue.totalRevenue, "money")}</strong>
+                <span>{tr("Tổng doanh thu toàn chuỗi", "Total Corporate Revenue")}</span>
+                <strong>{formatValue(revenue.totalRevenue, "money", isVi)}</strong>
               </div>
             </section>
 
@@ -364,25 +448,35 @@ export default function AdminDashboard() {
             <section className="reference-card reference-table-card">
               <div className="reference-card-heading">
                 <div>
-                  <h2>Facility Overview</h2>
-                  <p className="reference-muted">Monitor facility capacity, real-time occupancy rates, and operational status.</p>
+                  <h2>{tr("Tổng quan cơ sở", "Facility Overview")}</h2>
+                  <p className="reference-muted">
+                    {tr(
+                      "Theo dõi sức chứa cơ sở, tỷ lệ lấp đầy theo thời gian thực và trạng thái vận hành.",
+                      "Monitor facility capacity, real-time occupancy rates, and operational status."
+                    )}
+                  </p>
                 </div>
-                <Link className="reference-pill reference-view-all hover:bg-slate-100 transition" to="/ops-facilities">
-                  Manage Facilities <ArrowRight size={14} />
+                <Link
+                  className="reference-pill reference-view-all hover:bg-slate-100 dark:hover:bg-slate-800 transition whitespace-nowrap"
+                  to="/ops-facilities"
+                >
+                  {tr("Quản lý cơ sở", "Manage Facilities")} <ArrowRight size={14} />
                 </Link>
               </div>
 
-              <div className="reference-table-scroll">
+              <div className="reference-table-scroll overflow-x-auto">
                 <table className="reference-table">
                   <thead>
                     <tr>
-                      <th scope="col">Facility</th>
-                      <th scope="col">City</th>
-                      <th scope="col">Total Units</th>
-                      <th scope="col">Occupied</th>
-                      <th scope="col">Available</th>
-                      <th scope="col">Status</th>
-                      <th scope="col" className="min-w-[180px]">Occupancy Rate</th>
+                      <th scope="col">{tr("Cơ sở", "Facility")}</th>
+                      <th scope="col">{tr("Thành phố", "City")}</th>
+                      <th scope="col" className="whitespace-nowrap">{tr("Tổng ô", "Total Units")}</th>
+                      <th scope="col" className="whitespace-nowrap">{tr("Đang thuê", "Occupied")}</th>
+                      <th scope="col" className="whitespace-nowrap">{tr("Còn trống", "Available")}</th>
+                      <th scope="col" className="whitespace-nowrap">{tr("Trạng thái", "Status")}</th>
+                      <th scope="col" className="min-w-[180px] whitespace-nowrap">
+                        {tr("Tỷ lệ lấp đầy", "Occupancy Rate")}
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
@@ -390,6 +484,7 @@ export default function AdminDashboard() {
                       const rate = Number(facility.occupancyRate) || 0;
                       const occupied = Number(facility.occupiedUnits) || 0;
                       const total = Number(facility.totalUnits) || 0;
+                      const statusKey = String(facility.status || "").toLowerCase();
                       return (
                         <tr key={facility.facilityId}>
                           <td>
@@ -404,28 +499,40 @@ export default function AdminDashboard() {
                             </div>
                           </td>
                           <td>{facility.city || "—"}</td>
-                          <td><span className="font-semibold text-slate-900">{format(facility.totalUnits)}</span></td>
-                          <td><span className="text-blue-600 font-semibold">{format(facility.occupiedUnits)}</span></td>
-                          <td><span className="text-emerald-600 font-semibold">{format(facility.availableUnits)}</span></td>
                           <td>
-                            <span className={`reference-status ${String(facility.status).toLowerCase()}`}>
-                              {statuses[String(facility.status).toLowerCase()] || facility.status || "—"}
+                            <span className="font-semibold text-slate-900 dark:text-slate-100">
+                              {formatValue(facility.totalUnits, null, isVi)}
+                            </span>
+                          </td>
+                          <td>
+                            <span className="text-blue-600 dark:text-blue-400 font-semibold">
+                              {formatValue(facility.occupiedUnits, null, isVi)}
+                            </span>
+                          </td>
+                          <td>
+                            <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
+                              {formatValue(facility.availableUnits, null, isVi)}
+                            </span>
+                          </td>
+                          <td>
+                            <span className={`reference-status whitespace-nowrap ${statusKey}`}>
+                              {getStatusLabel(facility.status, isVi)}
                             </span>
                           </td>
                           <td>
                             {/* Modern Inline Occupancy Progress Bar */}
                             <div className="flex items-center gap-3">
-                              <div className="h-2 w-28 sm:w-36 rounded-full bg-slate-100 overflow-hidden border border-slate-200/60">
+                              <div className="h-2 w-28 sm:w-36 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden border border-slate-200/60 dark:border-slate-700">
                                 <div
                                   className={`h-full rounded-full transition-all duration-500 ${
-                                    rate >= 80 ? "bg-amber-500" : rate > 0 ? "bg-blue-600" : "bg-slate-300"
+                                    rate >= 80 ? "bg-amber-500" : rate > 0 ? "bg-blue-600" : "bg-slate-300 dark:bg-slate-600"
                                   }`}
                                   style={{ width: `${clamp(rate)}%` }}
                                 />
                               </div>
-                              <div className="text-xs font-bold text-slate-800">
-                                {format(rate, "rate")}
-                                <span className="ml-1 text-[10px] font-normal text-slate-400">
+                              <div className="text-xs font-bold text-slate-800 dark:text-slate-200 whitespace-nowrap">
+                                {formatValue(rate, "rate", isVi)}
+                                <span className="ml-1 text-[10px] font-normal text-slate-400 dark:text-slate-500">
                                   ({occupied}/{total})
                                 </span>
                               </div>
@@ -441,19 +548,47 @@ export default function AdminDashboard() {
               {!facilities.length && (
                 <div className="admin-empty py-8 text-center">
                   <Boxes size={28} className="mx-auto text-slate-400 mb-2" />
-                  <strong className="block text-slate-800">{query ? "No matching facilities found" : "No facilities registered"}</strong>
-                  <p className="text-xs text-slate-500 mt-1">{query ? "Try searching with a different name, code or city." : "Facility records will appear here once configured."}</p>
+                  <strong className="block text-slate-800 dark:text-slate-100">
+                    {query
+                      ? tr("Không tìm thấy cơ sở phù hợp", "No matching facilities found")
+                      : tr("Chưa có cơ sở nào được đăng ký", "No facilities registered")}
+                  </strong>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                    {query
+                      ? tr(
+                          "Thử tìm kiếm với tên, mã cơ sở hoặc thành phố khác.",
+                          "Try searching with a different name, code, or city."
+                        )
+                      : tr(
+                          "Danh sách cơ sở sẽ hiển thị tại đây sau khi được cấu hình.",
+                          "Facility records will appear here once configured."
+                        )}
+                  </p>
                   {query && (
-                    <button type="button" onClick={() => setQuery("")} className="mt-2 text-xs font-semibold text-blue-600 underline">
-                      Clear search
+                    <button
+                      type="button"
+                      onClick={() => setQuery("")}
+                      className="mt-2 text-xs font-semibold text-blue-600 dark:text-blue-400 underline cursor-pointer"
+                    >
+                      {tr("Xóa từ khóa tìm kiếm", "Clear search")}
                     </button>
                   )}
                 </div>
               )}
 
               <div className="reference-table-footer">
-                <span>Showing {facilities.length} / {overview.facilityBreakdown.length} facilities network-wide</span>
-                <span className="font-semibold text-slate-700">{format(users.activeRentals)} active rental agreements</span>
+                <span>
+                  {tr(
+                    `Hiển thị ${facilities.length} / ${overview.facilityBreakdown.length} cơ sở toàn hệ thống`,
+                    `Showing ${facilities.length} / ${overview.facilityBreakdown.length} facilities network-wide`
+                  )}
+                </span>
+                <span className="font-semibold text-slate-700 dark:text-slate-300">
+                  {tr(
+                    `${formatValue(users.activeRentals, null, isVi)} hợp đồng thuê đang hiệu lực`,
+                    `${formatValue(users.activeRentals, null, isVi)} active rental agreements`
+                  )}
+                </span>
               </div>
             </section>
           </div>
@@ -464,7 +599,10 @@ export default function AdminDashboard() {
               mode="operations"
               defaultFacilityId=""
               showShiftCta={true}
-              title="Giờ cao điểm toàn chuỗi & Đối chiếu nhân sự trực"
+              title={tr(
+                "Giờ cao điểm toàn chuỗi & Đối chiếu nhân sự trực",
+                "Network-Wide Peak Access Hours & Staffing Coverage"
+              )}
             />
           </div>
         </>

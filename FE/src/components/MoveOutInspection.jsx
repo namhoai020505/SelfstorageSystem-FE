@@ -6,7 +6,9 @@ import STORAGE_KEYS from "../constants/storageKeys";
 import staffRentalApi from "../services/api/staffRentalApi";
 
 export default function MoveOutInspection({ moveOut, onCompleted }) {
-  const { t } = useLanguage();
+  const { t, lang, formatCurrency } = useLanguage();
+  const isVi = lang === "vi";
+  const tr = (vi, en) => (isVi ? vi : en);
   const { user } = useAuth();
   const [result, setResult] = useState(null);
   const [modalOpen, setModalOpen] = useState(false);
@@ -65,12 +67,12 @@ export default function MoveOutInspection({ moveOut, onCompleted }) {
     try {
       const refundId = moveOut.refundId || moveOut.id;
       await staffRentalApi.counterCashPayout(refundId, {
-        notes: "Nhân viên xác nhận chi trả tiền mặt tại quầy cho khách hàng.",
+        notes: tr("Nhân viên xác nhận chi trả tiền mặt tại quầy cho khách hàng.", "Staff confirmed counter cash payout to customer."),
       });
       setCashPaid(true);
       onCompleted?.(moveOut.id, { payoutStatus: "completed" });
     } catch (err) {
-      setCashError(err?.message || "Không thể xác nhận chi trả tiền mặt tại quầy.");
+      setCashError(err?.message || tr("Không thể xác nhận chi trả tiền mặt tại quầy.", "Unable to confirm counter cash payout."));
     } finally {
       setCashPaying(false);
     }
@@ -97,40 +99,51 @@ export default function MoveOutInspection({ moveOut, onCompleted }) {
         </div>
         {result.totalDamageCharges > 0 && (
           <p className="text-slate-600 text-[11px]">
-            Khấu trừ hư hại: <strong className="text-slate-800">{Number(result.totalDamageCharges || 0).toLocaleString("vi-VN")} đ</strong>
+            {tr("Khấu trừ hư hại:", "Damage deduction:")}{" "}
+            <strong className="text-slate-800">{formatCurrency(Number(result.totalDamageCharges || 0))}</strong>
           </p>
         )}
         {extraPenaltyAmt > 0 ? (
           <div className="inline-flex items-center gap-1.5 rounded-lg bg-amber-50 border border-amber-300 px-2.5 py-1.5 text-[11px] font-semibold text-amber-800">
             <span className="material-symbols-outlined text-[15px] text-amber-600">receipt_long</span>
-            <span>Đã xuất hóa đơn phạt bổ sung ({extraPenaltyAmt.toLocaleString("vi-VN")} đ) — Chờ khách hàng thanh toán</span>
+            <span>
+              {tr(
+                `Đã xuất hóa đơn phạt bổ sung (${formatCurrency(extraPenaltyAmt)}) — Chờ khách hàng thanh toán`,
+                `Penalty invoice issued (${formatCurrency(extraPenaltyAmt)}) — Awaiting customer payment`
+              )}
+            </span>
           </div>
         ) : refundAmt > 0 ? (
           isCash ? (
             cashPaid ? (
               <span className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-100 border border-emerald-300 px-3 py-1.5 text-xs font-semibold text-emerald-800">
                 <span className="material-symbols-outlined text-[16px] text-emerald-600">payments</span>
-                <span>Đã chi trả tiền mặt tại quầy</span>
+                <span>{tr("Đã chi trả tiền mặt tại quầy", "Cash paid at counter")}</span>
               </span>
             ) : (
               <button
                 type="button"
                 disabled={cashPaying}
                 onClick={handleConfirmCash}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-emerald-700 cursor-pointer disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-emerald-700 cursor-pointer disabled:opacity-50"
               >
                 <span className="material-symbols-outlined text-[16px]">payments</span>
-                <span>{cashPaying ? "Đang xử lý..." : "Xác nhận trả tiền mặt tại quầy"}</span>
+                <span>{cashPaying ? tr("Đang xử lý...", "Processing...") : tr("Xác nhận trả tiền mặt tại quầy", "Confirm counter cash payout")}</span>
               </button>
             )
           ) : (
             <div className="inline-flex items-center gap-1.5 rounded-lg bg-blue-50 border border-blue-200 px-2.5 py-1 text-[11px] font-semibold text-blue-700">
               <span className="material-symbols-outlined text-[14px] text-blue-600">schedule</span>
-              <span>Đang chờ Quản lý chuyển khoản hoàn cọc{refundAmt ? ` (${Number(refundAmt).toLocaleString("vi-VN")} đ)` : ""}</span>
+              <span>
+                {tr(
+                  `Đang chờ Quản lý chuyển khoản hoàn cọc${refundAmt ? ` (${formatCurrency(refundAmt)})` : ""}`,
+                  `Awaiting Manager bank refund${refundAmt ? ` (${formatCurrency(refundAmt)})` : ""}`
+                )}
+              </span>
             </div>
           )
         ) : (
-          <span className="text-[11px] text-slate-500 font-medium">Đã tất toán (Không hoàn cọc)</span>
+          <span className="text-[11px] text-slate-500 font-medium">{tr("Đã tất toán (Không hoàn cọc)", "Settled (No deposit refund)")}</span>
         )}
       </div>
     );
@@ -144,8 +157,8 @@ export default function MoveOutInspection({ moveOut, onCompleted }) {
         <div className="inline-flex items-center gap-1.5 rounded-lg bg-amber-50 border border-amber-300 px-3 py-1.5 text-xs font-semibold text-amber-800">
           <span className="material-symbols-outlined text-[16px] text-amber-600">receipt_long</span>
           <span>
-            Đã nghiệm thu — Chờ khách hàng thanh toán hóa đơn phạt
-            {penaltyAmt > 0 ? ` (${penaltyAmt.toLocaleString("vi-VN")} đ)` : ""}
+            {tr("Đã nghiệm thu — Chờ khách hàng thanh toán hóa đơn phạt", "Inspected — Awaiting customer penalty payment")}
+            {penaltyAmt > 0 ? ` (${formatCurrency(penaltyAmt)})` : ""}
           </span>
         </div>
       </div>
@@ -163,7 +176,7 @@ export default function MoveOutInspection({ moveOut, onCompleted }) {
         <div className="mt-3">
           <span className="inline-flex items-center gap-1.5 rounded-lg bg-slate-50 border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600">
             <span className="material-symbols-outlined text-[16px] text-slate-400">task_alt</span>
-            <span>Đã hoàn tất nghiệm thu (Không hoàn cọc)</span>
+            <span>{tr("Đã hoàn tất nghiệm thu (Không hoàn cọc)", "Inspection completed (No refund)")}</span>
           </span>
         </div>
       );
@@ -175,24 +188,27 @@ export default function MoveOutInspection({ moveOut, onCompleted }) {
           isAlreadyPaid ? (
             <span className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-1.5 text-xs font-semibold text-emerald-800">
               <span className="material-symbols-outlined text-[16px] text-emerald-600">payments</span>
-              <span>Đã chi trả tiền mặt tại quầy</span>
+              <span>{tr("Đã chi trả tiền mặt tại quầy", "Cash paid at counter")}</span>
             </span>
           ) : (
             <button
               type="button"
               disabled={cashPaying}
               onClick={handleConfirmCash}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-emerald-700 cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-emerald-700 cursor-pointer disabled:opacity-50"
             >
               <span className="material-symbols-outlined text-[16px]">payments</span>
-              <span>{cashPaying ? "Đang xử lý..." : "Xác nhận trả tiền mặt tại quầy"}</span>
+              <span>{cashPaying ? tr("Đang xử lý...", "Processing...") : tr("Xác nhận trả tiền mặt tại quầy", "Confirm counter cash payout")}</span>
             </button>
           )
         ) : (
           <span className="inline-flex items-center gap-1.5 rounded-lg bg-blue-50 border border-blue-200 px-3 py-1.5 text-xs font-semibold text-blue-800">
             <span className="material-symbols-outlined text-[16px] text-blue-600">schedule</span>
             <span>
-              Đang chờ Quản lý chuyển khoản hoàn cọc{refundAmt > 0 ? ` (${Number(refundAmt).toLocaleString("vi-VN")} đ)` : ""}
+              {tr(
+                `Đang chờ Quản lý chuyển khoản hoàn cọc${refundAmt > 0 ? ` (${formatCurrency(refundAmt)})` : ""}`,
+                `Awaiting Manager bank refund${refundAmt > 0 ? ` (${formatCurrency(refundAmt)})` : ""}`
+              )}
             </span>
           </span>
         )}
@@ -213,20 +229,20 @@ export default function MoveOutInspection({ moveOut, onCompleted }) {
         <div className="rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-xs text-amber-900">
           <div className="flex items-center gap-1.5 font-bold mb-0.5">
             <span className="material-symbols-outlined text-[15px] text-amber-700">lock</span>
-            <span>Đang kiểm tra bởi: {lockInfo.userName}</span>
+            <span>{tr("Đang kiểm tra bởi:", "Being inspected by:")} {lockInfo.userName}</span>
           </div>
           <p className="text-[11px] text-amber-800">
-            {t("staff.already_claimed", "Đơn này đã được nhân viên khác nhận xử lý.")}
+            {t("staff.already_claimed", tr("Đơn này đã được nhân viên khác nhận xử lý.", "This request has already been claimed by another staff member."))}
           </p>
         </div>
       ) : (
         <button
           type="button"
           onClick={handleOpenModal}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-900 px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-zinc-800 cursor-pointer"
+          className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-zinc-900 px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-zinc-800 cursor-pointer"
         >
           <span className="material-symbols-outlined text-[16px]">fact_check</span>
-          <span>{lockInfo ? "Tiếp tục kiểm tra trả kho" : "Kiểm tra & Nghiệm thu kho"}</span>
+          <span>{lockInfo ? tr("Tiếp tục kiểm tra trả kho", "Continue move-out inspection") : tr("Kiểm tra & Nghiệm thu kho", "Inspect & Complete Move-out")}</span>
         </button>
       )}
 

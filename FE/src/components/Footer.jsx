@@ -218,12 +218,12 @@ function Footer() {
             <div className="mt-4 flex flex-col gap-2">
               <div className="inline-flex items-center gap-2 rounded-lg border border-blue-200/80 bg-blue-50/70 px-2.5 py-1.5 text-[11px] font-semibold text-blue-800 dark:border-blue-900/70 dark:bg-blue-950/40 dark:text-blue-300">
                 <QrCode className="h-3.5 w-3.5 shrink-0 text-blue-600 dark:text-blue-400" aria-hidden="true" />
-                <span>VietQR Ready</span>
+                <span>{isVi ? "Hỗ trợ VietQR" : "VietQR Ready"}</span>
               </div>
 
               <div className="inline-flex items-center gap-2 rounded-lg border border-emerald-200/80 bg-emerald-50/70 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-800 dark:border-emerald-900/70 dark:bg-emerald-950/40 dark:text-emerald-300">
                 <KeyRound className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
-                <span>24/7 PIN Keyless</span>
+                <span>{isVi ? "Mở PIN 24/7" : "24/7 PIN Keyless"}</span>
               </div>
             </div>
           </div>

@@ -43,7 +43,7 @@ function ManagementShell() {
   );
 
   return (
-    <div className={`admin-shell ${isAdminView ? "admin-reference" : ""} relative flex min-h-screen bg-white dark:bg-zinc-950 text-[#0b1c30] dark:text-zinc-100`}>
+    <div className={`admin-shell ${isAdminView ? "admin-reference" : ""} relative flex min-h-screen w-full overflow-x-clip bg-white dark:bg-zinc-950 text-[#0b1c30] dark:text-zinc-100`}>
       <AdminSidebar
         navGroups={sidebarNav}
         activeId={activeId}
@@ -54,7 +54,7 @@ function ManagementShell() {
         collapsed={sidebarCollapsed}
         onToggleCollapse={toggleSidebarCollapsed}
       />
-      <div className="flex min-w-0 flex-1 flex-col w-full">
+      <div className="flex min-w-0 flex-1 flex-col w-full overflow-x-clip">
         <AdminTopbar
           profile={profile}
           navGroups={sidebarNav}
@@ -64,7 +64,7 @@ function ManagementShell() {
           onToggleMobileSidebar={() => setMobileSidebarOpen((prev) => !prev)}
         />
         {showFacilitySwitcher && <FacilitySwitcher />}
-        <main id="admin-content" className="admin-content min-w-0 flex-1 w-full px-4 py-6 lg:px-8 lg:py-8">
+        <main id="admin-content" className="admin-content min-w-0 flex-1 w-full overflow-x-clip px-4 py-6 lg:px-8 lg:py-8">
           <Outlet />
         </main>
       </div>

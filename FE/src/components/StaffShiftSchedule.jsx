@@ -59,11 +59,11 @@ function formatTime(isoString) {
   });
 }
 
-function formatDateTimeLocal(isoString) {
+function formatDateTimeLocal(isoString, isVi = true) {
   if (!isoString) return "—";
   const d = new Date(isoString);
   if (Number.isNaN(d.getTime())) return isoString;
-  return d.toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" });
+  return d.toLocaleString(isVi ? "vi-VN" : "en-US", { dateStyle: "short", timeStyle: "short" });
 }
 
 function getShiftDateBlock(isoString, isVi = true) {
@@ -294,8 +294,8 @@ export default function StaffShiftSchedule({ facilityId, timetable = false }) {
               {t("staff_shifts.title", "Lịch trực ca làm việc")}
             </h2>
             {currentUserId > 0 && !timetable && (
-              <span className="rounded-full bg-blue-50 px-2 py-0.5 font-mono text-[10px] font-bold text-blue-700 border border-blue-100">
-                My ID: #{currentUserId}
+              <span className="whitespace-nowrap rounded-full bg-blue-50 px-2 py-0.5 font-mono text-[10px] font-bold text-blue-700 border border-blue-100">
+                {isVi ? "Mã NV" : "My ID"}: #{currentUserId}
               </span>
             )}
           </div>
@@ -544,8 +544,8 @@ export default function StaffShiftSchedule({ facilityId, timetable = false }) {
                           <span className="text-sm font-bold text-slate-900">
                             {formatShiftName(shift.shiftName, isVi)}
                           </span>
-                          <span className="font-mono text-[10px] rounded bg-slate-100 px-1.5 py-0.5 text-slate-500">
-                            Shift #{shift.shiftId}
+                          <span className="font-mono text-[10px] rounded bg-slate-100 px-1.5 py-0.5 text-slate-500 whitespace-nowrap">
+                            {isVi ? "Ca" : "Shift"} #{shift.shiftId}
                           </span>
 
                           {isCurrent ? (
@@ -710,9 +710,9 @@ export default function StaffShiftSchedule({ facilityId, timetable = false }) {
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="font-mono text-[11px] font-bold text-slate-500">
-                        Swap #{sw.id} • {sw.facilityName || `Facility #${sw.facilityId}`}
+                        {isVi ? "Đổi ca" : "Swap"} #{sw.id} • {sw.facilityName || (isVi ? `Cơ sở #${sw.facilityId}` : `Facility #${sw.facilityId}`)}
                       </span>
-                      <span className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${meta.cls}`}>
+                      <span className={`whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${meta.cls}`}>
                         {isVi ? meta.labelVi : meta.labelEn}
                       </span>
                     </div>
@@ -723,10 +723,10 @@ export default function StaffShiftSchedule({ facilityId, timetable = false }) {
                           {sw.requesterEmployeeName} ({sw.requesterEmployeeCode || `#${sw.requesterEmployeeId}`})
                         </div>
                         <div className="font-bold text-blue-800 mt-0.5">
-                          {sw.requesterShiftName || `Shift #${sw.requesterShiftId}`}
+                          {sw.requesterShiftName || `${isVi ? "Ca" : "Shift"} #${sw.requesterShiftId}`}
                         </div>
                         <div className="text-[11px] text-slate-500">
-                          {formatDateTimeLocal(sw.requesterShiftStartsAt)}
+                          {formatDateTimeLocal(sw.requesterShiftStartsAt, isVi)}
                         </div>
                       </div>
 
@@ -737,10 +737,10 @@ export default function StaffShiftSchedule({ facilityId, timetable = false }) {
                           {sw.targetEmployeeName} ({sw.targetEmployeeCode || `#${sw.targetEmployeeId}`})
                         </div>
                         <div className="font-bold text-emerald-800 mt-0.5">
-                          {sw.targetShiftName || `Shift #${sw.targetShiftId}`}
+                          {sw.targetShiftName || `${isVi ? "Ca" : "Shift"} #${sw.targetShiftId}`}
                         </div>
                         <div className="text-[11px] text-slate-500">
-                          {formatDateTimeLocal(sw.targetShiftStartsAt)}
+                          {formatDateTimeLocal(sw.targetShiftStartsAt, isVi)}
                         </div>
                       </div>
                     </div>
@@ -849,7 +849,7 @@ export default function StaffShiftSchedule({ facilityId, timetable = false }) {
                 <span className="font-mono text-[11px] text-blue-700">(#{swapModalShift.shiftId})</span>
               </div>
               <div className="text-slate-600 mt-0.5">
-                {formatDateTimeLocal(swapModalShift.startsAt)} ({formatTime(swapModalShift.startsAt)} –{" "}
+                {formatDateTimeLocal(swapModalShift.startsAt, isVi)} ({formatTime(swapModalShift.startsAt)} –{" "}
                 {formatTime(swapModalShift.endsAt)})
               </div>
             </div>
@@ -874,7 +874,7 @@ export default function StaffShiftSchedule({ facilityId, timetable = false }) {
                     value={targetEmployeeId}
                     onChange={(e) => setTargetEmployeeId(e.target.value)}
                     className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-900 focus:border-blue-500 focus:outline-none"
-                    placeholder="VD: 21"
+                    placeholder={isVi ? "VD: 21" : "e.g., 21"}
                   />
                 </label>
 
@@ -889,7 +889,7 @@ export default function StaffShiftSchedule({ facilityId, timetable = false }) {
                     value={targetShiftId}
                     onChange={(e) => setTargetShiftId(e.target.value)}
                     className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-900 focus:border-blue-500 focus:outline-none"
-                    placeholder="VD: 101"
+                    placeholder={isVi ? "VD: 101" : "e.g., 101"}
                   />
                 </label>
               </div>

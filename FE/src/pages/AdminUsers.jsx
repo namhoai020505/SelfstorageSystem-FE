@@ -36,32 +36,58 @@ const initialFilters = {
   PageSize: PAGINATION.DEFAULT_PAGE_SIZE,
 };
 
-const labelFor = (options, value) => options.find(([key]) => key === value)?.[1] || value || "—";
-const dateFormat = new Intl.DateTimeFormat("en-US", { dateStyle: "short", timeStyle: "short" });
-const formatDate = (value) => {
-  if (!value) return "—";
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "—" : dateFormat.format(date);
-};
-
-const ROLE_PILLS = [
-  { id: "", label: "All Accounts" },
-  { id: USER_ROLES.SYSTEM_ADMINISTRATOR, label: "Admin" },
-  { id: USER_ROLES.BUSINESS_OPERATIONS_MANAGER, label: "Business Operations" },
-  { id: USER_ROLES.FACILITY_MANAGER, label: "Facility Manager" },
-  { id: USER_ROLES.FACILITY_STAFF, label: "Facility Staff" },
-  { id: USER_ROLES.CUSTOMER, label: "Customer" },
-];
-
-const STATUS_PILLS = [
-  { id: "", label: "All Status" },
-  { id: "active", label: "Active" },
-  { id: "disabled", label: "Disabled" },
-  { id: "locked", label: "Locked" },
-];
-
 export default function AdminUsers() {
-  const { t, translateStatus } = useLanguage();
+  const { t, lang, formatDate, formatCurrency } = useLanguage();
+  const isVi = lang === "vi";
+  const tr = (vi, en) => (isVi ? vi : en);
+
+  const formatDateTime = (value) => {
+    if (!value) return "—";
+    const parsed = new Date(value);
+    return Number.isNaN(parsed.getTime())
+      ? "—"
+      : formatDate(parsed, { dateStyle: "short", timeStyle: "short" });
+  };
+
+  const getRoleLabel = (code) => {
+    const normalized = String(code || "").toLowerCase();
+    const map = {
+      [USER_ROLES.SYSTEM_ADMINISTRATOR]: tr("Quản trị hệ thống", "System Administrator"),
+      [USER_ROLES.BUSINESS_OPERATIONS_MANAGER]: tr("Quản lý vận hành", "Business Operations Manager"),
+      [USER_ROLES.FACILITY_MANAGER]: tr("Quản lý cơ sở", "Facility Manager"),
+      [USER_ROLES.FACILITY_STAFF]: tr("Nhân viên cơ sở", "Facility Staff"),
+      [USER_ROLES.CUSTOMER]: tr("Khách hàng", "Customer"),
+      [USER_ROLES.LEGACY_CUSTOMER]: tr("Khách hàng", "Customer"),
+    };
+    return map[normalized] || roles.find(([key]) => key === code)?.[1] || code || "—";
+  };
+
+  const getStatusLabel = (status) => {
+    const normalized = String(status || "").toLowerCase();
+    const map = {
+      active: tr("Đang hoạt động", "Active"),
+      disabled: tr("Đã vô hiệu hóa", "Disabled"),
+      locked: tr("Đã khóa", "Locked"),
+    };
+    return map[normalized] || statuses.find(([key]) => key === status)?.[1] || status || "—";
+  };
+
+  const rolePills = [
+    { id: "", label: tr("Tất cả tài khoản", "All Accounts") },
+    { id: USER_ROLES.SYSTEM_ADMINISTRATOR, label: tr("Quản trị viên", "Admin") },
+    { id: USER_ROLES.BUSINESS_OPERATIONS_MANAGER, label: tr("Vận hành kinh doanh", "Business Operations") },
+    { id: USER_ROLES.FACILITY_MANAGER, label: tr("Quản lý cơ sở", "Facility Manager") },
+    { id: USER_ROLES.FACILITY_STAFF, label: tr("Nhân viên cơ sở", "Facility Staff") },
+    { id: USER_ROLES.CUSTOMER, label: tr("Khách hàng", "Customer") },
+  ];
+
+  const statusPills = [
+    { id: "", label: tr("Tất cả trạng thái", "All Status") },
+    { id: "active", label: tr("Đang hoạt động", "Active") },
+    { id: "disabled", label: tr("Đã vô hiệu hóa", "Disabled") },
+    { id: "locked", label: tr("Đã khóa", "Locked") },
+  ];
+
   const [filters, setFilters] = useState(initialFilters);
   const [query, setQuery] = useState({ ...initialFilters, PageNumber: 1 });
   const [result, setResult] = useState(null);
@@ -105,7 +131,11 @@ export default function AdminUsers() {
         if (active) setResult({ query, data });
       },
       (err) => {
-        if (active) setResult({ query, error: err.message || "Failed to load user accounts." });
+        if (active)
+          setResult({
+            query,
+            error: err.message || tr("Không thể tải danh sách tài khoản.", "Failed to load user accounts."),
+          });
       }
     );
     return () => {
@@ -121,14 +151,22 @@ export default function AdminUsers() {
     try {
       await adminUserService.updateStatus(user.id, {
         status: nextStatus,
-        reason: `Status switched to ${nextStatus} by Administrator`,
+        reason: tr(
+          `Quản trị viên chuyển trạng thái sang ${getStatusLabel(nextStatus)}`,
+          `Status switched to ${nextStatus} by Administrator`
+        ),
       });
-      setNotice(`User "${user.fullName || user.email}" is now ${nextStatus.toUpperCase()}.`);
+      setNotice(
+        tr(
+          `Tài khoản "${user.fullName || user.email}" hiện đang ở trạng thái ${getStatusLabel(nextStatus)}.`,
+          `User "${user.fullName || user.email}" is now ${getStatusLabel(nextStatus)}.`
+        )
+      );
       setQuery((prev) => ({ ...prev }));
       window.dispatchEvent(new Event("admin-data-changed"));
       setTimeout(() => setNotice(""), 3500);
     } catch (err) {
-      setActionError(err.message || "Failed to update user status.");
+      setActionError(err.message || tr("Không thể cập nhật trạng thái tài khoản.", "Failed to update user status."));
     } finally {
       setStatusUpdatingId(null);
     }
@@ -148,12 +186,17 @@ export default function AdminUsers() {
         assignmentRole,
         startsAt: new Date().toISOString(),
       });
-      setNotice(`Assigned "${user.fullName || user.email}" to facility branch successfully.`);
+      setNotice(
+        tr(
+          `Đã phân công "${user.fullName || user.email}" vào cơ sở thành công.`,
+          `Assigned "${user.fullName || user.email}" to facility branch successfully.`
+        )
+      );
       setQuery((prev) => ({ ...prev }));
       window.dispatchEvent(new Event("admin-data-changed"));
       setTimeout(() => setNotice(""), 3500);
     } catch (err) {
-      setActionError(err.message || "Failed to reassign facility.");
+      setActionError(err.message || tr("Không thể phân công lại cơ sở.", "Failed to reassign facility."));
     } finally {
       setReassigningUserId(null);
     }
@@ -162,29 +205,32 @@ export default function AdminUsers() {
   return (
     <div className="reference-dashboard">
       {/* Top Toolbar */}
-      <div className="reference-toolbar">
+      <div className="reference-toolbar flex flex-wrap items-center justify-between gap-3">
         <div>
-          <div className="flex items-center gap-3">
-            <h1>{t("admin.users_permissions", "Users & Permissions")}</h1>
-            {data && <span className="reference-pill">{data.totalCount} accounts</span>}
+          <div className="flex flex-wrap items-center gap-3">
+            <h1>{tr("Người dùng & Phân quyền", "Users & Permissions")}</h1>
+            {data && (
+              <span className="reference-pill whitespace-nowrap">
+                {tr(`${data.totalCount} tài khoản`, `${data.totalCount} accounts`)}
+              </span>
+            )}
           </div>
-          
         </div>
-        <div className="reference-toolbar-actions">
+        <div className="reference-toolbar-actions flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => setCreateOpen(!createOpen)}
-            className="reference-button-primary"
+            className="reference-button-primary whitespace-nowrap"
           >
-            <UserPlus size={15} /> Add User
+            <UserPlus size={15} /> {tr("Thêm người dùng", "Add User")}
           </button>
           <button
             className="reference-refresh"
             type="button"
             disabled={loading}
             onClick={() => setQuery({ ...query })}
-            aria-label="Refresh data"
-            title="Refresh data"
+            aria-label={tr("Làm mới dữ liệu", "Refresh data")}
+            title={tr("Làm mới dữ liệu", "Refresh data")}
           >
             <RefreshCw size={17} className={loading ? "animate-spin" : ""} />
           </button>
@@ -195,19 +241,19 @@ export default function AdminUsers() {
       {notice && (
         <div
           role="status"
-          className="mb-4 flex items-center gap-2 rounded-lg bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-800 border border-emerald-200"
+          className="mb-4 flex items-center gap-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 px-4 py-3 text-xs font-semibold text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800/60"
         >
-          <CheckCircle2 size={18} className="text-emerald-600" />
+          <CheckCircle2 size={18} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
           <span>{notice}</span>
         </div>
       )}
 
-      {/* {t("common.error", "Lỗi thao tác")} feedback */}
+      {/* Action error feedback */}
       {actionError && (
         <div role="alert" className="reference-error mb-4">
           <AlertTriangle size={20} />
           <div>
-            <strong>{t("common.error", "Lỗi thao tác")}</strong>
+            <strong>{tr("Lỗi thao tác", "Action Error")}</strong>
             <p>{actionError}</p>
           </div>
         </div>
@@ -235,7 +281,7 @@ export default function AdminUsers() {
               <Search size={16} strokeWidth={1.5} />
               <input
                 type="search"
-                placeholder="Instant search name, email, phone..."
+                placeholder={tr("Tìm nhanh tên, email, số điện thoại...", "Instant search name, email, phone...")}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
@@ -244,8 +290,8 @@ export default function AdminUsers() {
             <div className="flex flex-wrap items-center gap-3">
               {/* Facility Dropdown with real branch names */}
               <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold text-slate-500 flex items-center gap-1">
-                  <Building2 size={13} /> Facility:
+                <span className="text-xs font-semibold text-slate-500 dark:text-zinc-400 flex items-center gap-1 whitespace-nowrap">
+                  <Building2 size={13} /> {tr("Cơ sở:", "Facility:")}
                 </span>
                 <SelectDropdown
                   className="reference-select !py-1.5 !text-xs min-w-[210px]"
@@ -256,7 +302,7 @@ export default function AdminUsers() {
                     setQuery((prev) => ({ ...prev, FacilityId: val, PageNumber: 1 }));
                   }}
                 >
-                  <option value="">{t("common.all_facilities", "Tất cả cơ sở")}</option>
+                  <option value="">{tr("Tất cả cơ sở", "All Facilities")}</option>
                   {facilities.map((fac) => (
                     <option key={fac.id} value={fac.id}>
                       {fac.code} — {fac.name}
@@ -267,9 +313,11 @@ export default function AdminUsers() {
 
               {/* Rows per page */}
               <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold text-slate-500">Rows:</span>
+                <span className="text-xs font-semibold text-slate-500 dark:text-zinc-400 whitespace-nowrap">
+                  {tr("Hiển thị:", "Rows:")}
+                </span>
                 <SelectDropdown
-                  className="reference-select !py-1.5 !text-xs w-24"
+                  className="reference-select !py-1.5 !text-xs w-28"
                   value={query.PageSize}
                   onChange={(e) => {
                     const val = Number(e.target.value);
@@ -279,7 +327,7 @@ export default function AdminUsers() {
                 >
                   {[10, 20, 50].map((size) => (
                     <option key={size} value={size}>
-                      {size} rows
+                      {tr(`${size} dòng`, `${size} rows`)}
                     </option>
                   ))}
                 </SelectDropdown>
@@ -288,11 +336,13 @@ export default function AdminUsers() {
           </div>
 
           {/* Row 2: 1-Click Interactive Role Pills & Status Pills */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100">
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100 dark:border-zinc-800">
             {/* Role Pills */}
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-xs font-semibold text-slate-500 mr-1">Role:</span>
-              {ROLE_PILLS.map((pill) => {
+              <span className="text-xs font-semibold text-slate-500 dark:text-zinc-400 mr-1">
+                {tr("Vai trò:", "Role:")}
+              </span>
+              {rolePills.map((pill) => {
                 const isActive = (query.Role || "") === pill.id;
                 return (
                   <button
@@ -302,10 +352,10 @@ export default function AdminUsers() {
                       setFilters((prev) => ({ ...prev, Role: pill.id }));
                       setQuery((prev) => ({ ...prev, Role: pill.id, PageNumber: 1 }));
                     }}
-                    className={`px-3 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer ${
+                    className={`px-3 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer whitespace-nowrap ${
                       isActive
-                        ? "bg-[#111e35] text-white font-semibold shadow-sm"
-                        : "bg-slate-100/90 text-slate-600 hover:bg-slate-200 hover:text-slate-900"
+                        ? "bg-[#111e35] dark:bg-blue-600 text-white font-semibold shadow-sm"
+                        : "bg-slate-100/90 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 hover:bg-slate-200 dark:hover:bg-zinc-700 hover:text-slate-900 dark:hover:text-white"
                     }`}
                   >
                     {pill.label}
@@ -316,8 +366,10 @@ export default function AdminUsers() {
 
             {/* Status Pills */}
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-xs font-semibold text-slate-500 mr-1">Status:</span>
-              {STATUS_PILLS.map((pill) => {
+              <span className="text-xs font-semibold text-slate-500 dark:text-zinc-400 mr-1">
+                {tr("Trạng thái:", "Status:")}
+              </span>
+              {statusPills.map((pill) => {
                 const isActive = (query.Status || "") === pill.id;
                 return (
                   <button
@@ -327,10 +379,10 @@ export default function AdminUsers() {
                       setFilters((prev) => ({ ...prev, Status: pill.id }));
                       setQuery((prev) => ({ ...prev, Status: pill.id, PageNumber: 1 }));
                     }}
-                    className={`px-3 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer ${
+                    className={`px-3 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer whitespace-nowrap ${
                       isActive
-                        ? "bg-[#111e35] text-white font-semibold shadow-sm"
-                        : "bg-slate-100/90 text-slate-600 hover:bg-slate-200 hover:text-slate-900"
+                        ? "bg-[#111e35] dark:bg-blue-600 text-white font-semibold shadow-sm"
+                        : "bg-slate-100/90 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 hover:bg-slate-200 dark:hover:bg-zinc-700 hover:text-slate-900 dark:hover:text-white"
                     }`}
                   >
                     {pill.label}
@@ -344,16 +396,24 @@ export default function AdminUsers() {
 
       {/* Users Table Card */}
       <section aria-busy={loading} className="reference-card reference-table-card">
-        <div className="reference-card-heading">
+        <div className="reference-card-heading flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2>{t("admin.users_permissions", "Danh bạ người dùng")}</h2>
+            <h2>{tr("Danh bạ người dùng", "User Directory")}</h2>
             <p className="reference-muted">
-              {data ? `Total ${data.totalCount} accounts registered in the system.` : "Loading directory..."}
+              {data
+                ? tr(
+                    `Tổng cộng ${data.totalCount} tài khoản đã đăng ký trong hệ thống.`,
+                    `Total ${data.totalCount} accounts registered in the system.`
+                  )
+                : tr("Đang tải danh bạ...", "Loading directory...")}
             </p>
           </div>
           {data && (
-            <span className="reference-pill">
-              Page {data.pageNumber} / {Math.max(1, data.totalPages)}
+            <span className="reference-pill whitespace-nowrap">
+              {tr(
+                `Trang ${data.pageNumber} / ${Math.max(1, data.totalPages)}`,
+                `Page ${data.pageNumber} / ${Math.max(1, data.totalPages)}`
+              )}
             </span>
           )}
         </div>
@@ -362,36 +422,36 @@ export default function AdminUsers() {
           <div role="alert" className="reference-error mx-5 my-4">
             <AlertTriangle size={20} />
             <div>
-              <strong>{t("common.error", "Lỗi tải dữ liệu")}</strong>
+              <strong>{tr("Lỗi tải dữ liệu", "Error Loading Data")}</strong>
               <p>{error}</p>
               <button type="button" onClick={() => setQuery({ ...query })}>
-                Retry
+                {tr("Thử lại", "Retry")}
               </button>
             </div>
           </div>
         )}
 
-        <div className="reference-table-scroll">
+        <div className="reference-table-scroll overflow-x-auto">
           <table className="reference-table">
             <thead>
               <tr>
-                <th scope="col">ID</th>
-                <th scope="col">Full Name</th>
-                <th scope="col">Email</th>
-                <th scope="col">Phone</th>
-                <th scope="col">Emp Code</th>
-                <th scope="col">Roles</th>
-                <th scope="col">Assigned Facility</th>
-                <th scope="col">Status</th>
-                <th scope="col">Last Login</th>
-                <th scope="col" className="text-right pr-6">Action</th>
+                <th scope="col" className="whitespace-nowrap">ID</th>
+                <th scope="col" className="whitespace-nowrap">{tr("Họ và tên", "Full Name")}</th>
+                <th scope="col" className="whitespace-nowrap">Email</th>
+                <th scope="col" className="whitespace-nowrap">{tr("Số điện thoại", "Phone")}</th>
+                <th scope="col" className="whitespace-nowrap">{tr("Mã NV", "Emp Code")}</th>
+                <th scope="col" className="whitespace-nowrap">{tr("Vai trò", "Roles")}</th>
+                <th scope="col" className="whitespace-nowrap">{tr("Cơ sở phân công", "Assigned Facility")}</th>
+                <th scope="col" className="whitespace-nowrap">{tr("Trạng thái", "Status")}</th>
+                <th scope="col" className="whitespace-nowrap">{tr("Đăng nhập gần nhất", "Last Login")}</th>
+                <th scope="col" className="text-right pr-6 whitespace-nowrap">{tr("Thao tác", "Action")}</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
                   <td colSpan={10} className="py-12 text-center text-xs text-[#767679]">
-                    Loading user directory...
+                    {tr("Đang tải danh sách người dùng...", "Loading user directory...")}
                   </td>
                 </tr>
               ) : !data || data.items.length === 0 ? (
@@ -399,8 +459,12 @@ export default function AdminUsers() {
                   <td colSpan={10} className="py-12 text-center">
                     <div className="admin-empty py-4">
                       <Users size={32} className="mx-auto text-slate-400 mb-2" />
-                      <strong className="block text-sm text-[#14121b]">No matching user accounts</strong>
-                      <p className="text-xs text-[#767679] mt-1">Try adjusting keywords or filter parameters.</p>
+                      <strong className="block text-sm text-[#14121b] dark:text-zinc-100">
+                        {tr("Không tìm thấy tài khoản phù hợp", "No matching user accounts")}
+                      </strong>
+                      <p className="text-xs text-[#767679] dark:text-zinc-400 mt-1">
+                        {tr("Hãy thử thay đổi từ khóa hoặc bộ lọc tìm kiếm.", "Try adjusting keywords or filter parameters.")}
+                      </p>
                     </div>
                   </td>
                 </tr>
@@ -409,17 +473,17 @@ export default function AdminUsers() {
                   const isStaffOrManager = hasAnyRole(user.roles || [], [...STAFF_ROLES, ...MANAGER_ROLES]);
                   return (
                     <tr key={user.id}>
-                      <td>
-                        <span className="font-mono text-xs text-slate-500">#{user.id}</span>
+                      <td className="whitespace-nowrap">
+                        <span className="font-mono text-xs text-slate-500 dark:text-zinc-400">#{user.id}</span>
                       </td>
                       <td>
-                        <div className="flex items-center gap-2">
-                          <span className="inline-grid h-7 w-7 place-items-center rounded-full bg-slate-200 text-[11px] font-bold text-slate-700">
+                        <div className="flex items-center gap-2 min-w-[140px]">
+                          <span className="inline-grid h-7 w-7 shrink-0 place-items-center rounded-full bg-slate-200 dark:bg-zinc-700 text-[11px] font-bold text-slate-700 dark:text-zinc-200">
                             {(user.fullName || user.email || "U").charAt(0).toUpperCase()}
                           </span>
                           <Link
                             to={`/admin-users/${encodeURIComponent(user.id)}`}
-                            className="font-semibold text-[#14121b] hover:underline"
+                            className="font-semibold text-[#14121b] dark:text-zinc-100 hover:underline"
                           >
                             {user.fullName || "—"}
                           </Link>
@@ -428,19 +492,19 @@ export default function AdminUsers() {
                       <td>
                         <span className="font-mono text-xs">{user.email}</span>
                       </td>
-                      <td>{user.phoneNumber || "—"}</td>
-                      <td>
+                      <td className="whitespace-nowrap">{user.phoneNumber || "—"}</td>
+                      <td className="whitespace-nowrap">
                         {user.employeeCode ? (
-                          <span className="font-mono text-xs font-semibold px-2 py-0.5 rounded bg-slate-100">
+                          <span className="font-mono text-xs font-semibold px-2 py-0.5 rounded bg-slate-100 dark:bg-zinc-800 dark:text-zinc-200">
                             {user.employeeCode}
                           </span>
                         ) : (
                           "—"
                         )}
                       </td>
-                      <td>
-                        <span className="reference-pill !py-0.5 !px-2.5 !text-[10px]">
-                          {user.roles?.map((r) => labelFor(roles, r)).join(", ") || "—"}
+                      <td className="whitespace-nowrap">
+                        <span className="reference-pill !py-0.5 !px-2.5 !text-[10px] whitespace-nowrap">
+                          {user.roles?.map((r) => getRoleLabel(r)).join(", ") || "—"}
                         </span>
                       </td>
                       <td className="max-w-[220px]">
@@ -468,18 +532,22 @@ export default function AdminUsers() {
                           <span className="text-xs text-slate-400 dark:text-zinc-500">—</span>
                         )}
                       </td>
-                      <td>
+                      <td className="whitespace-nowrap">
                         <button
                           type="button"
                           onClick={() => handleToggleUserStatus(user)}
                           disabled={statusUpdatingId === user.id}
-                          title={`Click to ${user.status === "active" ? "disable" : "activate"} user account`}
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer border ${
+                          title={
                             user.status === "active"
-                              ? "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100"
+                              ? tr("Nhấn để vô hiệu hóa tài khoản", "Click to disable user account")
+                              : tr("Nhấn để kích hoạt tài khoản", "Click to activate user account")
+                          }
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer border whitespace-nowrap ${
+                            user.status === "active"
+                              ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60 hover:bg-emerald-100"
                               : user.status === "locked"
-                              ? "bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100"
-                              : "bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200"
+                              ? "bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800/60 hover:bg-amber-100"
+                              : "bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 border-slate-200 dark:border-zinc-700 hover:bg-slate-200"
                           }`}
                         >
                           <span
@@ -494,17 +562,19 @@ export default function AdminUsers() {
                           {statusUpdatingId === user.id ? (
                             <RefreshCw size={12} className="animate-spin" />
                           ) : (
-                            <span>{labelFor(statuses, user.status)}</span>
+                            <span>{getStatusLabel(user.status)}</span>
                           )}
                         </button>
                       </td>
-                      <td className="text-xs text-[#767679]">{formatDate(user.lastLoginAt)}</td>
-                      <td className="text-right pr-6">
+                      <td className="text-xs text-[#767679] dark:text-zinc-400 whitespace-nowrap">
+                        {formatDateTime(user.lastLoginAt)}
+                      </td>
+                      <td className="text-right pr-6 whitespace-nowrap">
                         <Link
                           to={`/admin-users/${encodeURIComponent(user.id)}`}
-                          className="reference-button-secondary !py-1 !px-3 !text-[11px]"
+                          className="reference-button-secondary !py-1 !px-3 !text-[11px] whitespace-nowrap"
                         >
-                          Details <ArrowRight size={12} />
+                          {tr("Chi tiết", "Details")} <ArrowRight size={12} />
                         </Link>
                       </td>
                     </tr>
@@ -517,28 +587,31 @@ export default function AdminUsers() {
 
         {/* Pagination matching Dashboard */}
         {data && (
-          <div className="reference-pagination">
+          <div className="reference-pagination flex flex-wrap items-center justify-between gap-3">
             <span>
               {data.totalCount === 0
-                ? "0 accounts"
-                : `Showing page ${data.pageNumber} of ${Math.max(1, data.totalPages)} (Total ${data.totalCount} accounts)`}
+                ? tr("0 tài khoản", "0 accounts")
+                : tr(
+                    `Đang hiển thị trang ${data.pageNumber} / ${Math.max(1, data.totalPages)} (Tổng ${data.totalCount} tài khoản)`,
+                    `Showing page ${data.pageNumber} of ${Math.max(1, data.totalPages)} (Total ${data.totalCount} accounts)`
+                  )}
             </span>
             <div className="reference-pagination-buttons">
               <button
                 type="button"
                 disabled={!data.hasPreviousPage || query.PageNumber <= 1}
                 onClick={() => setQuery({ ...query, PageNumber: query.PageNumber - 1 })}
-                className="reference-button-secondary !py-1 !px-3 !text-xs"
+                className="reference-button-secondary !py-1 !px-3 !text-xs whitespace-nowrap"
               >
-                <ChevronLeft size={14} /> Previous
+                <ChevronLeft size={14} /> {tr("Trước", "Previous")}
               </button>
               <button
                 type="button"
                 disabled={!data.hasNextPage}
                 onClick={() => setQuery({ ...query, PageNumber: query.PageNumber + 1 })}
-                className="reference-button-secondary !py-1 !px-3 !text-xs"
+                className="reference-button-secondary !py-1 !px-3 !text-xs whitespace-nowrap"
               >
-                Next <ChevronRight size={14} />
+                {tr("Sau", "Next")} <ChevronRight size={14} />
               </button>
             </div>
           </div>

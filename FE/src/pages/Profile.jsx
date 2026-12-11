@@ -314,14 +314,14 @@ export default function Profile() {
 
       <main className="mx-auto max-w-2xl px-4 py-8 space-y-6">
         {/* TOP BAR / NAVIGATION */}
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <Link
             to={backLink.to}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 shadow-2xs hover:bg-slate-50 transition"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 shadow-2xs hover:bg-slate-50 transition"
           >
             {backLink.label}
           </Link>
-          <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-bold border ${roleBadge.bg}`}>
+          <span className={`inline-flex items-center whitespace-nowrap px-3 py-1 rounded-full text-xs font-bold border ${roleBadge.bg}`}>
             {roleBadge.label}
           </span>
         </div>
@@ -457,7 +457,7 @@ export default function Profile() {
                     {isVi ? "Cơ sở trực thuộc / phụ trách" : "Assigned Facility"}
                   </span>
                   <span className="font-bold text-slate-900 mt-0.5 block truncate">
-                    {profile?.assignedFacilityName || "Kho Thủ Đức - Three Knight Hồ Chí Minh"}
+                    {profile?.assignedFacilityName || (isVi ? "Kho Thủ Đức - Three Knight Hồ Chí Minh" : "Thu Duc Facility - Three Knight HCMC")}
                   </span>
                 </div>
 
@@ -601,7 +601,7 @@ export default function Profile() {
                       required
                       value={form.phoneNumber}
                       onChange={(e) => setForm({ ...form, phoneNumber: e.target.value })}
-                      placeholder="VD: 0909876543"
+                      placeholder={isVi ? "VD: 0909876543" : "e.g. 0909876543"}
                     />
                   </label>
                 )}
@@ -707,7 +707,7 @@ export default function Profile() {
                         className={inputStyle}
                         value={form.emergencyContactPhone}
                         onChange={(e) => setForm({ ...form, emergencyContactPhone: e.target.value })}
-                        placeholder="VD: 0987654321"
+                        placeholder={isVi ? "VD: 0987654321" : "e.g. 0987654321"}
                       />
                     </label>
                   </div>
@@ -750,7 +750,7 @@ export default function Profile() {
                           className={inputStyle}
                           value={form.taxId}
                           onChange={(e) => setForm({ ...form, taxId: e.target.value })}
-                          placeholder="VD: 0312345678"
+                          placeholder={isVi ? "VD: 0312345678" : "e.g. 0312345678"}
                         />
                       </label>
 

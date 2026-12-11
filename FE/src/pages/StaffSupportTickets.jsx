@@ -11,7 +11,31 @@ import { TICKET_STATUS_LIST } from "../constants/ticketConstants";
 import { useLanguage } from "../context/LanguageContext";
 
 export default function StaffSupportTickets() {
-  const { t, translateStatus, formatDate } = useLanguage();
+  const { t, translateStatus, formatDate, lang } = useLanguage();
+  const isVi = lang === "vi";
+  const tr = (vi, en) => (isVi ? vi : en);
+  const formatCategory = (cat) => {
+    switch (String(cat || "").toLowerCase()) {
+      case "cleaning": return tr("Vệ sinh", "Cleaning");
+      case "maintenance": return tr("Bảo trì", "Maintenance");
+      case "damage": return tr("Hư hỏng / Sự cố", "Damage / Issue");
+      case "access": return tr("Ra vào / Khóa", "Access / Lock");
+      case "billing": return tr("Thanh toán", "Billing");
+      case "transfer": return tr("Chuyển kho", "Unit Transfer");
+      case "other": return tr("Khác", "Other");
+      default: return cat || "—";
+    }
+  };
+  const formatPriority = (p) => {
+    switch (String(p || "").toLowerCase()) {
+      case "urgent": return tr("Khẩn cấp", "Urgent");
+      case "high": return tr("Cao", "High");
+      case "medium":
+      case "normal": return tr("Bình thường", "Normal");
+      case "low": return tr("Thấp", "Low");
+      default: return p || "—";
+    }
+  };
   const location = useLocation();
   const isManagerRoute = location.pathname.startsWith("/manager-");
   const managerFacilityContext = useContext(ManagerFacilityContext);
@@ -102,8 +126,8 @@ export default function StaffSupportTickets() {
         if (active && id === requestId.current) {
           setError(
             err.status === 403
-              ? "Bạn không có quyền xem danh sách ticket này."
-              : err.message || "Không thể tải danh sách ticket."
+              ? tr("Bạn không có quyền xem danh sách ticket này.", "You do not have permission to view these tickets.")
+              : err.message || tr("Không thể tải danh sách ticket.", "Unable to load support tickets.")
           );
         }
       })
@@ -168,8 +192,14 @@ export default function StaffSupportTickets() {
     const isSevere = result?.result === "Severe_Need_Relocation";
     setReportSuccess(
       isSevere
-        ? `Đã gửi báo cáo Ticket ${ticket.ticketNo || `#${ticket.id}`}: Hư hỏng nặng (Severe_Need_Relocation). Yêu cầu đổi ô kho đã được chuyển đến Quản lý cơ sở.`
-        : `Đã gửi báo cáo nghiệm thu hoàn tất (Resolved) cho Ticket ${ticket.ticketNo || `#${ticket.id}`}.`
+        ? tr(
+            `Đã gửi báo cáo Ticket ${ticket.ticketNo || `#${ticket.id}`}: Hư hỏng nặng. Yêu cầu đổi ô kho đã được chuyển đến Quản lý cơ sở.`,
+            `Reported Ticket ${ticket.ticketNo || `#${ticket.id}`}: Severe Damage. Unit relocation request has been forwarded to the Facility Manager.`
+          )
+        : tr(
+            `Đã gửi báo cáo nghiệm thu hoàn tất cho Ticket ${ticket.ticketNo || `#${ticket.id}`}.`,
+            `Resolution report submitted for Ticket ${ticket.ticketNo || `#${ticket.id}`}.`
+          )
     );
     load(query);
   }
@@ -264,7 +294,7 @@ export default function StaffSupportTickets() {
           )}
         </div>
 
-        <section aria-label="Support ticket list" aria-busy={loading} className="mt-5">
+        <section aria-label={tr("Danh sách yêu cầu hỗ trợ", "Support ticket list")} aria-busy={loading} className="mt-5">
           {reportSuccess && (
             <div role="status" className="mb-4 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs font-bold text-emerald-900 shadow-xs">
               <span className="material-symbols-outlined text-[18px] text-emerald-600">verified</span>
@@ -297,6 +327,7 @@ export default function StaffSupportTickets() {
                 {displayTickets.map((ticket) => {
                   const isSevere = ticket.reportResult === "Severe_Need_Relocation" || ticket.evaluationResult === "Severe_Need_Relocation";
                   const isResolved = ticket.reportResult === "Resolved" || ticket.status === "completed" || ticket.status === "resolved";
+                  const isClosed = ticket.status === "closed";
 
                   return (
                     <article
@@ -344,14 +375,14 @@ export default function StaffSupportTickets() {
                           ],
                           [t("common.agreement", "Hợp đồng"), ticket.agreementNo || ticket.agreementId],
                           [t("common.unit", "Ô kho"), ticket.unitCode || ticket.storageUnitId],
-                          [t("table.category", "Danh mục"), ticket.category],
-                          [t("table.priority", "Mức ưu tiên"), ticket.priority],
+                          [t("table.category", tr("Danh mục", "Category")), formatCategory(ticket.category)],
+                          [t("table.priority", tr("Mức ưu tiên", "Priority")), formatPriority(ticket.priority)],
                           [
-                            t("tickets.assigned_staff", "Nhân viên phụ trách"),
+                            t("tickets.assigned_staff", tr("Nhân viên phụ trách", "Assigned Staff")),
                             ticket.assignedEmployeeName ||
                               (ticket.assignedEmployeeId
-                                ? `Staff #${ticket.assignedEmployeeId}`
-                                : t("tickets.not_assigned", "Chưa gán")),
+                                ? `${tr("Nhân viên", "Staff")} #${ticket.assignedEmployeeId}`
+                                : t("tickets.not_assigned", tr("Chưa gán", "Unassigned"))),
                           ],
                           [t("common.date", "Ngày tạo"), formatDate(ticket.createdAt)],
                         ].map(([label, value]) => (
@@ -371,13 +402,13 @@ export default function StaffSupportTickets() {
                         <div className="mt-3 rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs text-rose-950 space-y-1">
                           <div className="flex items-center gap-1.5 font-bold text-rose-800">
                             <span className="material-symbols-outlined text-[16px]">warning</span>
-                            <span>Kết quả: Hư hỏng nặng (Severe_Need_Relocation)</span>
+                            <span>{tr("Kết quả: Hư hỏng nặng (Cần đổi kho)", "Result: Severe Damage (Relocation Needed)")}</span>
                           </div>
                           <p className="text-slate-700">
-                            {ticket.reportNote || ticket.note || ticket.resolution || "Kho hư hỏng nghiêm trọng, yêu cầu đổi kho tương đương."}
+                            {ticket.reportNote || ticket.note || ticket.resolution || tr("Kho hư hỏng nghiêm trọng, yêu cầu đổi kho tương đương.", "Severe unit damage reported; equivalent unit relocation requested.")}
                           </p>
                           <p className="text-[11px] font-semibold text-rose-700">
-                            → Đang chờ Quản lý cơ sở thực hiện đổi ô kho tương đương 0 VNĐ cho khách.
+                            {tr("→ Đang chờ Quản lý cơ sở thực hiện đổi ô kho tương đương miễn phí cho khách.", "→ Awaiting Facility Manager to perform a free equivalent unit relocation.")}
                           </p>
                         </div>
                       )}
@@ -386,10 +417,10 @@ export default function StaffSupportTickets() {
                         <div className="mt-3 rounded-xl bg-emerald-50 border border-emerald-200 p-3 text-xs text-emerald-950 space-y-1">
                           <div className="flex items-center gap-1.5 font-bold text-emerald-800">
                             <span className="material-symbols-outlined text-[16px]">check_circle</span>
-                            <span>Kết quả: Đã giải quyết xong (Resolved)</span>
+                            <span>{tr("Kết quả: Đã giải quyết xong", "Result: Resolved")}</span>
                           </div>
                           <p className="text-slate-700">
-                            {ticket.reportNote || ticket.note || ticket.resolution || "Đã kiểm tra, vệ sinh và sửa chữa hoàn tất."}
+                            {ticket.reportNote || ticket.note || ticket.resolution || tr("Đã kiểm tra, vệ sinh và sửa chữa hoàn tất.", "Inspection, cleaning, and repair completed.")}
                           </p>
                         </div>
                       )}
@@ -398,7 +429,7 @@ export default function StaffSupportTickets() {
                       {Array.isArray(ticket.evidenceUrls) && ticket.evidenceUrls.length > 0 && (
                         <div className="mt-3 border-t border-slate-100 pt-2.5">
                           <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-1.5">
-                            Ảnh chụp nghiệm thu ({ticket.evidenceUrls.length}):
+                            {tr(`Ảnh chụp nghiệm thu (${ticket.evidenceUrls.length}):`, `Inspection photos (${ticket.evidenceUrls.length}):`)}
                           </span>
                           <div className="flex flex-wrap gap-2">
                             {ticket.evidenceUrls.map((url, i) => (
@@ -408,9 +439,9 @@ export default function StaffSupportTickets() {
                                 target="_blank"
                                 rel="noreferrer"
                                 className="h-14 w-14 rounded-lg border border-slate-200 overflow-hidden block hover:opacity-80 transition"
-                                title="Xem ảnh gốc"
+                                title={tr("Xem ảnh gốc", "View full image")}
                               >
-                                <img src={url} alt={`Evidence ${i + 1}`} className="h-full w-full object-cover" />
+                                <img src={url} alt={tr(`Bằng chứng ${i + 1}`, `Evidence ${i + 1}`)} className="h-full w-full object-cover" />
                               </a>
                             ))}
                           </div>
@@ -421,25 +452,25 @@ export default function StaffSupportTickets() {
                       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
                         <span className="text-[11px] font-medium text-slate-500">
                           {isSevere
-                            ? "Đã yêu cầu đổi kho"
+                            ? tr("Đã yêu cầu đổi kho", "Relocation requested")
                             : isResolved
-                            ? "Đã hoàn tất nghiệm thu"
-                            : "Đang chờ bạn xử lý & nghiệm thu"}
+                            ? tr("Đã hoàn tất nghiệm thu", "Inspection resolved")
+                            : tr("Đang chờ bạn xử lý & nghiệm thu", "Awaiting your action & report")}
                         </span>
                         <button
                           type="button"
                           onClick={() => setReportingTicket(ticket)}
-                          className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-900 text-white hover:bg-zinc-800 px-3.5 py-1.5 text-xs font-bold text-white shadow-xs transition"
+                          className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-zinc-900 text-white hover:bg-zinc-800 px-3.5 py-1.5 text-xs font-bold text-white shadow-xs transition"
                         >
                           <span className="material-symbols-outlined text-[16px]">assignment_turned_in</span>
-                          <span>{isResolved || isSevere ? "Báo cáo lại" : "Báo cáo kết quả xử lý"}</span>
+                          <span>{isResolved || isSevere ? tr("Báo cáo lại", "Update Report") : tr("Báo cáo kết quả xử lý", "Submit Report")}</span>
                         </button>
                       </div>
 
                       {/* Mở rộng chi tiết phụ: Trao đổi tin nhắn nội bộ & Đề xuất phụ phí */}
                       <details className="group mt-3 overflow-hidden rounded-xl border border-[#dfe7f5] bg-[#f8faff]">
                         <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 text-xs font-bold text-[#0b1c30] transition hover:bg-[#eef4ff] [&::-webkit-details-marker]:hidden">
-                          <span>{t("tickets.internal_discussion", "Trao đổi nội bộ")}</span>
+                          <span>{t("tickets.internal_discussion", tr("Trao đổi nội bộ", "Internal Discussion"))}</span>
                           <span className="text-xs text-[#58657a] transition-transform duration-200 group-open:rotate-180">▼</span>
                         </summary>
                         <div className="border-t border-[#dfe7f5] bg-white p-3 space-y-3">
@@ -454,14 +485,14 @@ export default function StaffSupportTickets() {
                                 <div className="space-y-2">
                                   <div className="flex items-center justify-between">
                                     <span className="text-[11px] font-bold text-amber-900">
-                                      {t("tickets.propose_charge_title", "Đề xuất phụ phí")}
+                                      {t("tickets.propose_charge_title", tr("Đề xuất phụ phí", "Propose Charge"))}
                                     </span>
                                     <button
                                       type="button"
                                       onClick={() => toggleChargeForm(ticket.id)}
-                                      className="text-[11px] font-semibold text-slate-500 hover:text-slate-800 cursor-pointer"
+                                      className="text-[11px] font-semibold text-slate-500 hover:text-slate-800 cursor-pointer whitespace-nowrap"
                                     >
-                                      ✕ Thu gọn
+                                      ✕ {tr("Thu gọn", "Collapse")}
                                     </button>
                                   </div>
                                   <StaffTicketCharge
@@ -473,10 +504,10 @@ export default function StaffSupportTickets() {
                                 <button
                                   type="button"
                                   onClick={() => toggleChargeForm(ticket.id)}
-                                  className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100/70 px-3 py-1.5 text-xs font-bold text-amber-900 transition shadow-2xs cursor-pointer"
+                                  className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100/70 px-3 py-1.5 text-xs font-bold text-amber-900 transition shadow-2xs cursor-pointer"
                                 >
                                   <span className="material-symbols-outlined text-[15px] text-amber-700">add_circle</span>
-                                  <span>+ Đề xuất thu phụ phí / bồi thường</span>
+                                  <span>{tr("+ Đề xuất thu phụ phí / bồi thường", "+ Propose Extra Charge / Fee")}</span>
                                 </button>
                               )}
                             </div>

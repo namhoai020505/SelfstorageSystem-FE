@@ -1,9 +1,13 @@
 import { useState, useEffect, useRef } from "react";
 import authService from "../api/authService";
+import { useLanguage } from "../context/LanguageContext";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function useForgotPassword({ onResetSuccess } = {}) {
+  const { lang } = useLanguage();
+  const isVi = lang === "vi";
+  const tr = (vi, en) => (isVi ? vi : en);
   const [step, setStep] = useState("email"); // "email" | "reset"
   const [email, setEmail] = useState("");
   const [otpCode, setOtpCode] = useState("");
@@ -57,11 +61,11 @@ export function useForgotPassword({ onResetSuccess } = {}) {
 
     const cleanEmail = email.trim();
     if (!cleanEmail) {
-      setErrorMessage("Vui lòng nhập địa chỉ email.");
+      setErrorMessage(tr("Vui lòng nhập địa chỉ email.", "Please enter your email address."));
       return;
     }
     if (!EMAIL_REGEX.test(cleanEmail)) {
-      setErrorMessage("Địa chỉ email không đúng định dạng.");
+      setErrorMessage(tr("Địa chỉ email không đúng định dạng.", "Invalid email address format."));
       return;
     }
 
@@ -79,11 +83,14 @@ export function useForgotPassword({ onResetSuccess } = {}) {
       setConfirmNewPassword("");
       setSuccessMessage(
         res?.message ||
-          "Nếu email tồn tại và đang hoạt động trong hệ thống, mã OTP đặt lại mật khẩu đã được gửi đến hộp thư của bạn."
+          tr(
+            "Nếu email tồn tại và đang hoạt động trong hệ thống, mã OTP đặt lại mật khẩu đã được gửi đến hộp thư của bạn.",
+            "If this email exists and is active, a password reset OTP has been sent to your inbox."
+          )
       );
       setStep("reset");
     } catch (err) {
-      setErrorMessage(err?.message || "Không thể gửi yêu cầu đặt lại mật khẩu. Vui lòng thử lại.");
+      setErrorMessage(err?.message || tr("Không thể gửi yêu cầu đặt lại mật khẩu. Vui lòng thử lại.", "Unable to send password reset request. Please try again."));
     } finally {
       setRequestLoading(false);
     }
@@ -107,10 +114,10 @@ export function useForgotPassword({ onResetSuccess } = {}) {
       setCooldown(Number.isFinite(nextCooldown) && nextCooldown > 0 ? nextCooldown : 60);
       setExpirationMinutes(Number.isFinite(nextExpiration) && nextExpiration > 0 ? nextExpiration : 10);
       setSuccessMessage(
-        res?.message || "Mã OTP đặt lại mật khẩu mới đã được gửi đến email của bạn."
+        res?.message || tr("Mã OTP đặt lại mật khẩu mới đã được gửi đến email của bạn.", "A new password reset OTP has been sent to your email.")
       );
     } catch (err) {
-      setErrorMessage(err?.message || "Không thể gửi lại mã OTP. Vui lòng thử lại sau.");
+      setErrorMessage(err?.message || tr("Không thể gửi lại mã OTP. Vui lòng thử lại sau.", "Failed to resend OTP. Please try again later."));
     } finally {
       setResendLoading(false);
     }
@@ -125,15 +132,15 @@ export function useForgotPassword({ onResetSuccess } = {}) {
     const cleanOtp = otpCode.trim();
 
     if (!/^\d{6}$/.test(cleanOtp)) {
-      setErrorMessage("Vui lòng nhập đủ mã OTP gồm 6 chữ số.");
+      setErrorMessage(tr("Vui lòng nhập đủ mã OTP gồm 6 chữ số.", "Please enter the complete 6-digit OTP code."));
       return;
     }
     if (!newPassword || newPassword.length < 6) {
-      setErrorMessage("Mật khẩu mới phải có ít nhất 6 ký tự.");
+      setErrorMessage(tr("Mật khẩu mới phải có ít nhất 6 ký tự.", "New password must be at least 6 characters long."));
       return;
     }
     if (newPassword !== confirmNewPassword) {
-      setErrorMessage("Mật khẩu xác nhận không khớp với mật khẩu mới.");
+      setErrorMessage(tr("Mật khẩu xác nhận không khớp với mật khẩu mới.", "Confirmation password does not match the new password."));
       return;
     }
 
@@ -148,7 +155,7 @@ export function useForgotPassword({ onResetSuccess } = {}) {
       const successMsg =
         (typeof res?.data === "string" && res.data) ||
         res?.message ||
-        "Đặt lại mật khẩu thành công. Vui lòng đăng nhập bằng mật khẩu mới.";
+        tr("Đặt lại mật khẩu thành công. Vui lòng đăng nhập bằng mật khẩu mới.", "Password reset successful. Please sign in with your new password.");
 
       setOtpCode("");
       setNewPassword("");
@@ -157,7 +164,7 @@ export function useForgotPassword({ onResetSuccess } = {}) {
       setSuccessMessage(successMsg);
       onResetSuccess?.(cleanEmail, successMsg);
     } catch (err) {
-      setErrorMessage(err?.message || "Đặt lại mật khẩu thất bại. Vui lòng kiểm tra lại mã OTP.");
+      setErrorMessage(err?.message || tr("Đặt lại mật khẩu thất bại. Vui lòng kiểm tra lại mã OTP.", "Password reset failed. Please verify your OTP code."));
     } finally {
       setResetLoading(false);
     }
