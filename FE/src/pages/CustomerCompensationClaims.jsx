@@ -397,7 +397,7 @@ export default function CustomerCompensationClaims() {
 
                 {/* Offset Consent Banner */}
                 {selectedClaim.offsetConsentStatus === "pending_customer_consent" && (
-                  <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-950 space-y-2.5">
+                  <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-950 space-y-2.5 dark:border-amber-700/60 dark:bg-amber-950/35 dark:text-amber-100">
                     <p className="font-bold text-sm">Cần xác nhận đồng thuận cấn trừ công nợ</p>
                     <p className="text-xs leading-relaxed">
                       Quản lý cơ sở đề xuất cấn trừ{" "}
@@ -437,7 +437,7 @@ export default function CustomerCompensationClaims() {
                 )}
 
                 {(selectedClaim.status === "partially_settled" || selectedClaim.status === "settled") && (
-                  <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-emerald-950 space-y-1">
+                  <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-emerald-950 space-y-1 dark:border-emerald-800/60 dark:bg-emerald-950/35 dark:text-emerald-100">
                     <p className="font-bold">Thông tin chi trả bồi thường</p>
                     <p>Mã giao dịch / UNC: <strong className="font-mono">{selectedClaim.payoutReference || "—"}</strong></p>
                     {selectedClaim.payoutPaidAt && (

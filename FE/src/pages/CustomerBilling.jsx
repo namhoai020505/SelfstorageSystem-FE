@@ -104,7 +104,7 @@ function CustomerBilling() {
             </div>
           </div>
 
-          <div className="mt-4 flex flex-wrap items-center gap-1.5 rounded-[10px] bg-[#eef4ff] p-1 w-fit">
+          <div className="mt-4 flex flex-wrap items-center gap-1.5 rounded-[10px] bg-[#eef4ff] p-1 w-fit dark:bg-zinc-800/90">
             {invoiceTabs.map((tab) => {
               const count = tabCounts?.[tab.id] ?? 0;
               const isActive = activeTab === tab.id;
@@ -121,18 +121,18 @@ function CustomerBilling() {
                 <button
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`inline-flex items-center gap-1.5 rounded-[8px] px-3 py-1.5 text-[12px] font-semibold transition ${
+                  className={`inline-flex items-center gap-1.5 rounded-[8px] px-3 py-1.5 text-[12px] font-semibold transition cursor-pointer ${
                     isActive
-                      ? "bg-[#0b1c30] text-white shadow-sm"
-                      : "text-[#58657a] hover:text-[#0b1c30]"
+                      ? "bg-[#0b1c30] text-white shadow-sm dark:bg-zinc-100 dark:text-zinc-900"
+                      : "text-[#58657a] hover:text-[#0b1c30] dark:text-zinc-400 dark:hover:text-zinc-100"
                   }`}
                 >
                   <span>{label}</span>
                   <span
-                    className={`rounded-full px-1.5 py-0.2 text-[10px] font-bold ${
+                    className={`rounded-full px-1.5 py-0.2 text-[10px] font-bold tabular-nums ${
                       isActive
-                        ? "bg-white/20 text-white"
-                        : "bg-[#dfe7f5] text-[#58657a]"
+                        ? "bg-white/20 text-white dark:bg-zinc-900/15 dark:text-zinc-900"
+                        : "bg-[#dfe7f5] text-[#58657a] dark:bg-zinc-700 dark:text-zinc-200"
                     }`}
                   >
                     {count}

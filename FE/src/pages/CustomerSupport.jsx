@@ -92,10 +92,10 @@ function CustomerSupport() {
       <Header active="support" />
 
       <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-6 lg:px-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#0b1c30] px-6 py-5 text-white shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#0b1c30] px-6 py-5 text-white shadow-sm dark:border dark:border-zinc-800 dark:bg-zinc-900">
           <div>
-            <div className="flex items-center gap-2 text-xs font-semibold text-[#8f9cbd]">
-              <span className="material-symbols-outlined text-[15px] text-zinc-900 dark:text-zinc-100">support_agent</span>
+            <div className="flex items-center gap-2 text-xs font-semibold text-[#8f9cbd] dark:text-zinc-400">
+              <span className="material-symbols-outlined text-[15px] text-blue-300 dark:text-blue-400">support_agent</span>
               {facilityName || t("nav.support", "Support")}
             </div>
             <h1 className="mt-1 text-2xl font-black tracking-tight">{t("support.title", "Support Tickets")}</h1>
@@ -189,7 +189,7 @@ function CustomerSupport() {
                 <button
                   type="button"
                   onClick={() => navigate("/compensation-claims")}
-                  className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-900 hover:bg-amber-100 cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-900 hover:bg-amber-100 dark:border-amber-700/60 dark:bg-amber-950/40 dark:text-amber-200 dark:hover:bg-amber-900/50 cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-[14px]">gavel</span>
                   Yêu cầu bồi thường hàng hóa
@@ -324,13 +324,15 @@ function CustomerSupport() {
                 <h2 className="text-base font-bold text-[#0b1c30]">{t("support.my_tickets", "My Tickets")}</h2>
               </div>
 
-              <div className="inline-flex rounded-xl bg-[#f0f4fc] p-1 border border-[#e2eaf8]">
+              <div className="inline-flex rounded-xl bg-[#f0f4fc] p-1 border border-[#e2eaf8] dark:border-zinc-700 dark:bg-zinc-800/90">
                 {ticketTabs.map((tab) => (
                   <button
                     key={tab.id}
                     onClick={() => setActiveTicketTab(tab.id)}
-                    className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
-                      activeTicketTab === tab.id ? "bg-[#0b1c30] text-white shadow-xs" : "text-[#58657a] hover:text-[#0b1c30]"
+                    className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
+                      activeTicketTab === tab.id
+                        ? "bg-[#0b1c30] text-white shadow-xs dark:bg-zinc-100 dark:text-zinc-900"
+                        : "text-[#58657a] hover:text-[#0b1c30] dark:text-zinc-400 dark:hover:text-zinc-100"
                     }`}
                   >
                     {tab.label}
@@ -365,10 +367,10 @@ function CustomerSupport() {
                         <span
                           className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold shrink-0 ${
                             ticket.status === "pending"
-                              ? "bg-[#fffcf5] text-[#b54708] border border-[#fedf89]"
+                              ? "bg-[#fffcf5] text-[#b54708] border border-[#fedf89] dark:border-amber-800/60 dark:bg-amber-950/50 dark:text-amber-300"
                               : ticket.status === "assigned"
-                              ? "bg-[#0b1c30] text-white"
-                              : "bg-[#ecfdf3] text-[#027a48] border border-[#abefc6]"
+                              ? "bg-[#0b1c30] text-white dark:border dark:border-blue-800/60 dark:bg-blue-950/60 dark:text-blue-200"
+                              : "bg-[#ecfdf3] text-[#027a48] border border-[#abefc6] dark:border-emerald-800/60 dark:bg-emerald-950/50 dark:text-emerald-300"
                           }`}
                         >
                           <span
@@ -376,7 +378,7 @@ function CustomerSupport() {
                               ticket.status === "pending"
                                 ? "bg-[#f79009] animate-pulse"
                                 : ticket.status === "assigned"
-                                ? "bg-white"
+                                ? "bg-white dark:bg-blue-400"
                                 : "bg-[#12b76a]"
                             }`}
                           />
@@ -390,7 +392,7 @@ function CustomerSupport() {
                     <button
                       type="button"
                       onClick={() => setDetailTicketId(ticket.id)}
-                      className="inline-flex h-8 shrink-0 items-center justify-center gap-1 rounded-xl border border-[#dfe7f5] bg-white px-3 text-xs font-semibold text-zinc-900 dark:text-zinc-100 shadow-xs transition hover:bg-[#f0f5ff] hover:border-[#b9ccf0]"
+                      className="inline-flex h-8 shrink-0 items-center justify-center gap-1 rounded-xl border border-[#dfe7f5] bg-white px-3 text-xs font-semibold text-zinc-900 shadow-xs transition hover:bg-[#f0f5ff] hover:border-[#b9ccf0] dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700 cursor-pointer"
                     >
                       <span className="material-symbols-outlined text-[15px]">visibility</span>
                       {t("common.details", "Details")}
