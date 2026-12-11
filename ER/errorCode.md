@@ -35,3 +35,19 @@
 - **Nguyên nhân:** Hệ thống phân ca (`ManagerShifts.jsx` và `StaffShiftSchedule.jsx`) lưu giờ bắt đầu/kết thúc ca trực theo dạng giờ mặt đồng hồ với offset `+00:00` (`Date.UTC(year, month - 1, day, startHour, 0)` — ví dụ `Afternoon Shift` `14:00 – 22:00` được lưu thành `2026-12-10T14:00:00+00:00` đến `2026-12-10T22:00:00+00:00`) và đọc lại bằng `timeZone: "UTC"`. Khi `ShiftCoverageNotice.jsx` format bằng `timeZone: "Asia/Ho_Chi_Minh"`, trình duyệt cộng thêm `+7` tiếng biến `14:00 – 22:00` thành `21:00 – 05:00`.
 - **Cách phòng tránh:**
   - Với dữ liệu `staff_shifts` (`startsAt`, `endsAt`), luôn trích trực tiếp `HH:mm` trên chuỗi ISO (hoặc format với `timeZone: "UTC"` như `ManagerShifts.jsx` & `StaffShiftSchedule.jsx`), tuyệt đối không truyền `Asia/Ho_Chi_Minh` lần thứ hai.
+
+---
+
+## 5. Deep-link thông báo điều hướng sai route RBAC giữa 5 vai trò
+- **Vị trí:** `FE/src/constants/notificationConstants.js`
+- **Nguyên nhân:** Gộp chung nhánh `else` cho các vai trò nội bộ (`!isCustomer && !isManager`) khiến `facility_staff` bấm thông báo chính sách bị đẩy sang `/ops-policies`, hoặc `system_administrator` bấm thông báo hệ thống bị đẩy sang `/manager-*` — đều bị `RequireAuth` chặn và redirect.
+- **Cách phòng tránh:**
+  - Mọi hàm điều hướng dùng chung cho toàn hệ thống phải kiểm tra tường minh đủ 5 nhóm role (`ADMIN_ROLES`, `OPERATIONS_ROLES`, `MANAGER_ROLES`, `STAFF_ROLES`, `CUSTOMER_ROLES`) đối chiếu với bảng `allowedRoles` trong `FE/src/routes/AppRoutes.jsx`.
+
+---
+
+## 6. Modal mới có `dark:bg-[#18181B]` ở khung ngoài nhưng thiếu `.dark` cho chữ và ô nhập bên trong
+- **Vị trí:** Các modal portal (`StaffAgreementStoredItemsModal.jsx`, `CustomerStoragePass.jsx`, `CustomerCompensationClaims.jsx`, `StaffCompensationClaimsPanel.jsx`)
+- **Nguyên nhân:** Khung ngoài modal đổi sang nền tối `#18181B` khi bật Night Shift (`.dark`), nhưng các thẻ `<h3>`, `<label>`, `<input className="bg-white text-slate-900">`, hoặc nút `bg-zinc-900` bên trong vẫn giữ màu chữ tối/nền tối cố định làm mất tương phản.
+- **Cách phòng tránh:**
+  - Theo `.impeccable/design.json`, mọi modal `createPortal` khi thêm `dark:bg-[#18181B]` bắt buộc kiểm tra đủ 4 thành phần bên trong: tiêu đề (`dark:text-zinc-100`), nhãn phụ (`dark:text-zinc-400`), ô nhập (`dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100`), và nút chính (`dark:bg-zinc-100 dark:text-zinc-900`), đồng thời hỗ trợ phím `Escape` để đóng modal.

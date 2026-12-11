@@ -81,6 +81,17 @@ export default function CustomerCompensationClaims() {
     loadClaims();
   }, [loadClaims]);
 
+  useEffect(() => {
+    if (!createOpen && !consentModal) return;
+    const handleKeyDown = (e) => {
+      if (e.key !== "Escape") return;
+      if (consentModal && !consentSaving) setConsentModal(null);
+      else if (createOpen && !submitting) setCreateOpen(false);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [createOpen, submitting, consentModal, consentSaving]);
+
   const openClaimDetail = async (id) => {
     setDetailLoading(true);
     try {
@@ -619,7 +630,7 @@ export default function CustomerCompensationClaims() {
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder="VD: Hư hỏng hàng hóa do dột mái kho"
-                    className="mt-1 w-full rounded-xl border border-zinc-200 px-3 py-2"
+                    className="mt-1 w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-zinc-900 outline-none focus:border-blue-500 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                   />
                 </label>
 
@@ -630,7 +641,7 @@ export default function CustomerCompensationClaims() {
                     rows="3"
                     value={incidentDescription}
                     onChange={(e) => setIncidentDescription(e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-zinc-200 px-3 py-2"
+                    className="mt-1 w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-zinc-900 outline-none focus:border-blue-500 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                   />
                 </label>
 
@@ -641,7 +652,7 @@ export default function CustomerCompensationClaims() {
                       type="datetime-local"
                       value={incidentOccurredAt}
                       onChange={(e) => setIncidentOccurredAt(e.target.value)}
-                      className="mt-1 w-full rounded-xl border border-zinc-200 px-3 py-2"
+                      className="mt-1 w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-zinc-900 outline-none focus:border-blue-500 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                     />
                   </label>
                   <label className="block">
@@ -652,20 +663,20 @@ export default function CustomerCompensationClaims() {
                       value={requestedAmount}
                       onChange={(e) => setRequestedAmount(e.target.value)}
                       placeholder="Để trống nếu chưa tự định giá"
-                      className="mt-1 w-full rounded-xl border border-zinc-200 px-3 py-2"
+                      className="mt-1 w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 tabular-nums text-zinc-900 outline-none focus:border-blue-500 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                     />
                   </label>
                 </div>
 
                 {/* Stored items selection (allows unverified) */}
                 {storedItems.length > 0 && (
-                  <div className="rounded-xl border border-zinc-200 p-3 space-y-2">
+                  <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 p-3 space-y-2">
                     <p className="font-bold">Chọn hàng đã khai báo bị ảnh hưởng (cho phép chọn cả món chưa xác minh)</p>
                     <div className="max-h-40 overflow-y-auto space-y-1.5">
                       {storedItems.map((it) => {
                         const checked = Boolean(selectedItemIds[it.id]);
                         return (
-                          <div key={it.id} className="rounded-lg border border-zinc-100 p-2 space-y-1.5">
+                          <div key={it.id} className="rounded-lg border border-zinc-100 dark:border-zinc-800 p-2 space-y-1.5">
                             <label className="flex items-center justify-between gap-2 cursor-pointer">
                               <span className="flex items-center gap-2">
                                 <input
@@ -679,8 +690,8 @@ export default function CustomerCompensationClaims() {
                               </span>
                               <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
                                 it.verificationStatus === "verified"
-                                  ? "bg-emerald-100 text-emerald-800"
-                                  : "bg-amber-100 text-amber-800"
+                                  ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
+                                  : "bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300"
                               }`}>
                                 {it.verificationStatus === "verified" ? "Đã xác minh" : "Chưa xác minh"}
                               </span>
@@ -698,7 +709,7 @@ export default function CustomerCompensationClaims() {
                                       [it.id]: { ...prev[it.id], quantityClaimed: e.target.value },
                                     }))
                                   }
-                                  className="rounded-lg border border-zinc-200 px-2 py-1"
+                                  className="rounded-lg border border-zinc-200 bg-white px-2 py-1 tabular-nums text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                                 />
                                 <input
                                   type="text"
@@ -710,7 +721,7 @@ export default function CustomerCompensationClaims() {
                                       [it.id]: { ...prev[it.id], damageDescription: e.target.value },
                                     }))
                                   }
-                                  className="rounded-lg border border-zinc-200 px-2 py-1"
+                                  className="rounded-lg border border-zinc-200 bg-white px-2 py-1 text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                                 />
                                 <input
                                   type="number"
@@ -723,7 +734,7 @@ export default function CustomerCompensationClaims() {
                                       [it.id]: { ...prev[it.id], requestedItemAmount: e.target.value },
                                     }))
                                   }
-                                  className="rounded-lg border border-zinc-200 px-2 py-1"
+                                  className="rounded-lg border border-zinc-200 bg-white px-2 py-1 tabular-nums text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                                 />
                               </div>
                             )}
@@ -735,7 +746,7 @@ export default function CustomerCompensationClaims() {
                 )}
 
                 {/* Custom undeclared items */}
-                <div className="rounded-xl border border-zinc-200 p-3 space-y-2">
+                <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 p-3 space-y-2">
                   <div className="flex items-center justify-between">
                     <p className="font-bold">Đồ vật chưa khai báo trước (tùy chọn)</p>
                     <button
@@ -746,7 +757,7 @@ export default function CustomerCompensationClaims() {
                           { itemName: "", quantityClaimed: 1, damageDescription: "", requestedItemAmount: "" },
                         ])
                       }
-                      className="text-blue-600 font-bold hover:underline cursor-pointer"
+                      className="text-blue-600 dark:text-blue-400 font-bold hover:underline cursor-pointer"
                     >
                       + Thêm dòng
                     </button>
@@ -762,7 +773,7 @@ export default function CustomerCompensationClaims() {
                             prev.map((row, i) => (i === idx ? { ...row, itemName: e.target.value } : row))
                           )
                         }
-                        className="rounded-lg border border-zinc-200 px-2 py-1.5"
+                        className="rounded-lg border border-zinc-200 bg-white px-2 py-1.5 text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                       />
                       <input
                         type="number"
@@ -774,7 +785,7 @@ export default function CustomerCompensationClaims() {
                             prev.map((row, i) => (i === idx ? { ...row, quantityClaimed: e.target.value } : row))
                           )
                         }
-                        className="rounded-lg border border-zinc-200 px-2 py-1.5"
+                        className="rounded-lg border border-zinc-200 bg-white px-2 py-1.5 tabular-nums text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                       />
                       <input
                         type="text"
@@ -785,7 +796,7 @@ export default function CustomerCompensationClaims() {
                             prev.map((row, i) => (i === idx ? { ...row, damageDescription: e.target.value } : row))
                           )
                         }
-                        className="rounded-lg border border-zinc-200 px-2 py-1.5"
+                        className="rounded-lg border border-zinc-200 bg-white px-2 py-1.5 text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                       />
                       <input
                         type="number"
@@ -797,7 +808,7 @@ export default function CustomerCompensationClaims() {
                             prev.map((row, i) => (i === idx ? { ...row, requestedItemAmount: e.target.value } : row))
                           )
                         }
-                        className="rounded-lg border border-zinc-200 px-2 py-1.5"
+                        className="rounded-lg border border-zinc-200 bg-white px-2 py-1.5 tabular-nums text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                       />
                     </div>
                   ))}
@@ -820,6 +831,7 @@ export default function CustomerCompensationClaims() {
                       type="file"
                       multiple
                       onChange={(e) => setEvidenceFiles(Array.from(e.target.files || []))}
+                      className="text-zinc-700 dark:text-zinc-300"
                     />
                   </div>
                 </div>
@@ -828,14 +840,14 @@ export default function CustomerCompensationClaims() {
                   <button
                     type="button"
                     onClick={() => setCreateOpen(false)}
-                    className="rounded-xl border border-zinc-200 px-4 py-2 font-bold text-zinc-700 cursor-pointer"
+                    className="rounded-xl border border-zinc-200 px-4 py-2 font-bold text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800 cursor-pointer"
                   >
                     Hủy
                   </button>
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="rounded-xl bg-zinc-900 px-5 py-2 font-bold text-white disabled:opacity-50 cursor-pointer"
+                    className="rounded-xl bg-zinc-900 px-5 py-2 font-bold text-white disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900 cursor-pointer"
                   >
                     {submitting ? "Đang gửi..." : "Gửi yêu cầu"}
                   </button>
@@ -858,7 +870,7 @@ export default function CustomerCompensationClaims() {
                 {consentModal.consent ? "Xác nhận đồng ý cấn trừ" : "Từ chối cấn trừ (nhận chuyển khoản)"}
               </h3>
               {consentError && (
-                <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 font-semibold text-rose-700">
+                <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 font-semibold text-rose-700 dark:border-rose-500/30 dark:bg-rose-950/40 dark:text-rose-200">
                   {consentError}
                 </div>
               )}
@@ -870,7 +882,7 @@ export default function CustomerCompensationClaims() {
                     value={consentNote}
                     onChange={(e) => setConsentNote(e.target.value)}
                     placeholder="Nhập ghi chú xác nhận..."
-                    className="mt-1 w-full rounded-xl border border-zinc-200 px-3 py-2"
+                    className="mt-1 w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-zinc-900 outline-none focus:border-blue-500 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                   />
                 </label>
                 <label className="block">
@@ -878,14 +890,14 @@ export default function CustomerCompensationClaims() {
                   <input
                     type="file"
                     onChange={(e) => setConsentFiles(Array.from(e.target.files || []))}
-                    className="mt-1 block"
+                    className="mt-1 block text-zinc-700 dark:text-zinc-300"
                   />
                 </label>
                 <div className="flex justify-end gap-2">
                   <button
                     type="button"
                     onClick={() => setConsentModal(null)}
-                    className="rounded-xl border border-zinc-200 px-4 py-2 font-bold text-zinc-700 cursor-pointer"
+                    className="rounded-xl border border-zinc-200 px-4 py-2 font-bold text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800 cursor-pointer"
                   >
                     Hủy
                   </button>
