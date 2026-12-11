@@ -57,6 +57,12 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const LABEL_CLASS =
   "mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-300";
 
+const DEFAULT_GOOGLE_CLIENT_ID =
+  "128500365753-o0ab9gi875j9n4iiabpe8187hhop51gl.apps.googleusercontent.com";
+
+// Holds the latest mounted AuthScene callback so GSI initialize() never invokes a stale closure across route/logout cycles.
+let activeGoogleCredentialHandler = null;
+
 function GoogleIcon() {
   return (
     <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
@@ -80,6 +86,111 @@ function GoogleIcon() {
   );
 }
 
+function GoogleSignInButton({
+  gsiReady,
+  gsiLoadFailed,
+  loading,
+  disabled,
+  isVi,
+  loadingLabel,
+  fallbackLabel,
+}) {
+  const containerRef = useRef(null);
+  const buttonHostRef = useRef(null);
+  const [isDark, setIsDark] = useState(() =>
+    typeof document !== "undefined" && document.documentElement.classList.contains("dark")
+  );
+  const [buttonWidth, setButtonWidth] = useState(320);
+
+  useEffect(() => {
+    if (typeof document === "undefined") return undefined;
+    const root = document.documentElement;
+    const syncTheme = () => setIsDark(root.classList.contains("dark"));
+    syncTheme();
+    const observer = new MutationObserver(syncTheme);
+    observer.observe(root, { attributes: true, attributeFilter: ["class"] });
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return undefined;
+    const measure = () => {
+      const w = Math.floor(el.getBoundingClientRect().width);
+      if (w > 0) {
+        // Google Identity Services renderButton supports widths up to 400px
+        setButtonWidth(Math.max(240, Math.min(400, w)));
+      }
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return undefined;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const host = buttonHostRef.current;
+    if (!gsiReady || loading || !host || !window.google?.accounts?.id) return;
+    host.innerHTML = "";
+    try {
+      window.google.accounts.id.renderButton(host, {
+        type: "standard",
+        theme: isDark ? "filled_black" : "outline",
+        size: "large",
+        shape: "rectangular",
+        text: "continue_with",
+        logo_alignment: "center",
+        width: buttonWidth,
+        locale: isVi ? "vi" : "en",
+      });
+    } catch (err) {
+      console.warn("Google renderButton error:", err);
+    }
+  }, [gsiReady, loading, isDark, buttonWidth, isVi]);
+
+  if (loading) {
+    return (
+      <div className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-zinc-300/90 dark:border-zinc-700 bg-white dark:bg-zinc-950/60 text-[13px] font-semibold text-zinc-700 dark:text-zinc-200 opacity-75">
+        <Spinner />
+        <span>{loadingLabel}</span>
+      </div>
+    );
+  }
+
+  if (gsiLoadFailed) {
+    return (
+      <div className="rounded-xl border border-amber-300/80 dark:border-amber-800/70 bg-amber-50/80 dark:bg-amber-950/30 px-3 py-2.5 text-center text-[12px] text-amber-800 dark:text-amber-200">
+        {isVi
+          ? "Không thể tải nút Google Sign-In. Vui lòng tắt trình chặn script cho accounts.google.com hoặc đăng nhập bằng Email/Mật khẩu."
+          : "Could not load Google Sign-In. Please disable script blockers for accounts.google.com or sign in with Email/Password."}
+      </div>
+    );
+  }
+
+  return (
+    <div
+      ref={containerRef}
+      className={cn(
+        "relative flex min-h-[44px] w-full items-center justify-center",
+        disabled && "pointer-events-none opacity-60"
+      )}
+    >
+      {!gsiReady ? (
+        <div className="flex h-11 w-full items-center justify-center gap-2.5 rounded-xl border border-zinc-300/90 dark:border-zinc-700 bg-white dark:bg-zinc-950/60 text-[13px] font-semibold text-zinc-500 dark:text-zinc-400">
+          <GoogleIcon />
+          <span>{fallbackLabel}</span>
+        </div>
+      ) : (
+        <div
+          ref={buttonHostRef}
+          className="flex w-full items-center justify-center overflow-hidden rounded-xl"
+        />
+      )}
+    </div>
+  );
+}
+
 function Spinner({ className = "text-current" }) {
   return (
     <svg className={cn("h-4 w-4 animate-spin", className)} viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -100,8 +211,9 @@ export default function AuthScene() {
   const isRegister = location.pathname.startsWith("/register");
   const direction = isRegister ? 1 : -1;
 
-  // Google OAuth state & hidden button ref
-  const googleHiddenBtnRef = useRef(null);
+  // Google OAuth state (uses official renderButton iframe directly so Brave/CocCoc/Incognito work without One Tap)
+  const [gsiReady, setGsiReady] = useState(false);
+  const [gsiLoadFailed, setGsiLoadFailed] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [googleError, setGoogleError] = useState("");
   const [isForgotPassword, setIsForgotPassword] = useState(false);
@@ -138,105 +250,60 @@ export default function AuthScene() {
   };
 
   useEffect(() => {
-    const clientId =
-      import.meta.env.VITE_GOOGLE_CLIENT_ID ||
-      "128500365753-o0ab9gi875j9n4iiabpe8187hhop51gl.apps.googleusercontent.com";
-
-    const initGsi = () => {
-      if (window.google?.accounts?.id) {
-        // Prevent duplicate initialize() calls causing [GSI_LOGGER] multiple calls warning
-        if (window.__gsiInitializedClientId !== clientId) {
-          try {
-            window.google.accounts.id.initialize({
-              client_id: clientId,
-              callback: async (response) => {
-                if (response?.credential) {
-                  await handleGoogleCredential(response.credential);
-                }
-              },
-              auto_select: false,
-              cancel_on_tap_outside: true,
-            });
-            window.__gsiInitializedClientId = clientId;
-          } catch (err) {
-            console.warn("Google Identity initialization error:", err);
-          }
-        }
-
-        if (googleHiddenBtnRef.current && !googleHiddenBtnRef.current.hasChildNodes()) {
-          try {
-            window.google.accounts.id.renderButton(googleHiddenBtnRef.current, {
-              type: "standard",
-              theme: "outline",
-              size: "large",
-              width: 320,
-            });
-          } catch (err) {
-            console.warn("Google renderButton error:", err);
-          }
-        }
+    activeGoogleCredentialHandler = handleGoogleCredential;
+    return () => {
+      if (activeGoogleCredentialHandler === handleGoogleCredential) {
+        activeGoogleCredentialHandler = null;
       }
     };
+  });
 
-    if (window.google?.accounts?.id) {
-      initGsi();
-    } else {
-      const timer = setInterval(() => {
-        if (window.google?.accounts?.id) {
-          clearInterval(timer);
-          initGsi();
+  useEffect(() => {
+    const clientId =
+      (import.meta.env.VITE_GOOGLE_CLIENT_ID || "").trim() || DEFAULT_GOOGLE_CLIENT_ID;
+
+    const initGsi = () => {
+      if (!window.google?.accounts?.id) return false;
+      if (window.__gsiInitializedClientId !== clientId) {
+        try {
+          window.google.accounts.id.initialize({
+            client_id: clientId,
+            callback: async (response) => {
+              if (response?.credential && activeGoogleCredentialHandler) {
+                await activeGoogleCredentialHandler(response.credential);
+              }
+            },
+            auto_select: false,
+            cancel_on_tap_outside: true,
+          });
+          window.__gsiInitializedClientId = clientId;
+        } catch (err) {
+          console.warn("Google Identity initialization error:", err);
+          return false;
         }
-      }, 250);
-      return () => clearInterval(timer);
-    }
+      }
+      setGsiLoadFailed(false);
+      setGsiReady(true);
+      return true;
+    };
+
+    if (initGsi()) return undefined;
+
+    let elapsed = 0;
+    const intervalMs = 200;
+    const maxWaitMs = 8000;
+    const timer = setInterval(() => {
+      elapsed += intervalMs;
+      if (initGsi()) {
+        clearInterval(timer);
+      } else if (elapsed >= maxWaitMs) {
+        clearInterval(timer);
+        setGsiLoadFailed(true);
+      }
+    }, intervalMs);
+
+    return () => clearInterval(timer);
   }, []);
-
-  const handleGoogleBtnClick = () => {
-    if (googleLoading) return;
-    setGoogleError("");
-
-    if (!window.google?.accounts?.id) {
-      setGoogleError(
-        t(
-          "auth.google_init_error",
-          tr(
-            "Google Sign-In đang khởi động. Vui lòng thử lại sau vài giây hoặc kiểm tra kết nối mạng.",
-            "Google Sign-In is initializing. Please try again in a few seconds or check your network connection."
-          )
-        )
-      );
-      return;
-    }
-
-    const nativeBtn =
-      googleHiddenBtnRef.current?.querySelector('div[role="button"]') ||
-      googleHiddenBtnRef.current?.querySelector('div[tabindex="0"]');
-
-    if (nativeBtn) {
-      nativeBtn.click();
-    } else {
-      const currentOrigin = window.location.origin;
-      const portPart = window.location.port ? `:${window.location.port}` : "";
-      const altOrigin =
-        window.location.hostname === "localhost"
-          ? `${window.location.protocol}//127.0.0.1${portPart}`
-          : `${window.location.protocol}//localhost${portPart}`;
-
-      window.google.accounts.id.prompt((notification) => {
-        if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
-          setGoogleError(
-            t(
-              "auth.google_origin_warning",
-              tr(
-                `Đăng nhập Google bị chặn: Nguồn truy cập (${currentOrigin}) chưa được cấp quyền trong Google Cloud Console. Hãy thử truy cập bằng ${altOrigin} hoặc đăng nhập trực tiếp bằng Email/Mật khẩu bên dưới.`,
-                `Google Sign-In blocked: Origin (${currentOrigin}) is not authorized in Google Cloud Console. Try ${altOrigin} or sign in directly with Email/Password below.`
-              )
-            )
-          );
-        }
-      });
-    }
-  };
 
   // Login hook
   const {
@@ -348,13 +415,6 @@ export default function AuthScene() {
         <div className="absolute inset-0 vault-hero-spotlight" />
         <div className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-[#FAFAFA] via-[#FAFAFA]/70 to-transparent dark:from-[#09090B] dark:via-[#09090B]/70" />
       </div>
-
-      {/* Hidden real GSI container for triggering standard popup */}
-      <div
-        ref={googleHiddenBtnRef}
-        className="pointer-events-none fixed -top-[1000px] left-0 opacity-0"
-        aria-hidden="true"
-      />
 
       {/* Minimal Architectural Header */}
       <header className="auth-topbar relative z-10 flex-shrink-0 border-b backdrop-blur-md select-none">
@@ -946,24 +1006,15 @@ export default function AuthScene() {
                         <span className="h-px flex-1 bg-zinc-200 dark:bg-zinc-800" />
                       </div>
 
-                      <button
-                        type="button"
-                        disabled={googleLoading || loginLoading}
-                        onClick={handleGoogleBtnClick}
-                        className="flex h-11 w-full items-center justify-center gap-2.5 rounded-xl border border-zinc-300/90 dark:border-zinc-700 bg-white dark:bg-zinc-950/60 text-[13px] font-semibold text-zinc-800 dark:text-zinc-100 shadow-xs transition hover:bg-zinc-50 dark:hover:bg-zinc-800 disabled:opacity-60 cursor-pointer"
-                      >
-                        {googleLoading ? (
-                          <span className="flex items-center justify-center gap-2">
-                            <Spinner />
-                            {t("auth.connecting_google", "Đang kết nối Google...")}
-                          </span>
-                        ) : (
-                          <>
-                            <GoogleIcon />
-                            {t("auth.continue_google", "Continue with Google")}
-                          </>
-                        )}
-                      </button>
+                      <GoogleSignInButton
+                        gsiReady={gsiReady}
+                        gsiLoadFailed={gsiLoadFailed}
+                        loading={googleLoading}
+                        disabled={loginLoading}
+                        isVi={isVi}
+                        loadingLabel={t("auth.connecting_google", "Đang kết nối Google...")}
+                        fallbackLabel={t("auth.continue_google", "Continue with Google")}
+                      />
 
                       <div className="pt-1 text-center text-[13px] text-zinc-500 dark:text-zinc-400">
                         {t("auth.no_account", "Don't have an account?")}{" "}
@@ -1352,24 +1403,15 @@ export default function AuthScene() {
                             <span className="h-px flex-1 bg-zinc-200 dark:bg-zinc-800" />
                           </div>
 
-                          <button
-                            type="button"
-                            disabled={googleLoading || registerLoading}
-                            onClick={handleGoogleBtnClick}
-                            className="flex h-11 w-full items-center justify-center gap-2.5 rounded-xl border border-zinc-300/90 dark:border-zinc-700 bg-white dark:bg-zinc-950/60 text-[13px] font-semibold text-zinc-800 dark:text-zinc-100 shadow-xs transition hover:bg-zinc-50 dark:hover:bg-zinc-800 disabled:opacity-60 cursor-pointer"
-                          >
-                            {googleLoading ? (
-                              <span className="flex items-center justify-center gap-2">
-                                <Spinner />
-                                {t("auth.connecting_google", "Đang kết nối Google...")}
-                              </span>
-                            ) : (
-                              <>
-                                <GoogleIcon />
-                                {t("auth.continue_google", "Continue with Google")}
-                              </>
-                            )}
-                          </button>
+                          <GoogleSignInButton
+                            gsiReady={gsiReady}
+                            gsiLoadFailed={gsiLoadFailed}
+                            loading={googleLoading}
+                            disabled={registerLoading}
+                            isVi={isVi}
+                            loadingLabel={t("auth.connecting_google", "Đang kết nối Google...")}
+                            fallbackLabel={t("auth.continue_google", "Continue with Google")}
+                          />
                         </form>
                       )}
 
