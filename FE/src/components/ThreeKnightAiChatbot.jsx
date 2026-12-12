@@ -267,6 +267,9 @@ export default function ThreeKnightAiChatbot() {
   const wasOpenRef = useRef(isOpen);
 
   const limits = greetingData?.limits ?? DEFAULT_LIMITS;
+  const assistantTitle =
+    greetingData?.assistantName?.trim() ||
+    (isVi ? "Trợ lý Three Knight" : "Three Knight Assistant");
   const availabilityState = greetingLoading && !greetingData
     ? "checking"
     : greetingError && !greetingData
@@ -605,18 +608,18 @@ export default function ThreeKnightAiChatbot() {
         status === 429
           ? isDailyLimitExceeded
             ? isVi
-              ? "Bạn đã sử dụng hết lượt hỏi Kỵ sĩ hỗ trợ hôm nay. Lượt hỏi sẽ làm mới vào 00:00 ngày mai."
-              : "You have reached your daily question limit. Your quota resets at midnight (00:00)."
+              ? `Bạn đã sử dụng hết lượt hỏi ${assistantTitle} hôm nay. Lượt hỏi sẽ làm mới vào 00:00 ngày mai.`
+              : `You have reached your daily question limit with ${assistantTitle}. Your quota resets at midnight (00:00).`
             : isVi
             ? "Bạn vừa gửi nhiều câu hỏi liên tiếp. Vui lòng chờ vài giây rồi thử lại."
             : "Too many questions in a short time. Please wait a few seconds and try again."
           : status === 503
           ? isVi
-            ? "Trợ lý AI hiện tạm gián đoạn. Bạn có thể thử lại, gửi yêu cầu hỗ trợ hoặc gọi Hotline."
-            : "The assistant is temporarily unavailable. You can retry, submit a support ticket, or call our Hotline."
+            ? `${assistantTitle} hiện tạm gián đoạn. Bạn có thể thử lại, gửi yêu cầu hỗ trợ hoặc gọi Hotline.`
+            : `${assistantTitle} is temporarily unavailable. You can retry, submit a support ticket, or call our Hotline.`
           : isVi
-          ? "Chưa thể kết nối tới trợ lý Three Knight lúc này. Vui lòng thử lại hoặc liên hệ nhân viên hỗ trợ."
-          : "Unable to reach the Three Knight Assistant right now. Please try again or contact support.";
+          ? `Chưa thể kết nối tới ${assistantTitle} lúc này. Vui lòng thử lại hoặc liên hệ nhân viên hỗ trợ.`
+          : `Unable to reach ${assistantTitle} right now. Please try again or contact support.`;
 
       if (status === 422) {
         setMessages((prev) => prev.filter((m) => m.id !== userMsgId));
@@ -654,7 +657,6 @@ export default function ThreeKnightAiChatbot() {
     }
   };
 
-  const assistantTitle = isVi ? "Trợ lý Three Knight" : "Three Knight Assistant";
   const statusLabel =
     availabilityState === "online"
       ? isVi
@@ -774,7 +776,7 @@ export default function ThreeKnightAiChatbot() {
                 ref={closeBtnRef}
                 type="button"
                 onClick={handleClose}
-                aria-label={isVi ? "Đóng trợ lý Three Knight" : "Close Three Knight Assistant"}
+                aria-label={isVi ? `Đóng ${assistantTitle}` : `Close ${assistantTitle}`}
                 className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-zinc-300 transition hover:bg-zinc-800 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
@@ -1064,7 +1066,7 @@ export default function ThreeKnightAiChatbot() {
           >
             <div className="flex items-end gap-2 rounded-xl border border-zinc-200 bg-zinc-50 p-1.5 transition-colors focus-within:border-[#2563EB] focus-within:ring-2 focus-within:ring-[#2563EB]/20 dark:border-zinc-800 dark:bg-zinc-900">
               <label htmlFor={INPUT_ID} className="sr-only">
-                {isVi ? "Nhập câu hỏi cho trợ lý Three Knight" : "Enter a question for Three Knight Assistant"}
+                {isVi ? `Nhập câu hỏi cho ${assistantTitle}` : `Enter a question for ${assistantTitle}`}
               </label>
               <textarea
                 id={INPUT_ID}
@@ -1140,7 +1142,7 @@ export default function ThreeKnightAiChatbot() {
               role="tooltip"
               className="pointer-events-none absolute right-full mr-3 hidden whitespace-nowrap rounded-lg border border-zinc-200 bg-zinc-950 px-2.5 py-1.5 text-xs font-semibold text-white opacity-0 shadow-md transition-all duration-150 translate-x-1 group-hover:translate-x-0 group-hover:opacity-100 group-focus-within:translate-x-0 group-focus-within:opacity-100 dark:border-zinc-700 dark:bg-zinc-100 dark:text-zinc-950 lg:inline-flex"
             >
-              {isVi ? "Mở trợ lý Three Knight" : "Open Three Knight Assistant"}
+              {isVi ? `Mở ${assistantTitle}` : `Open ${assistantTitle}`}
             </span>
 
             <button
@@ -1149,7 +1151,7 @@ export default function ThreeKnightAiChatbot() {
               onClick={handleOpen}
               aria-expanded={false}
               aria-controls={DIALOG_ID}
-              aria-label={isVi ? "Mở trợ lý Three Knight" : "Open Three Knight Assistant"}
+              aria-label={isVi ? `Mở ${assistantTitle}` : `Open ${assistantTitle}`}
               className="inline-flex h-12 min-w-[48px] items-center justify-center gap-2 rounded-2xl border border-[#27272A] bg-[#18181B] px-2 text-white shadow-[0_12px_28px_rgba(15,23,42,0.16)] transition-colors duration-150 hover:bg-[#27272A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2 sm:px-3.5 dark:border-zinc-700 dark:bg-zinc-900 dark:shadow-[0_10px_25px_-5px_rgba(0,0,0,0.60)] dark:hover:bg-zinc-800 dark:focus-visible:ring-offset-zinc-950"
             >
               <ChibiKnightAvatar className="h-7 w-7" isThinking={sending} />
