@@ -5,6 +5,7 @@ import {
   ArrowUpRight,
   Building2,
   LifeBuoy,
+  LogIn,
   MessageSquare,
   Phone,
   RotateCcw,
@@ -26,6 +27,8 @@ const DEFAULT_LIMITS = {
   maxHistoryMessageLength: 1000,
   maxRequestsPerMinute: 10,
   maxRequestsPerHour: 60,
+  guestDailyLimit: 9,
+  authenticatedDailyLimit: 50,
 };
 
 const SESSION_STORAGE_KEY = "tk_ai_support_session_v1";
@@ -215,6 +218,14 @@ function getActionMeta(action, suggestSupportTicket, isVi) {
       icon: Building2,
     };
   }
+  if (action === "sign_in") {
+    return {
+      label: isVi ? "Đăng nhập để hỏi thêm" : "Sign in to ask more",
+      route: "/login",
+      guestRoute: "/login",
+      icon: LogIn,
+    };
+  }
   if (action === "open_support_ticket" || suggestSupportTicket) {
     return {
       label: isVi ? "Mở trang gửi yêu cầu hỗ trợ" : "Open Support Ticket Page",
@@ -238,6 +249,7 @@ export default function ThreeKnightAiChatbot() {
   const [greetingData, setGreetingData] = useState(null);
   const [greetingLoading, setGreetingLoading] = useState(false);
   const [greetingError, setGreetingError] = useState(null);
+  const [quota, setQuota] = useState(null);
   const [messages, setMessages] = useState(() => loadSavedSession(user?.id ?? null).messages);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
@@ -281,6 +293,10 @@ export default function ThreeKnightAiChatbot() {
       const prevUserId = prevUserIdRef.current;
       prevUserIdRef.current = currentUserId;
       activeAbortRef.current?.abort();
+      greetingAbortRef.current?.abort();
+      loadedLangRef.current = null;
+      setGreetingData(null);
+      setQuota(null);
       setInput("");
       setLastError(null);
       setLastFailedMessage(null);
@@ -331,6 +347,9 @@ export default function ThreeKnightAiChatbot() {
       const data = await aiSupportApi.getGreeting(targetLang, { signal: controller.signal });
       if (greetingAbortRef.current !== controller) return;
       setGreetingData(data);
+      if (data?.quota) {
+        setQuota(data.quota);
+      }
       loadedLangRef.current = targetLang;
     } catch (err) {
       if (!isAiRequestCanceled(err) && greetingAbortRef.current === controller) {
@@ -524,6 +543,12 @@ export default function ThreeKnightAiChatbot() {
         { signal: controller.signal }
       );
 
+      if (replyData?.quota) {
+        setQuota(replyData.quota);
+      }
+
+      const isLoginPrompt = Boolean(replyData?.loginRequired);
+
       setMessages((prev) => {
         // Security: if BE detected sensitive credentials/card data, redact the user's bubble & exclude both turns
         const updated = prev.map((m) => {
@@ -540,7 +565,12 @@ export default function ThreeKnightAiChatbot() {
               failed: false,
             };
           }
-          return { ...m, pendingModeration: false, failed: false };
+          return {
+            ...m,
+            excludeFromHistory: isLoginPrompt,
+            pendingModeration: false,
+            failed: false,
+          };
         });
 
         return [
@@ -553,7 +583,8 @@ export default function ThreeKnightAiChatbot() {
             suggestSupportTicket: Boolean(replyData.suggestSupportTicket),
             suggestedAction: replyData.suggestedAction || null,
             sensitiveInputDetected: Boolean(replyData.sensitiveInputDetected),
-            excludeFromHistory: Boolean(replyData.sensitiveInputDetected),
+            loginRequired: isLoginPrompt,
+            excludeFromHistory: Boolean(replyData.sensitiveInputDetected) || isLoginPrompt,
             pendingModeration: false,
             failed: false,
           },
@@ -566,9 +597,17 @@ export default function ThreeKnightAiChatbot() {
 
       const status = err?.status ?? 0;
       const errorCode = err?.raw?.errorCode || "";
+      const isDailyLimitExceeded = errorCode === "AiSupport.DailyLimitExceeded";
+      if (isDailyLimitExceeded) {
+        setQuota((prev) => (prev ? { ...prev, remainingToday: 0 } : prev));
+      }
       const fallbackMessage =
         status === 429
-          ? isVi
+          ? isDailyLimitExceeded
+            ? isVi
+              ? "Bạn đã sử dụng hết lượt hỏi Kỵ sĩ hỗ trợ hôm nay. Lượt hỏi sẽ làm mới vào 00:00 ngày mai."
+              : "You have reached your daily question limit. Your quota resets at midnight (00:00)."
+            : isVi
             ? "Bạn vừa gửi nhiều câu hỏi liên tiếp. Vui lòng chờ vài giây rồi thử lại."
             : "Too many questions in a short time. Please wait a few seconds and try again."
           : status === 503
@@ -594,7 +633,7 @@ export default function ThreeKnightAiChatbot() {
         status,
         errorCode,
         message: err?.message || fallbackMessage,
-        canRetry: status !== 422,
+        canRetry: status !== 422 && !isDailyLimitExceeded,
       });
     } finally {
       setSending(false);
@@ -673,6 +712,30 @@ export default function ThreeKnightAiChatbot() {
                     />
                   )}
                   <span className="truncate">{statusLabel}</span>
+                  {quota && availabilityState === "online" && (
+                    <>
+                      <span aria-hidden="true" className="text-zinc-500">•</span>
+                      {!user && quota.remainingToday === 0 ? (
+                        <button
+                          type="button"
+                          onClick={() => handleNavigateAction("/login", "/login")}
+                          className="inline-flex items-center gap-1 rounded px-1 py-0.5 text-[11px] font-semibold text-blue-300 underline decoration-blue-400/60 underline-offset-2 transition hover:text-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white tabular-nums"
+                        >
+                          <span>
+                            {isVi
+                              ? `0/${quota.dailyLimit} lượt • Đăng nhập`
+                              : `0/${quota.dailyLimit} left • Sign in`}
+                          </span>
+                        </button>
+                      ) : (
+                        <span className="truncate text-zinc-300 tabular-nums">
+                          {isVi
+                            ? `Còn ${quota.remainingToday}/${quota.dailyLimit} lượt`
+                            : `${quota.remainingToday}/${quota.dailyLimit} left`}
+                        </span>
+                      )}
+                    </>
+                  )}
                 </div>
               </div>
             </div>
@@ -856,6 +919,8 @@ export default function ThreeKnightAiChatbot() {
                             : "rounded-tr-sm bg-[#2563EB] text-white"
                           : msg.sensitiveInputDetected
                           ? "rounded-tl-sm border border-amber-300 bg-amber-50 text-amber-950 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-100"
+                          : msg.loginRequired
+                          ? "rounded-tl-sm border border-blue-200 bg-blue-50/70 text-zinc-900 dark:border-blue-800/80 dark:bg-blue-950/40 dark:text-zinc-100"
                           : "rounded-tl-sm border border-zinc-200 bg-white text-zinc-800 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200"
                       }`}
                     >
@@ -863,6 +928,17 @@ export default function ThreeKnightAiChatbot() {
                         <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold text-amber-800 dark:text-amber-300">
                           <ShieldAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                           <span>{isVi ? "Cảnh báo bảo mật" : "Security warning"}</span>
+                        </div>
+                      )}
+
+                      {msg.loginRequired && (
+                        <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold text-[#1D4ED8] dark:text-blue-300">
+                          <LogIn className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          <span>
+                            {isVi
+                              ? "Đăng nhập để tiếp tục trò chuyện"
+                              : "Sign in to continue chatting"}
+                          </span>
                         </div>
                       )}
 
@@ -881,17 +957,32 @@ export default function ThreeKnightAiChatbot() {
                       )}
 
                       {actionMeta && (
-                        <button
-                          type="button"
-                          onClick={() => handleNavigateAction(actionMeta.route, actionMeta.guestRoute)}
-                          className="mt-2.5 inline-flex min-h-[38px] w-full items-center justify-between gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-left text-xs font-semibold text-[#1D4ED8] transition hover:bg-blue-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-1 dark:border-blue-800/80 dark:bg-blue-950/60 dark:text-blue-200 dark:hover:bg-blue-900/60"
-                        >
-                          <span className="inline-flex items-center gap-1.5">
-                            {ActionIcon && <ActionIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
-                            <span>{actionMeta.label}</span>
-                          </span>
-                          <ArrowUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                        </button>
+                        <div className="mt-2.5 flex flex-col gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleNavigateAction(actionMeta.route, actionMeta.guestRoute)}
+                            className={`inline-flex min-h-[38px] w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-1 ${
+                              msg.loginRequired
+                                ? "bg-[#2563EB] text-white hover:bg-[#1D4ED8]"
+                                : "border border-blue-200 bg-blue-50 text-[#1D4ED8] hover:bg-blue-100 dark:border-blue-800/80 dark:bg-blue-950/60 dark:text-blue-200 dark:hover:bg-blue-900/60"
+                            }`}
+                          >
+                            <span className="inline-flex items-center gap-1.5">
+                              {ActionIcon && <ActionIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+                              <span>{actionMeta.label}</span>
+                            </span>
+                            <ArrowUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          </button>
+                          {msg.loginRequired && (
+                            <button
+                              type="button"
+                              onClick={() => handleNavigateAction("/register", "/register")}
+                              className="inline-flex min-h-[34px] w-full items-center justify-center rounded-lg border border-blue-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#1D4ED8] transition hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-1 dark:border-blue-800/80 dark:bg-zinc-900 dark:text-blue-300 dark:hover:bg-blue-950/50"
+                            >
+                              {isVi ? "Chưa có tài khoản? Đăng ký ngay" : "New here? Create an account"}
+                            </button>
+                          )}
+                        </div>
                       )}
                     </div>
 
